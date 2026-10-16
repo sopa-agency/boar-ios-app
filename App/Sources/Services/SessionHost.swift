@@ -100,10 +100,13 @@ actor SessionHost: ModelHost {
         var params = tweaks.resolve(topology, totalRamBytes: totalRamBytes).params
         params.repack = repack
         let start = ContinuousClock.now
+        let mark = BoarPerf.begin("model.load", "\(asset.id) \(LlamaSession.metalEnabled ? "metal" : "cpu") repack=\(repack) threads=\(params.threads)")
         let loaded: LlamaSession
         do {
             loaded = try await LlamaSession.load(path: filesDir.appending(path: asset.filename).path(percentEncoded: false), params: params)
+            mark.end("ok")
         } catch {
+            mark.end("failed")
             loadGuard.end(meta, loaded: false)
             Self.log.error("\(asset.id, privacy: .public) failed to load: \(String(describing: error), privacy: .public)")
             return nil

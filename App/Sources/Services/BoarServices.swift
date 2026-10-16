@@ -271,6 +271,8 @@ actor EmbedderHost {
         if session == nil {
             guard let asset = catalog.models.first(where: { $0.kind == .embedding && FileManager.default.fileExists(atPath: filesDir.appending(path: $0.filename).path(percentEncoded: false)) })
             else { return [] }
+            let mark = BoarPerf.begin("embedder.load", asset.id)
+            defer { mark.end() }
             session = try await LlamaSession.load(path: filesDir.appending(path: asset.filename).path(percentEncoded: false), params: EngineParams.embedder)
         }
         return try await session?.embed(text) ?? []

@@ -55,6 +55,8 @@ enum LlamaBackend {
                 LlamaBackend.logger.debug("\(line, privacy: .public)")
             }
         }, nil)
+        // No Metal device at all (not only zero offloaded layers): ggml would still build its shader library on init.
+        if !LlamaSession.metalEnabled { setenv("GGML_METAL_DEVICES", "0", 0) }
         llama_backend_init()
     }()
 }

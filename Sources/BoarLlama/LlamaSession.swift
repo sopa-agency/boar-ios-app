@@ -29,16 +29,27 @@ public final class LlamaSession: TextModelSession, RawPromptFormatting, Benchmar
 
     // MARK: Loading
 
-    /// Layers offloaded to Metal when `load` is not told otherwise: all of them on a device or Mac, none in the iOS Simulator.
+    /// Layers offloaded to Metal when `load` is not told otherwise: all of them where `metalEnabled`, else none.
     ///
     /// Android runs ggml's CPU backend with the per-device dotprod/i8mm/SVE kernels. On Apple silicon Metal is the fast path:
     /// measured with Qwen2.5-1.5B Q4_K_M, CPU-only (gpuLayers 0, 4 threads) gave 11 tok/s decode on a Mac mini M4 and Metal gave
     /// 54 tok/s there (91 tok/s on an M1 Pro). Pass 0 to force the CPU path (Android parity, memory-constrained devices).
-    public static var defaultGpuLayers: Int {
+    public static var defaultGpuLayers: Int { metalEnabled ? 999 : 0 }
+
+    /// Metal on a Mac (BOAR_METAL=0 turns it off); CPU on iPhone and iPad (BOAR_METAL=1 turns Metal on) and in the Simulator.
+    ///
+    /// This llama.cpp build compiles ggml's Metal shader source at run time. On the 4 GB iPhone 13 that took up to three
+    /// MTLCompilerService processes of ~470 MB each: the system thrashed (jetsam killed dozens of daemons, free memory fell to
+    /// ~30 MB, the UI froze for everyone) and a pipeline that never compiled crashed the embedder in
+    /// `ggml_metal_library_get_pipeline` (2026-10-16). Metal on iOS waits for a precompiled metallib.
+    public static var metalEnabled: Bool {
+        let env = ProcessInfo.processInfo.environment["BOAR_METAL"]
         #if targetEnvironment(simulator)
-        return 0
+        return false
+        #elseif os(macOS)
+        return env != "0"
         #else
-        return 999
+        return env == "1"
         #endif
     }
 

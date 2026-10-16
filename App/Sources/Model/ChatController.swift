@@ -286,10 +286,15 @@ final class ChatController {
         var thinkingAt: ContinuousClock.Instant?
         var thinkingOpen = true
 
+        let mark = BoarPerf.begin("answer", deepResearch ? "deep" : settings.adaptiveRoutingEnabled ? "adaptive" : "default")
+
         func onPiece(_ piece: String) {
             tokens += 1
             let now = clock.now
-            if firstAt == nil { firstAt = now }
+            if firstAt == nil {
+                firstAt = now
+                BoarPerf.event("answer.firstToken")
+            }
             text += piece
             let elapsed = Self.seconds(firstAt!.duration(to: now))
             if elapsed > 0.5 { liveTokPerSec = Double(tokens) / elapsed }
@@ -372,6 +377,7 @@ final class ChatController {
             failure = error
         }
 
+        mark.end("\(tokens) tokens\(failure == nil ? "" : ", failed")")
         let shown = sources.enumerated().map { ChatSource(number: $0.offset + 1, chunk: $0.element) }
         let stopped = stopFlag.value
         var receipt: Receipt?

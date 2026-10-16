@@ -77,11 +77,14 @@ final class AppModel {
     func start() async {
         guard services == nil else { return }
         BackgroundDownloads.shared.activate()
+        PerfMonitor.start()
         #if DEBUG
         DemoFiles.reset()
         #endif
         do {
+            let open = BoarPerf.begin("services.open")
             let services = try await Task.detached(priority: .userInitiated) { try BoarServices() }.value
+            open.end()
             self.services = services
             Self.migrateTechnicalDetails(services)
             #if DEBUG
