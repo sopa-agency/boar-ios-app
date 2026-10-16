@@ -7,12 +7,15 @@ struct SetupDoneSection: View {
     var body: some View {
         Section {
             if let m = flow.chosenModel {
-                LabeledContent("Answer model", value: shortModelLabel(m.label))
+                LabeledContent("Answer Model", value: m.friendlyName)
             }
             LabeledContent("Knowledge", value: flow.package.title)
-            LabeledContent("Library") { Text("\(flow.indexTotal) articles ready to search") }
-        } header: {
-            Label("Everything runs offline from now on.", systemImage: "checkmark.seal.fill")
+            LabeledContent("Library") {
+                Text("^[\(flow.indexTotal) article](inflect: true)")
+                    .monospacedDigit()
+            }
+        } footer: {
+            Text("Everything runs offline from now on.")
         }
     }
 }

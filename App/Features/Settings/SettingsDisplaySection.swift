@@ -13,14 +13,12 @@ struct SettingsDisplaySection: View {
                     Text(appearance.title).tag(appearance)
                 }
             }
-            Toggle(isOn: bridge.binding({ $0.hapticsEnabled }, { $0.hapticsEnabled = $1 })) {
-                Text("Haptic Feedback")
-                Text("A tap when you send and when an answer finishes.")
-            }
+            .pickerStyle(.menu)
+            Toggle("Haptics", isOn: bridge.binding({ $0.hapticsEnabled }, { $0.hapticsEnabled = $1 }))
         } header: {
-            Text("Display")
+            Text("Appearance")
         } footer: {
-            Text("Text size follows the iPhone's Dynamic Type setting.")
+            Text("Haptics tap when you send and when an answer finishes. Text size follows your iPhone's Dynamic Type setting.")
         }
     }
 }

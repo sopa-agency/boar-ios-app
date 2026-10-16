@@ -1,41 +1,51 @@
 import BoarAppleAI
-import BoarModels
 import SwiftUI
 
-/// Apple's on-device model, with its availability on this iPhone (iPhone 13: not eligible).
+/// Apple's on-device model, in the same row shape as the catalog: tapping it switches to it when this iPhone has
+/// Apple Intelligence (iPhone 13: not eligible, so it sits under "Needs a Bigger iPhone").
 struct AppleModelRow: View {
     let controller: ModelsController
-    @State private var availability = AppleModelAvailability.current
+    let availability: AppleModelAvailability
 
     private var active: Bool { controller.services.backend == .apple && availability.isAvailable }
+    private var loading: Bool { controller.activating == "apple" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            LabeledContent {
-                StatusBadge(state: active ? .active : availability.isAvailable ? .ready : .unavailable)
-            } label: {
-                Label("Apple On-Device Model", systemImage: "apple.intelligence")
-                    .font(.headline)
-            }
-            Text(availability.isAvailable
-                 ? "Apple Intelligence's language model, already on this iPhone. Nothing to download."
-                 : "\(availability.userMessage)")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            if availability.isAvailable && !active {
-                if controller.activating == "apple" {
-                    ProgressView("Loading model…")
-                } else {
-                    Button("Use This Model", action: controller.useApple)
-                        .buttonStyle(.bordered)
-                        .disabled(controller.activating != nil)
+        HStack {
+            Button(action: controller.useApple) {
+                Label {
+                    VStack(alignment: .leading) {
+                        Text("Apple Intelligence")
+                            .foregroundStyle(availability.isAvailable ? .primary : .secondary)
+                        Group {
+                            if loading {
+                                Text("Loading…")
+                            } else if availability.isAvailable {
+                                Text("Built into iOS, nothing to download")
+                            } else {
+                                Text("Needs an iPhone with Apple Intelligence")
+                            }
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "apple.intelligence")
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(!availability.isAvailable || active || controller.activating != nil)
+
+            if loading {
+                ProgressView()
             } else if active {
-                Label("Answering now", systemImage: "checkmark.circle.fill")
-                    .font(.subheadline)
+                Image(systemName: Symbols.active)
+                    .font(.title2)
                     .foregroundStyle(.tint)
+                    .accessibilityLabel("In use")
             }
         }
-        .task { availability = AppleModelAvailability.current }
     }
 }

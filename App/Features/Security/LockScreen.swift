@@ -6,7 +6,7 @@ struct LockScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var confirmErase = false
     /// Face ID is offered by itself once per lock (its own sheet makes the scene inactive and active again).
-    @State private var autoPrompted = false
+    @State private var autoPrompted = DebugLaunch.holdsLockScreen
 
     var body: some View {
         ContentUnavailableView {
@@ -36,7 +36,7 @@ struct LockScreen: View {
                     .disabled(lock.busy)
             }
         }
-        .background(Color(.systemBackground))
+        .background(.background)
         .task(id: scenePhase) {
             // Asks right away when BOAR comes to the front, as other locked apps do.
             guard scenePhase == .active, !autoPrompted, lock.locked, !lock.keyLost else { return }

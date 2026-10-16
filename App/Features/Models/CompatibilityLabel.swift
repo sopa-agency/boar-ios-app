@@ -1,19 +1,39 @@
 import BoarModels
 import SwiftUI
 
-/// The catalog's RAM-fit estimate for this iPhone (green / yellow / red), with a distinct symbol for each.
+/// The RAM-fit verdict for this iPhone as one small line ("May be slow on this iPhone"), outline symbol in its status color.
 struct CompatibilityLabel: View {
     let fit: Compatibility
 
     var body: some View {
+        if let text = fit.plainLabel, let symbol = fit.symbol {
+            Label(text, systemImage: symbol)
+                .font(.footnote)
+                .foregroundStyle(fit.color)
+        }
+    }
+}
+
+/// A model row's one secondary line: what it is for and its size, or, when the fit is tight, the fit verdict and the
+/// size in the status color ("May be slow on this iPhone · 2.5 GB" after a caution symbol), so a row never stacks two lines.
+struct ModelSummaryLine: View {
+    let asset: CatalogAsset
+    let fit: Compatibility
+    let showsFit: Bool
+
+    private var size: String { FeatureFormat.megabytes(asset.sizeBytes) }
+
+    var body: some View {
         Group {
-            switch fit {
-            case .green: Label("Runs well on this device", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
-            case .yellow: Label("Needs a lot of RAM", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            case .red: Label("Too large for this device's RAM", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
-            case .unknown: EmptyView()
+            if showsFit, let label = fit.plainLabel, let symbol = fit.symbol {
+                Text("\(Image(systemName: symbol)) \(Text(label)) · \(size)")
+                    .foregroundStyle(fit.color)
+            } else {
+                Text(verbatim: "\(asset.plainPurpose) · \(size)")
+                    .foregroundStyle(.secondary)
             }
         }
         .font(.subheadline)
+        .monospacedDigit()
     }
 }

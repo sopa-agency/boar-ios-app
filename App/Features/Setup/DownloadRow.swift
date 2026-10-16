@@ -1,46 +1,50 @@
 import BoarModels
 import SwiftUI
 
-/// One file being downloaded during setup.
+/// One file being downloaded during setup: its friendly name, one secondary line, and one trailing accessory
+/// (the progress ring, the done checkmark or the failure mark).
 struct DownloadRow: View {
     let progress: AssetProgress
 
-    private var category: String {
-        switch progress.asset.kind {
-        case .llm: String(localized: "Answer model")
-        case .embedding: String(localized: "Search model")
-        case .corpus: String(localized: "Knowledge")
+    private var line: String {
+        if progress.error != nil { return String(localized: "Download failed") }
+        if progress.done { return progress.asset.plainPurpose }
+        if progress.verifying { return String(localized: "Checking…") }
+        if progress.bytesDone > 0 {
+            return String(localized: "\(FeatureFormat.megabytes(progress.bytesDone)) of \(FeatureFormat.megabytes(progress.asset.sizeBytes))")
         }
-    }
-
-    private var status: String {
-        if progress.error != nil { return String(localized: "Failed") }
-        if progress.done { return String(localized: "Ready") }
-        if progress.verifying { return String(localized: "Checking") }
-        if progress.bytesDone > 0 { return progress.fraction.formatted(.percent.precision(.fractionLength(0))) }
-        return String(localized: "Waiting")
+        return String(localized: "Waiting · \(FeatureFormat.megabytes(progress.asset.sizeBytes))")
     }
 
     var body: some View {
-        VStack(alignment: .leading) {
-            LabeledContent {
-                HStack {
-                    if progress.done {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
-                    } else if progress.error != nil {
-                        Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red).accessibilityHidden(true)
-                    }
-                    Text(status).monospacedDigit()
+        HStack {
+            Label {
+                VStack(alignment: .leading) {
+                    Text(verbatim: progress.asset.friendlyName)
+                    Text(verbatim: line)
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(progress.error != nil ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                 }
-            } label: {
-                Text(progress.asset.shortName).lineLimit(1)
-                Text(category)
+            } icon: {
+                Image(systemName: progress.asset.symbol)
             }
-            if progress.moving {
-                ProgressView(value: progress.fraction)
-            }
-            if let error = progress.error {
-                Text(error).font(.footnote).foregroundStyle(.red)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if progress.done {
+                Image(systemName: Symbols.active)
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                    .accessibilityLabel("Done")
+            } else if progress.error != nil {
+                Image(systemName: Symbols.error)
+                    .font(.title2)
+                    .foregroundStyle(.red)
+                    .accessibilityLabel("Failed")
+            } else if progress.moving {
+                DownloadRing(fraction: progress.fraction)
+                    .accessibilityLabel("Downloading")
+                    .accessibilityValue(progress.fraction.formatted(.percent.precision(.fractionLength(0))))
             }
         }
         .accessibilityElement(children: .combine)

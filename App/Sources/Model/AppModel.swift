@@ -10,6 +10,9 @@ enum AppScreen: String, Hashable, CaseIterable, Identifiable {
     case documents, models, settings, evaluation, about
     var id: String { rawValue }
 
+    /// The sidebar's Library rows: the benchmark is reached from Settings → Advanced.
+    static let sidebarCases: [AppScreen] = allCases.filter { $0 != .evaluation }
+
     var title: String {
         switch self {
         case .documents: String(localized: "Documents")
@@ -22,10 +25,10 @@ enum AppScreen: String, Hashable, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .documents: "books.vertical"
-        case .models: "cpu"
+        case .documents: Symbols.library
+        case .models: Symbols.model
         case .settings: "gearshape"
-        case .evaluation: "gauge.with.dots.needle.67percent"
+        case .evaluation: Symbols.benchmark
         case .about: "info.circle"
         }
     }
@@ -67,7 +70,6 @@ final class AppModel {
         didSet { services?.settings.themeId = appearance.rawValue }
     }
     let connectivity = Connectivity()
-    let stats = LiveStats()
     /// Setup was opened from the app (Settings → Recovery): it offers the way back.
     private(set) var setupFromApp = false
 
@@ -75,9 +77,16 @@ final class AppModel {
     func start() async {
         guard services == nil else { return }
         BackgroundDownloads.shared.activate()
+        #if DEBUG
+        DemoFiles.reset()
+        #endif
         do {
             let services = try await Task.detached(priority: .userInitiated) { try BoarServices() }.value
             self.services = services
+            Self.migrateTechnicalDetails(services)
+            #if DEBUG
+            await DemoSeed.run(services: services)
+            #endif
             appearance = AppAppearance(storedId: services.settings.themeId)
             let chat = ChatController(services: services)
             chat.onSessionsChanged = { [weak self] in self?.reloadSessions() }
@@ -86,16 +95,30 @@ final class AppModel {
             let setup = SetupFlow(services: services)
             if setup.ready && !setup.unfinished {
                 phase = .ready
-                chat.preload()
+                // The demo's "installed" models are empty files: nothing may try to load them.
+                if !DebugLaunch.demo { chat.preload() }
                 reloadSessions()
                 drainInbox()
             } else {
                 self.setup = setup
                 phase = .setup
             }
+            #if DEBUG
+            Task { await DebugRouter.apply(self) }
+            #endif
         } catch {
             phase = .failed(error.localizedDescription)
         }
+    }
+
+    /// This build starts with technical details hidden (speeds, token counts, match scores), once: a lay user sees plain
+    /// answers; Settings → Advanced → Show Technical Details turns them back on. The engine's default is untouched.
+    private static func migrateTechnicalDetails(_ services: BoarServices) {
+        let key = "ui.techDetailsOff.v1"
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: key) else { return }
+        services.settings.showLiveStats = false
+        defaults.set(true, forKey: key)
     }
 
     /// The feature controllers and how they talk to the chat.

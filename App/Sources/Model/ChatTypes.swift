@@ -98,12 +98,47 @@ struct ChatItem: Identifiable, Hashable, Sendable {
     var stopped = false
     var timedOut = false
     var receipt: Receipt?
+    /// The steps the answer actually went through, in order (live answers only; a reopened chat has none).
+    var steps: [AnswerStep] = []
+    /// How many sources the search found (nil when the answer didn't search).
+    var sourceCount: Int?
+    /// From the question being sent to the end of the answer.
+    var answerSeconds: Double?
+    /// How long the model reasoned before writing (thinking models only).
+    var thinkingSeconds: Double?
+    /// The answer failed: what to tell the user, shown inside the answer row with Try Again.
+    var failure: String?
+    /// The failure is "no answer model": the row offers Open Models instead of Try Again.
+    var failureNoModel = false
 
     var isUser: Bool { role == "user" }
 }
 
+/// One step of an answer as the chat shows it, recorded when the pipeline reports it.
+struct AnswerStep: Hashable, Sendable {
+    enum Kind: Hashable, Sendable {
+        case loading, searching, thinking, splitting, subQuestion, writing
+    }
+
+    var kind: Kind
+    var startedAt: Date
+    /// Deep Research: the sub-question being researched (1-based) and how many there are.
+    var index: Int?
+    var count: Int?
+
+    var symbol: String {
+        switch kind {
+        case .loading: Symbols.model
+        case .searching: "magnifyingglass"
+        case .thinking: Symbols.thinking
+        case .splitting, .subQuestion: "list.number"
+        case .writing: "pencil.line"
+        }
+    }
+}
+
 /// What the assistant is doing for the message being answered.
-enum ChatActivity: Equatable, Sendable {
+enum ChatActivity: Hashable, Sendable {
     case loadingModel
     case retrieving
     case thinking
@@ -113,12 +148,25 @@ enum ChatActivity: Equatable, Sendable {
     var label: String {
         switch self {
         case .loadingModel: String(localized: "Loading the model…")
-        case .retrieving: String(localized: "Searching the offline library…")
-        case .thinking: String(localized: "Reasoning over local context…")
-        case .generating: String(localized: "Writing the answer…")
-        case .researching(.decomposing, _, _): String(localized: "Breaking the question into sub-questions…")
-        case .researching(.researching, let i, let n): String(localized: "Researching sub-question \(i ?? 1) of \(n ?? 1)…")
-        case .researching(.synthesizing, _, _): String(localized: "Synthesizing the findings…")
+        case .retrieving: String(localized: "Searching your library…")
+        case .thinking: String(localized: "Thinking…")
+        case .generating: String(localized: "Writing…")
+        case .researching(.decomposing, _, _): String(localized: "Splitting your question…")
+        case .researching(.researching, let i, let n): String(localized: "Sub-question \(i ?? 1) of \(n ?? 1)")
+        case .researching(.synthesizing, _, _): String(localized: "Writing…")
+        }
+    }
+
+    /// The step this activity shows as (synthesizing the research is writing the answer).
+    var stepKind: AnswerStep.Kind {
+        switch self {
+        case .loadingModel: .loading
+        case .retrieving: .searching
+        case .thinking: .thinking
+        case .generating: .writing
+        case .researching(.decomposing, _, _): .splitting
+        case .researching(.researching, _, _): .subQuestion
+        case .researching(.synthesizing, _, _): .writing
         }
     }
 }

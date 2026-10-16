@@ -13,11 +13,11 @@ enum SetupPackage: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
     var tierId: String { self == .essential ? "full" : "encyclopedia" }
-    var title: String { self == .essential ? String(localized: "Essential") : String(localized: "Encyclopedia") }
+    var title: String { self == .essential ? String(localized: "Essentials") : String(localized: "Encyclopedia") }
     var body: String {
         self == .essential
-            ? String(localized: "Answer and search models, plus core Wikipedia collections.")
-            : String(localized: "Essential plus 50,000 Wikipedia articles, for broader questions.")
+            ? String(localized: "Core topics for everyday questions")
+            : String(localized: "Adds 50,000 Wikipedia article intros")
     }
 }
 
@@ -118,7 +118,8 @@ final class SetupFlow {
     /// Whether the app can answer: everything required and an answer model on disk.
     var ready: Bool { services.assets.requiredPresent() }
 
-    func isHeavy(_ m: CatalogAsset) -> Bool { BoarModels.SetupModel.heavyForPhone(m, totalRamBytes: totalRamBytes) }
+    /// The RAM-fit verdict, the same one the Models screen shows.
+    func fit(_ m: CatalogAsset) -> Compatibility { Compatibility.compute(sizeBytes: m.sizeBytes, deviceRamBytes: totalRamBytes) }
     func isCompact(_ m: CatalogAsset) -> Bool { m.answerTier == .compact }
 
     // MARK: navigation

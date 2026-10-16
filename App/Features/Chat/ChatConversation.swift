@@ -10,15 +10,19 @@ struct ChatConversation: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 20) {
+                LoadCrashNotice(chat: chat)
                 ForEach(chat.messages) { message in
                     MessageRow(message: message, chat: chat, onReuse: onReuse, onOpenSource: onOpenSource)
                         .id(message.id)
                 }
                 if let error = chat.error {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Label {
+                        Text(error)
+                    } icon: {
+                        Image(systemName: Symbols.error).foregroundStyle(.red)
+                    }
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .padding()

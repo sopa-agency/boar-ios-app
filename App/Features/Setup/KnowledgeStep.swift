@@ -1,4 +1,3 @@
-import BoarModels
 import SwiftUI
 
 /// Step 3: the knowledge package, recommended by free space.
@@ -14,14 +13,14 @@ struct KnowledgeStep: View {
                 ForEach(flow.plans) { p in
                     PackageRow(plan: p, flow: flow)
                 }
-            } header: {
-                Text("Everything is downloaded once and then works offline.")
+            } footer: {
+                Text("Everything downloads once, together with the answer model. Then BOAR works offline.")
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Choose your knowledge")
+        .navigationTitle("Knowledge")
         .safeAreaInset(edge: .bottom) {
-            SetupBottomButton(title: bytes > 0 ? "Download \(Units.formatBytes(bytes))" : "Continue",
+            SetupBottomButton(title: bytes > 0 ? "Download \(FeatureFormat.megabytes(bytes))" : "Continue",
                               enabled: (plan?.shortfallBytes ?? 0) == 0, action: install)
         }
     }

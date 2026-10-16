@@ -1,9 +1,9 @@
 import BoarAnswer
-import BoarAppleAI
 import BoarCore
 import BoarModels
 import SwiftUI
 
+/// Answers: the answer style (with its own prompt for Custom) and Deep Research.
 struct SettingsToneSection: View {
     let services: BoarServices
     let bridge: SettingsBridge
@@ -11,39 +11,38 @@ struct SettingsToneSection: View {
     var body: some View {
         let personalities = services.personalities
         let id = bridge.read { $0.personalityId } ?? personalities.defaultId
-        let deep = bridge.read { $0.deepResearchMode }
         Section {
-            Picker("Answer Style", selection: bridge.binding({ $0.personalityId ?? personalities.defaultId }, { $0.personalityId = $1 })) {
+            Picker(selection: bridge.binding({ $0.personalityId ?? personalities.defaultId }, { $0.personalityId = $1 })) {
                 ForEach(personalities.personalities, id: \.id) { p in
-                    Text(verbatim: "\(p.icon) \(p.label)").tag(p.id)
-                }
-            }
-            Text(verbatim: personalities.get(id).description)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            if id == "custom" {
-                TextField("Write your own system prompt…", text: bridge.binding({ $0.customSystemPrompt ?? "" }, { $0.customSystemPrompt = $1 }), axis: .vertical)
-                    .lineLimit(3...8)
-            }
-            Picker(selection: bridge.binding({ $0.maxTokensChoice }, { $0.maxTokensChoice = $1 })) {
-                Text("Auto (\(AppSettings.autoMaxTokens(personalityId: id, deepResearch: deep)))").tag(Int?.none)
-                ForEach(personalities.maxTokensOptions, id: \.self) { n in
-                    Text(verbatim: "\(n)").tag(Optional(n))
+                    Label(p.label, systemImage: p.symbol).tag(p.id)
                 }
             } label: {
-                Text("Max Output Tokens")
-                Text("Caps how long one answer can be. Lower is faster and easier on the battery.")
+                Text("Answer Style")
+            } currentValueLabel: {
+                Text(verbatim: personalities.get(id).label)
             }
-            Toggle(isOn: bridge.binding({ $0.deepResearchMode }, { $0.deepResearchMode = $1 })) {
-                Text("Deep Research")
-                Text("Breaks the question into sub-questions, researches each, then writes one answer. Several model calls in a row, so it's noticeably slower. Works with any answer style.")
+            .pickerStyle(.navigationLink)
+            if id == "custom" {
+                TextField("Write your own instructions…", text: bridge.binding({ $0.customSystemPrompt ?? "" }, { $0.customSystemPrompt = $1 }), axis: .vertical)
+                    .lineLimit(3...8)
             }
-            Toggle(isOn: bridge.binding({ $0.adaptiveRoutingEnabled }, { $0.adaptiveRoutingEnabled = $1 })) {
-                Text("Adaptive Routing")
-                Text("Picks a model per question from the ones installed, and can check the answer against its sources.")
-            }
+            Toggle("Deep Research", isOn: bridge.binding({ $0.deepResearchMode }, { $0.deepResearchMode = $1 }))
         } header: {
-            Text("How BOAR Answers")
+            Text("Answers")
+        } footer: {
+            VStack(alignment: .leading) {
+                Text("\(personalities.get(id).description) Deep Research splits your question into parts. Slower.")
+                if let missing = missingSearchModel {
+                    Label("The search model (\(missing)) isn't on this iPhone, so answers can't use your library. Run Setup Again in Advanced.", systemImage: Symbols.caution)
+                        .foregroundStyle(.orange)
+                }
+            }
         }
+    }
+
+    /// The embedding model's friendly name when it is missing.
+    private var missingSearchModel: String? {
+        guard let emb = services.catalog.models.first(where: { $0.kind == .embedding }), !services.isPresent(emb) else { return nil }
+        return emb.friendlyName
     }
 }

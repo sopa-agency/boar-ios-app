@@ -7,7 +7,7 @@ struct InstallStep: View {
     let flow: SetupFlow
 
     private var title: LocalizedStringKey {
-        if flow.finished { "Ready" } else if flow.allPresent { "Organizing BOAR's library" } else { "Installing" }
+        if flow.finished { "Ready" } else if flow.allPresent { "Preparing Library" } else { "Installing" }
     }
 
     var body: some View {
@@ -16,7 +16,7 @@ struct InstallStep: View {
                 SetupDoneSection(flow: flow)
             } else {
                 InstallProgressSection(flow: flow)
-                Section("Files") {
+                Section {
                     ForEach(flow.downloads) { d in
                         DownloadRow(progress: d)
                     }
@@ -24,24 +24,24 @@ struct InstallStep: View {
                 }
                 if flow.stalled {
                     Section {
-                        Button("Restart Downloads", systemImage: "arrow.clockwise", action: flow.restartDownloads)
+                        Button("Restart Downloads", systemImage: Symbols.retry, action: flow.restartDownloads)
                     } footer: {
                         Text("Downloads not moving? Restarting keeps the bytes already on the iPhone.")
                     }
                 }
                 if !flow.failed.isEmpty {
-                    Section("A download failed") {
-                        Button("Try Again", systemImage: "arrow.clockwise", action: flow.retry)
+                    Section {
+                        Button("Try Again", systemImage: Symbols.retry, action: flow.retry)
                         if flow.failed.contains(where: \.storage) && flow.package == .encyclopedia {
                             Button("Choose a Smaller Package", systemImage: "arrow.down.right.and.arrow.up.left", action: flow.smallerPackage)
                         }
+                    } footer: {
+                        if let error = flow.failed.first?.error { Text(error) }
                     }
                 }
                 if flow.indexPhase == .error {
                     Section {
-                        Button("Try Again", systemImage: "arrow.clockwise", action: flow.retryIndex)
-                    } header: {
-                        Text("Organizing the library failed")
+                        Button("Try Again", systemImage: Symbols.retry, action: flow.retryIndex)
                     } footer: {
                         Text(flow.indexError ?? "")
                     }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// main's receiptDetails: what the answer took, step by step.
+/// main's receiptDetails: what the answer took, step by step (technical details on).
 struct ReceiptDetails: View {
     let receipt: Receipt
     @Environment(\.dismiss) private var dismiss
@@ -8,22 +8,27 @@ struct ReceiptDetails: View {
     var body: some View {
         NavigationStack {
             List {
-                if let model = receipt.model { ReceiptRow(label: "Model", value: model) }
-                if let load = receipt.loadMs { ReceiptRow(label: "Model load", value: Receipt.seconds(load)) }
-                if let search = receipt.retrievalMs { ReceiptRow(label: "Search", value: Receipt.seconds(search)) }
-                if let prefill = receipt.prefillMs { ReceiptRow(label: "Reading sources", value: Receipt.seconds(prefill)) }
-                if let context = receipt.contextTokens { ReceiptRow(label: "Context", value: tokenCount(context)) }
-                ReceiptRow(label: "Start", value: Receipt.seconds(receipt.ttftMs))
-                ReceiptRow(label: "Speed", value: String(localized: "\(Receipt.rate(receipt.tokPerSec)) tok/s (~\(Receipt.words(receipt.tokPerSec)) words/s)"))
-                ReceiptRow(label: "Generated", value: tokenCount(receipt.tokens))
-                ReceiptRow(label: "Total", value: Receipt.seconds(receipt.totalMs))
+                Section {
+                    if let model = receipt.model { ReceiptRow(label: "Model", symbol: Symbols.model, value: model) }
+                    ReceiptRow(label: "Total", symbol: "clock", value: Receipt.seconds(receipt.totalMs))
+                    ReceiptRow(label: "Time to first word", symbol: "timer", value: Receipt.seconds(receipt.ttftMs))
+                    ReceiptRow(label: "Speed", symbol: Symbols.performance,
+                               value: String(localized: "\(Receipt.rate(receipt.tokPerSec)) tok/s (~\(Receipt.words(receipt.tokPerSec)) words/s)"))
+                }
+                Section("Steps") {
+                    if let load = receipt.loadMs { ReceiptRow(label: "Loading the model", symbol: "hourglass", value: Receipt.seconds(load)) }
+                    if let search = receipt.retrievalMs { ReceiptRow(label: "Searching", symbol: "magnifyingglass", value: Receipt.seconds(search)) }
+                    if let prefill = receipt.prefillMs { ReceiptRow(label: "Reading sources", symbol: Symbols.sources, value: Receipt.seconds(prefill)) }
+                    if let context = receipt.contextTokens { ReceiptRow(label: "Text read", symbol: "doc.text", value: tokenCount(context)) }
+                    ReceiptRow(label: "Words written", symbol: "pencil.line", value: tokenCount(receipt.tokens))
+                }
             }
             .listStyle(.insetGrouped)
-            .navigationTitle("Performance details")
+            .navigationTitle("Performance Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark", action: close)
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close, action: close)
                 }
             }
         }
@@ -31,7 +36,7 @@ struct ReceiptDetails: View {
     }
 
     private func tokenCount(_ tokens: Int) -> String {
-        String(localized: "\(tokens) tokens (~\(Receipt.words(Double(tokens))) words)")
+        String(localized: "~\(Receipt.words(Double(tokens))) words (\(tokens) tokens)")
     }
 
     private func close() {

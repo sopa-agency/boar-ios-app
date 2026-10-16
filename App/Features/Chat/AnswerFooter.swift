@@ -1,37 +1,71 @@
 import SwiftUI
 
-/// Under a finished answer: helpful / unhelpful, the receipt, the reasoning toggle, copy and share.
+/// Under a finished answer: copy, helpful / not helpful, share, and More (Ask Again; Performance Details with technical
+/// details on). At large text sizes copy and share move into More.
 struct AnswerFooter: View {
     let message: ChatItem
     let chat: ChatController
     let shown: String
-    let hasReasoning: Bool
-    @Binding var showReasoning: Bool
+    @State private var showingReceipt = false
 
     var body: some View {
-        HStack(spacing: 16) {
-            Button(message.feedback == "up" ? "Rated helpful" : "Helpful",
-                   systemImage: message.feedback == "up" ? "hand.thumbsup.fill" : "hand.thumbsup", action: rateUp)
-            Button(message.feedback == "down" ? "Rated unhelpful" : "Unhelpful",
-                   systemImage: message.feedback == "down" ? "hand.thumbsdown.fill" : "hand.thumbsdown", action: rateDown)
-            Spacer(minLength: 4)
-            if let receipt = message.receipt {
-                ReceiptButton(receipt: receipt)
-                    .labelStyle(.titleOnly)
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                copyButton
+                ratingButtons
+                shareButton
+                Spacer(minLength: 0)
+                if chat.technicalDetails, let receipt = message.receipt {
+                    ReceiptButton(receipt: receipt, action: showReceipt)
+                }
+                moreMenu(compact: false)
             }
-            if hasReasoning {
-                Button(showReasoning ? "Hide reasoning" : "Show reasoning",
-                       systemImage: showReasoning ? "brain.fill" : "brain", action: toggleReasoning)
-            }
-            Button("Copy answer", systemImage: "doc.on.doc", action: copy)
-            ShareLink(item: shown) {
-                Label("Share answer", systemImage: "square.and.arrow.up")
+            HStack {
+                ratingButtons
+                Spacer(minLength: 0)
+                moreMenu(compact: true)
             }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
         .font(.subheadline)
         .foregroundStyle(.secondary)
+        .sheet(isPresented: $showingReceipt) {
+            if let receipt = message.receipt { ReceiptDetails(receipt: receipt) }
+        }
+        .debugReceipt($showingReceipt)
+    }
+
+    private var copyButton: some View {
+        Button("Copy", systemImage: "doc.on.doc", action: copy)
+    }
+
+    private var shareButton: some View {
+        ShareLink(item: shown) {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+    }
+
+    @ViewBuilder private var ratingButtons: some View {
+        Button(message.feedback == "up" ? "Rated Helpful" : "Helpful",
+               systemImage: message.feedback == "up" ? "hand.thumbsup.fill" : "hand.thumbsup", action: rateUp)
+        Button(message.feedback == "down" ? "Rated Not Helpful" : "Not Helpful",
+               systemImage: message.feedback == "down" ? "hand.thumbsdown.fill" : "hand.thumbsdown", action: rateDown)
+    }
+
+    private func moreMenu(compact: Bool) -> some View {
+        Menu("More", systemImage: "ellipsis") {
+            if compact {
+                copyButton
+                shareButton
+            }
+            Button("Ask Again", systemImage: Symbols.retry, action: askAgain)
+                .disabled(chat.isAnswering)
+            if chat.technicalDetails, message.receipt != nil {
+                Button("Performance Details", systemImage: Symbols.performance, action: showReceipt)
+            }
+        }
+        .labelStyle(.iconOnly)
     }
 
     private func rateUp() {
@@ -42,8 +76,12 @@ struct AnswerFooter: View {
         chat.rate(message.id, "down")
     }
 
-    private func toggleReasoning() {
-        showReasoning.toggle()
+    private func askAgain() {
+        if let q = chat.question(for: message.id) { chat.send(q) }
+    }
+
+    private func showReceipt() {
+        showingReceipt = true
     }
 
     private func copy() {

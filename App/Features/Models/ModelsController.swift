@@ -168,7 +168,7 @@ final class ModelsController {
             await services.host.unload()
             let loaded = await services.activeSession() != nil
             activating = nil
-            toast = loaded ? String(localized: "\(a.shortName) is answering now") : String(localized: "\(a.shortName) couldn't be loaded")
+            toast = loaded ? String(localized: "Now answering with \(a.friendlyName)") : String(localized: "\(a.friendlyName) couldn't be loaded")
             refresh()
             onModelChanged?()
         }
@@ -184,7 +184,7 @@ final class ModelsController {
             await services.host.unload()
             let loaded = await services.host.loadApple() != nil
             activating = nil
-            toast = loaded ? String(localized: "Apple's on-device model is answering now") : AppleModelAvailability.current.userMessage
+            toast = loaded ? String(localized: "Now answering with Apple Intelligence") : AppleModelAvailability.current.userMessage
             refresh()
             onModelChanged?()
         }
@@ -201,7 +201,7 @@ final class ModelsController {
             if a.kind == .corpus { services.packs.reload() }
             services.assets.delete(a)
             rows[a.id] = Row()
-            toast = String(localized: "Removed \(a.shortName)")
+            toast = String(localized: "Deleted \(a.friendlyName)")
             refresh()
             onModelChanged?()
         }
@@ -348,3 +348,21 @@ final class SpeedMeter: Sendable {
         }
     }
 }
+
+#if DEBUG
+extension ModelsController {
+    /// UI audit (`-uiScreen models-downloading`): the recommended model part-way down.
+    func debugShowDownload() {
+        guard let asset = services.catalog.byId("qwen3-4b-instruct-2507-q4km") else { return }
+        rows[asset.id] = Row(downloading: true, progress: 0.43, bytesWritten: Int64(Double(asset.sizeBytes) * 0.43),
+                             speedBytesPerSec: 6_200_000, etaSeconds: 214)
+    }
+
+    /// UI audit (`-uiScreen models-browse`): search results without the network.
+    func debugShowBrowse(_ repos: [HfBrowser.Repo]) {
+        hfResults = repos
+        hfSearched = true
+        hfNext = nil
+    }
+}
+#endif

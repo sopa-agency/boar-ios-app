@@ -1,7 +1,7 @@
 import BoarAnswer
 import SwiftUI
 
-/// The models to evaluate, each checked on or off.
+/// The models to test, each checked on or off.
 struct EvalConfigsSection: View {
     let controller: EvaluationController
 
@@ -9,7 +9,7 @@ struct EvalConfigsSection: View {
         Section {
             if let configs = controller.configs {
                 if configs.isEmpty {
-                    ContentUnavailableView("No Language Models", systemImage: "cpu", description: Text("Download an answer model in Models first."))
+                    ContentUnavailableView("No Answer Models", systemImage: Symbols.model, description: Text("Download an answer model in Models first."))
                 }
                 ForEach(configs, id: \.id) { cfg in
                     let on = controller.selected.contains(cfg.id)
@@ -18,17 +18,18 @@ struct EvalConfigsSection: View {
                     } label: {
                         HStack {
                             Text(verbatim: cfg.label)
-                                .foregroundStyle(.primary)
                                 .lineLimit(1)
                             Spacer()
                             if on {
                                 Image(systemName: "checkmark")
-                                    .bold()
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(Color.accentColor)
                                     .accessibilityHidden(true)
                             }
                         }
                         .contentShape(.rect)
                     }
+                    .tint(.primary)
                     .disabled(controller.running)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
@@ -36,9 +37,9 @@ struct EvalConfigsSection: View {
                 ProgressView()
             }
         } header: {
-            Text("Configurations")
+            Text("Models to Test")
         } footer: {
-            Text("Adaptive routing isn't in the native build yet, so only fixed models are listed. Set v\(controller.setVersion) · \(controller.queries.count) queries · BOAR \(controller.appVersion)")
+            Text("Question set \(controller.setVersion) · BOAR \(controller.appVersion)")
         }
     }
 }

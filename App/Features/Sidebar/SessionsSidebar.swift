@@ -1,8 +1,8 @@
 import BoarAnswer
 import SwiftUI
 
-/// The drawer (Drawer.tsx) as a sidebar: a new chat, recent sessions (open, rename, delete), the other screens, and
-/// the live RAM/disk footer.
+/// The drawer (Drawer.tsx) as a sidebar: recent chats (open, rename, delete) and the other screens. A new chat is the
+/// toolbar's one action.
 struct SessionsSidebar: View {
     @Environment(AppModel.self) private var model
     let chat: ChatController
@@ -13,12 +13,7 @@ struct SessionsSidebar: View {
     var body: some View {
         @Bindable var model = model
         List(selection: $model.selection) {
-            Section {
-                Label("New Chat", systemImage: "square.and.pencil")
-                    .tag(SidebarItem.newChat)
-            }
-
-            Section("Recent Sessions") {
+            Section("Chats") {
                 if model.sessions.isEmpty {
                     Text("Your chats appear here.")
                         .foregroundStyle(.secondary)
@@ -27,38 +22,36 @@ struct SessionsSidebar: View {
                     SessionRow(session: session)
                         .tag(SidebarItem.session(session.id))
                         .swipeActions(edge: .trailing) {
-                            Button("Delete", systemImage: "trash", role: .destructive) { deleting = session }
+                            Button("Delete", systemImage: Symbols.delete, role: .destructive) { deleting = session }
                                 .disabled(isAnswering(in: session))
                             Button("Rename", systemImage: "pencil") { startRename(session) }
                         }
                         .contextMenu {
                             Button("Rename", systemImage: "pencil") { startRename(session) }
-                            Button("Delete", systemImage: "trash", role: .destructive) { deleting = session }
+                            Button("Delete", systemImage: Symbols.delete, role: .destructive) { deleting = session }
                                 .disabled(isAnswering(in: session))
                         }
                 }
             }
 
-            Section("Library") {
-                ForEach(AppScreen.allCases) { screen in
+            Section {
+                ForEach(AppScreen.sidebarCases) { screen in
                     Label(screen.title, systemImage: screen.symbol)
                         .tag(SidebarItem.screen(screen))
                 }
+            } header: {
+                Text("Library")
+            } footer: {
+                Label("Works without internet", systemImage: Symbols.offline)
             }
         }
         .listStyle(.sidebar)
         .navigationTitle(Text(verbatim: "BOAR"))
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                OfflineBadge(online: model.connectivity.online)
-            }
             ToolbarItem(placement: .primaryAction) {
-                Button("New Chat", systemImage: "square.and.pencil", action: model.newChat)
+                Button("New Chat", systemImage: Symbols.newChat, action: model.newChat)
                     .disabled(chat.isAnswering)
             }
-        }
-        .safeAreaBar(edge: .bottom) {
-            SidebarFooter(lastTokPerSec: chat.isAnswering ? nil : chat.lastTokPerSec)
         }
         .refreshable { model.reloadSessions() }
         .alert("Rename Chat", item: $renaming) { session in

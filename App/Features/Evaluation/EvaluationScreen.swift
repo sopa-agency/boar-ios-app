@@ -16,11 +16,11 @@ struct EvaluationScreen: View {
             if let p = controller.progress {
                 Section("Progress") {
                     ProgressView(value: Double(p.configIndex * p.queryCount + p.queryIndex), total: Double(max(p.configCount * p.queryCount, 1))) {
-                        Text("Config \(p.configIndex + 1) of \(p.configCount) · Query \(p.queryIndex + 1) of \(p.queryCount)")
+                        Text("Model \(p.configIndex + 1) of \(p.configCount) · Question \(p.queryIndex + 1) of \(p.queryCount)")
                             .monospacedDigit()
                     } currentValueLabel: {
-                        Text(verbatim: "\(p.config.label) — \(p.query.query)")
-                            .lineLimit(2)
+                        Text(verbatim: p.config.label)
+                            .lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -34,7 +34,8 @@ struct EvaluationScreen: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(AppScreen.evaluation.title)
+        .navigationTitle("Benchmark")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if controller.runId != nil && !controller.running {
                 ToolbarItem(placement: .primaryAction) {

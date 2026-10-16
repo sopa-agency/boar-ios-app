@@ -1,34 +1,29 @@
-import BoarAnswer
-import BoarAppleAI
-import BoarCore
-import BoarModels
 import SwiftUI
 
+/// Privacy: lock BOAR (and encrypt the chats) with Face ID, Touch ID or the passcode.
 struct SettingsSecuritySection: View {
     @Bindable var lock: AppLock
 
     var body: some View {
+        let canLock = lock.available || lock.enabled
         Section {
-            if lock.available || lock.enabled {
-                Toggle(isOn: $lock.enabledChoice) {
-                    Label("Lock with \(lock.methodName)", systemImage: lock.methodSymbol)
-                }
-                .disabled(lock.busy)
-            } else {
-                Label("Set a passcode for this iPhone in Settings to lock BOAR.", systemImage: "lock.slash")
-                    .font(.footnote)
-            }
-            if let error = lock.error {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            }
+            Toggle("Lock with \(lock.methodName)", isOn: $lock.enabledChoice)
+                .disabled(lock.busy || !canLock)
         } header: {
-            Text("Security")
+            Text("Privacy")
         } footer: {
-            Text(lock.enabled
-                 ? "On. Chats are stored encrypted; the key stays in this iPhone's Keychain and opens only after \(lock.methodName)."
-                 : "Off. Anyone who can open this iPhone can read your chats in BOAR.")
+            VStack(alignment: .leading) {
+                if !canLock {
+                    Text("Set a passcode for your iPhone in the Settings app to lock BOAR.")
+                } else if lock.enabled {
+                    Text("Chats are encrypted and open only after \(lock.methodName).")
+                } else {
+                    Text("Anyone who can open your iPhone can read your chats in BOAR.")
+                }
+                if let error = lock.error {
+                    Text(error).foregroundStyle(.red)
+                }
+            }
         }
     }
 }

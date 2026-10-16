@@ -1,50 +1,45 @@
 import BoarModels
 import SwiftUI
 
-/// One answer model to pick, with a checkmark on the chosen one.
+/// One answer model to pick: the selection circle on the left edge, its friendly name with the recommended badge,
+/// one line on what it's for and its size (the fit verdict instead when it isn't a comfortable fit).
 struct ModelChoiceRow: View {
     let model: CatalogAsset
     let flow: SetupFlow
 
     private var selected: Bool { flow.chosenId == model.id }
-    private var tierName: String { flow.isCompact(model) ? String(localized: "Fast") : String(localized: "More accurate") }
-    private var tierSub: String { flow.isCompact(model) ? String(localized: "Quicker answers, less memory") : String(localized: "Better answers, a bit slower") }
+    private var fit: Compatibility { flow.fit(model) }
 
     var body: some View {
         Button(action: choose) {
             HStack {
-                VStack(alignment: .leading) {
-                    Text(model.answerTier == nil ? model.shortName : tierName)
-                        .font(.headline)
-                    if flow.recommendedId == model.id {
-                        Label("Recommended", systemImage: "star.fill")
-                            .font(.footnote)
-                            .foregroundStyle(.tint)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                    .accessibilityHidden(true)
+                Label {
+                    VStack(alignment: .leading) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(verbatim: model.friendlyName)
+                                .foregroundStyle(fit == .red ? .secondary : .primary)
+                            if flow.recommendedId == model.id {
+                                Text("\(Image(systemName: Symbols.recommended)) Recommended")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                        ModelSummaryLine(asset: model, fit: fit, showsFit: fit == .yellow || fit == .red)
                     }
-                    Text(model.answerTier == nil ? model.description : tierSub)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text(verbatim: "\(shortModelLabel(model.label)) · \(Units.formatBytes(model.sizeBytes))")
-                        .font(.footnote)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                    if flow.isHeavy(model) {
-                        Label("May be slow on this iPhone: it needs most of its memory.", systemImage: "exclamationmark.triangle")
-                            .font(.footnote)
-                            .foregroundStyle(.orange)
-                    }
-                }
-                Spacer()
-                if selected {
-                    Image(systemName: "checkmark")
-                        .bold()
+                } icon: {
+                    Image(systemName: model.symbol)
                         .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .disabled(fit == .red && !selected)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

@@ -1,11 +1,10 @@
 import Foundation
 
-/// Sizes, speeds and times as the catalog cards print them (ModelsScreen.kt formatMB / formatSpeed / formatEta).
+/// Sizes, speeds and times as the screens print them. Sizes use the iOS file style (decimal, as Settings shows them).
 enum FeatureFormat {
+    /// A size as iOS Settings prints it (decimal: "2.5 GB", "37 MB").
     static func megabytes(_ bytes: Int64) -> String {
-        if bytes <= 0 { return "0 MB" }
-        if bytes >= 1024 * 1024 * 1024 { return String(format: "%.1f GB", locale: .init(identifier: "en_US_POSIX"), Double(bytes) / 1_073_741_824) }
-        return String(format: "%.0f MB", locale: .init(identifier: "en_US_POSIX"), Double(bytes) / 1_048_576)
+        max(bytes, 0).formatted(.byteCount(style: .file))
     }
 
     static func speed(_ bytesPerSecond: Double?) -> String? {
@@ -14,13 +13,16 @@ enum FeatureFormat {
         return String(format: "%.0f KB/s", locale: .init(identifier: "en_US_POSIX"), b / 1024)
     }
 
+    /// Time left in whole minutes or hours ("3 min", "1 hr, 5 min"); under a minute reads "1 min".
     static func eta(_ seconds: Double?) -> String? {
         guard let s = seconds, s > 0, s.isFinite else { return nil }
-        return Duration.seconds(s.rounded(.up)).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
+        let minutes = max(1, (s / 60).rounded(.up))
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated, maximumUnitCount: 2))
     }
 
+    /// Same as `megabytes`: one size format everywhere.
     static func gigabytes(_ bytes: Int64) -> String {
-        String(format: "%.1f GB", locale: .init(identifier: "en_US_POSIX"), Double(bytes) / 1_073_741_824)
+        max(bytes, 0).formatted(.byteCount(style: .file))
     }
 
     /// "850 ms" under a second, "2.4 s" above (EvaluationScreen.kt formatMs).

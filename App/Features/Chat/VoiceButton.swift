@@ -12,12 +12,11 @@ struct VoiceButton: View {
             case .preparing, .finishing: ProgressView()
             case .installing(let p): ProgressView(value: p).progressViewStyle(.circular)
             case .listening:
-                Label("Stop dictation", systemImage: "waveform")
-                    .symbolEffect(.variableColor.iterative, isActive: true)
+                Label("Stop Dictation", systemImage: "mic.fill")
                     .foregroundStyle(.tint)
             }
         }
-        .accessibilityLabel(voice.active ? Text("Stop dictation") : Text("Dictate"))
+        .accessibilityLabel(voice.active ? Text("Stop Dictation") : Text("Dictate"))
         .accessibilityHint(voice.active ? Text("Keeps the words heard so far") : Text("Speak your question; it's transcribed on this iPhone"))
         .alert("Dictation", item: $voice.error) { _ in
         } message: { error in

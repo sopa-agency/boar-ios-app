@@ -1,31 +1,24 @@
 import BoarModels
 import SwiftUI
 
-/// A catalog download in progress: bytes, speed and time left, with cancel.
+/// A download's one secondary line: "1.0 GB of 2.3 GB · about 3 min left" (speed only with technical details on).
 struct CatalogDownloadProgress: View {
     let asset: CatalogAsset
     let row: ModelsController.Row
-    let onCancel: () -> Void
+    let showSpeed: Bool
+
+    private var line: String {
+        if row.verifying { return String(localized: "Checking…") }
+        var parts = [String(localized: "\(FeatureFormat.megabytes(row.bytesWritten)) of \(FeatureFormat.megabytes(asset.sizeBytes))")]
+        if let eta = FeatureFormat.eta(row.etaSeconds) { parts.append(String(localized: "about \(eta) left")) }
+        if showSpeed, let speed = FeatureFormat.speed(row.speedBytesPerSec) { parts.append(speed) }
+        return parts.joined(separator: " · ")
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ProgressView(value: row.progress) {
-                Text(row.verifying ? "Verifying…" : "Downloading")
-            } currentValueLabel: {
-                HStack {
-                    Text(verbatim: "\(FeatureFormat.megabytes(row.bytesWritten)) / \(FeatureFormat.megabytes(asset.sizeBytes))")
-                    Spacer()
-                    Text(verbatim: FeatureFormat.speed(row.speedBytesPerSec) ?? String(localized: "Calculating…"))
-                    if let eta = FeatureFormat.eta(row.etaSeconds) {
-                        Text("· \(eta) left")
-                    }
-                }
-                .monospacedDigit()
-            }
-            Button("Cancel Download", systemImage: "xmark.circle", role: .destructive, action: onCancel)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-        }
-        .accessibilityElement(children: .contain)
+        Text(verbatim: line)
+            .font(.subheadline)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
     }
 }

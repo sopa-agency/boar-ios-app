@@ -23,5 +23,6 @@ struct MainSplitView: View {
             }
         }
         .onChange(of: model.selection) { _, item in model.select(item) }
+        .debugSidebar($compactColumn)
     }
 }

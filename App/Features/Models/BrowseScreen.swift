@@ -2,7 +2,7 @@ import BoarModels
 import SwiftUI
 
 /// Hugging Face models on a page of their own (android BrowseScreen.kt): a search with size and sort filters, results
-/// that page in as the list ends, and a repo's whole GGUF files to add. Only text-generation GGUF repos BOAR can run are
+/// that page in as the list ends, and a repo's GGUF files to add. Only text-generation GGUF repos BOAR can run are
 /// listed. The network is used only while this page is open.
 struct BrowseScreen: View {
     @Environment(AppModel.self) private var model
@@ -14,10 +14,31 @@ struct BrowseScreen: View {
 
     var body: some View {
         List {
+            if !model.connectivity.online {
+                Section {
+                    Label("You're offline. Connect to the internet to search for models.", systemImage: Symbols.offline)
+                        .foregroundStyle(.orange)
+                }
+            }
+
+            if let added = controller.hfAdded {
+                Section {
+                    Label("\(added) was added to Models. Download it from there.", systemImage: Symbols.active)
+                        .foregroundStyle(.tint)
+                }
+            }
+
+            if let error = controller.hfError {
+                Section {
+                    Label(error, systemImage: Symbols.error)
+                        .foregroundStyle(.red)
+                }
+            }
+
             Section {
                 Picker("Size", selection: $controller.hfSizeChoice) {
                     ForEach(HfQuery.Size.allCases, id: \.self) { size in
-                        Text(verbatim: Self.label(size)).tag(size)
+                        Text(Self.label(size)).tag(size)
                     }
                 }
                 Picker("Sort", selection: $controller.hfSortChoice) {
@@ -27,24 +48,7 @@ struct BrowseScreen: View {
                     Text("Newest").tag(HfQuery.Sort.newest)
                 }
             } footer: {
-                VStack(alignment: .leading) {
-                    Text("Text models in GGUF, one file under 12 GB, that this app can run. Not vetted by BOAR: check the RAM fit and the licence on the model's page.")
-                    if !model.connectivity.online {
-                        Text("You're offline. Connect to the internet to search Hugging Face; everything else works offline.")
-                            .foregroundStyle(.orange)
-                    }
-                    if let added = controller.hfAdded {
-                        Text("\(added) was added to Models. Download it from there.")
-                            .foregroundStyle(.tint)
-                    }
-                }
-            }
-
-            if let error = controller.hfError {
-                Section {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                }
+                Text("Bigger models can answer better but need more memory.")
             }
 
             Section {
@@ -60,6 +64,12 @@ struct BrowseScreen: View {
                 } else if controller.hfNext != nil {
                     Button("Load More", action: controller.hfMore)
                 }
+            } header: {
+                if !controller.hfResults.isEmpty { Text("Hugging Face") }
+            } footer: {
+                if !controller.hfResults.isEmpty {
+                    Text("Not checked by BOAR. Look at the model's page for its licence before you use it.")
+                }
             }
         }
         .listStyle(.insetGrouped)
@@ -68,9 +78,9 @@ struct BrowseScreen: View {
                 ContentUnavailableView.search
             }
         }
-        .navigationTitle("Discover Models")
+        .navigationTitle("Find More Models")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $controller.hfQuery, prompt: Text("e.g. llama 3.2 3b instruct"))
+        .searchable(text: $controller.hfQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search models"))
         .onSubmit(of: .search, browse)
         // Opening the page lists what's trending in the default bucket, without typing anything.
         .task { if !controller.hfSearched { controller.hfBrowse() } }
@@ -80,14 +90,14 @@ struct BrowseScreen: View {
         controller.hfBrowse()
     }
 
-    private static func label(_ s: HfQuery.Size) -> String {
+    private static func label(_ s: HfQuery.Size) -> LocalizedStringKey {
         switch s {
-        case .any: "≤20B"
-        case .under1B: "<1B"
-        case .b1_3: "1–3B"
-        case .b3_6: "3–6B"
-        case .b6_9: "6–9B"
-        case .b9_20: "9–20B"
+        case .any: "Any"
+        case .under1B: "Tiny"
+        case .b1_3: "Small"
+        case .b3_6: "Medium"
+        case .b6_9: "Large"
+        case .b9_20: "Very Large"
         }
     }
 }

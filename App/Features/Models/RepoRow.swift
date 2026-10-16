@@ -1,62 +1,49 @@
 import BoarModels
 import SwiftUI
 
-/// A Hugging Face repo in the results; opening it lists its GGUF files to add.
+/// A Hugging Face repo in the results: its name, uploader and downloads; expanding it lists its GGUF files to add.
 struct RepoRow: View {
     let repo: HfBrowser.Repo
     let controller: ModelsController
 
-    private var open: Bool { controller.hfOpenRepo == repo.id }
-    private var facts: [String] { [repo.params.map(HfQuery.formatParams), repo.architecture].compactMap { $0 } }
+    private var open: Binding<Bool> {
+        Binding(get: { controller.hfOpenRepo == repo.id }, set: { _ in controller.hfOpen(repo.id) })
+    }
+
+    private var owner: String { repo.id.split(separator: "/").first.map(String.init) ?? "" }
+
+    /// "Llama-3.2-3B-Instruct" for "bartowski/Llama-3.2-3B-Instruct-GGUF".
+    private var name: String {
+        let last = repo.id.split(separator: "/").last.map(String.init) ?? repo.id
+        return last.replacing(/[-_.]gguf$/.ignoresCase(), with: "")
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Only the header opens and closes the repo; a file's Add button doesn't collapse it.
-            Button(action: toggle) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading) {
-                        Text(verbatim: repo.id)
-                            .foregroundStyle(.primary)
-                        if !facts.isEmpty {
-                            Text(verbatim: facts.joined(separator: " · "))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        Text("\(repo.downloads ?? 0) downloads · \(repo.likes ?? 0) likes · Not vetted by BOAR")
-                            .font(.footnote)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .rotationEffect(.degrees(open ? 90 : 0))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(open ? "Hides the files" : "Shows the GGUF files")
-
-            if open {
+        DisclosureGroup(isExpanded: open) {
+            if controller.hfOpenRepo == repo.id {
                 if controller.hfBusy {
                     ProgressView()
+                        .frame(maxWidth: .infinity)
                 } else if controller.hfFiles.isEmpty {
-                    Text("No .gguf files found in this repo.")
+                    Text("No files BOAR can use in this model.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 let recommended = HfQuery.recommended(controller.hfFiles.map(\.filename))
                 ForEach(controller.hfFiles) { file in
-                    GgufFileRow(file: file, recommended: file.filename == recommended) {
+                    GgufFileRow(file: file, recommended: file.filename == recommended, ramBytes: controller.totalRamBytes) {
                         controller.hfAdd(repo.id, file)
                     }
                 }
             }
+        } label: {
+            VStack(alignment: .leading) {
+                Text(verbatim: name)
+                Text("\(owner) · \((repo.downloads ?? 0).formatted(.number.notation(.compactName))) downloads")
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
-    }
-
-    private func toggle() {
-        withAnimation(.snappy) { controller.hfOpen(repo.id) }
     }
 }

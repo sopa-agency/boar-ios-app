@@ -22,9 +22,10 @@ final class ChatController {
     private(set) var answeringId: String?
     private(set) var activity: ChatActivity?
     private(set) var liveTokPerSec: Double?
-    /// The last finished answer's speed (drawer footer).
-    private(set) var lastTokPerSec: Double?
+    /// The answering model's catalog label (the receipt keeps it).
     private(set) var modelLabel: String?
+    /// The answering model's plain name ("Fast", "Accurate"), for the chat's subtitle.
+    private(set) var modelName: String?
     private(set) var noModel = false
     private(set) var technicalDetails = false
     private(set) var loadingModel = false
@@ -32,7 +33,7 @@ final class ChatController {
     private(set) var stopping = false
     private(set) var suggestions: [String] = []
     private(set) var deepResearch = false
-    private(set) var researchBannerHidden = false
+    /// A failure before the answer row exists (the chat couldn't be created).
     var error: String?
     /// CR-2, shown once: the model that closed the app and the one answering instead.
     var loadCrash: LoadGuard.Crash?
@@ -52,7 +53,6 @@ final class ChatController {
         personalityId = services.settings.personalityId ?? services.personalities.defaultId
         deepResearch = services.settings.deepResearchMode
         technicalDetails = services.settings.showLiveStats
-        researchBannerHidden = services.settings.researchBannerHidden
         refreshModel()
     }
 
@@ -85,17 +85,11 @@ final class ChatController {
         deepResearch = on
     }
 
-    func hideResearchBanner() {
-        services.settings.researchBannerHidden = true
-        researchBannerHidden = true
-    }
-
     /// Back from settings: the tone, Deep Research and model may have changed.
     func refreshSettings() async {
         personalityId = services.settings.personalityId ?? services.personalities.defaultId
         deepResearch = services.settings.deepResearchMode
         technicalDetails = services.settings.showLiveStats
-        researchBannerHidden = services.settings.researchBannerHidden
         refreshModel()
         // The open chat was erased (Clear all chat history, a forgotten PIN): start a new one.
         if let open = sessionId {
@@ -109,9 +103,11 @@ final class ChatController {
         let m = services.answerModel()
         if services.backend == .apple && AppleModelAvailability.current.isAvailable {
             modelLabel = String(localized: "Apple on-device model")
+            modelName = modelLabel
             noModel = false
         } else {
             modelLabel = m.map { shortModelLabel($0.label) }
+            modelName = m?.friendlyName
             noModel = m == nil
         }
         let installed = services.catalog.corpusCatalog.filter(services.isPresent).map(\.id)
@@ -193,17 +189,51 @@ final class ChatController {
         }
     }
 
+    /// The question an answer replied to (the user message just before it).
+    func question(for answerId: String) -> String? {
+        guard let i = messages.firstIndex(where: { $0.id == answerId }), i > 0, messages[i - 1].isUser else { return nil }
+        return messages[i - 1].text
+    }
+
+    /// Try Again on a failed answer: the failed row goes away and the same question is answered again, under the same
+    /// saved question (a failed answer with no text was never saved).
+    func retry(_ answerId: String) {
+        guard job == nil, let i = messages.firstIndex(where: { $0.id == answerId }), i > 0, messages[i - 1].isUser else { return }
+        let question = messages[i - 1]
+        messages.remove(at: i)
+        stopFlag.set(false)
+        job = Task {
+            await self.answer(question.text, savedQuestionId: question.id)
+            self.job = nil
+        }
+    }
+
+    /// Records what the answer is doing now, as the status line and as a step of the answer (a new step only when the
+    /// kind changes; a new sub-question updates the current one).
+    private func enter(_ a: ChatActivity, answerId: String) {
+        activity = a
+        guard let i = messages.lastIndex(where: { $0.id == answerId }) else { return }
+        var step = AnswerStep(kind: a.stepKind, startedAt: .now)
+        if case .researching(_, let index, let count) = a { step.index = index; step.count = count }
+        if let last = messages[i].steps.last, last.kind == step.kind {
+            if last.index != step.index { messages[i].steps[messages[i].steps.count - 1].index = step.index }
+            if last.count != step.count { messages[i].steps[messages[i].steps.count - 1].count = step.count }
+        } else {
+            messages[i].steps.append(step)
+        }
+    }
+
     private enum Event: Sendable {
         case piece(String)
         case activity(ChatActivity)
     }
 
-    private func answer(_ q: String) async {
+    private func answer(_ q: String, savedQuestionId: String? = nil) async {
         await stopBackground()
         let services = services
         let settings = services.settings
         let isNewSession = sessionId == nil
-        let prior = messages.filter { !$0.text.isEmpty }
+        let prior = messages.filter { !$0.text.isEmpty && $0.id != savedQuestionId }
         let sid: String
         do {
             if let open = sessionId {
@@ -220,15 +250,18 @@ final class ChatController {
             self.error = error.localizedDescription
             return
         }
-        let userId = services.chats.newId()
+        let userId = savedQuestionId ?? services.chats.newId()
         let answerId = services.chats.newId()
-        _ = try? await services.background { try $0.chats.addMessage(sessionId: sid, role: "user", text: q, id: userId) }
+        if savedQuestionId == nil {
+            _ = try? await services.background { try $0.chats.addMessage(sessionId: sid, role: "user", text: q, id: userId) }
+        }
         sessionId = sid
         error = nil
         answeringId = answerId
-        activity = .retrieving
+        activity = nil
         liveTokPerSec = nil
-        messages += [ChatItem(id: userId, role: "user", text: q), ChatItem(id: answerId, role: "assistant", text: "")]
+        if savedQuestionId == nil { messages.append(ChatItem(id: userId, role: "user", text: q)) }
+        messages.append(ChatItem(id: answerId, role: "assistant", text: ""))
         if isNewSession { onSessionsChanged?() }
 
         let (systemPrompt, styleReminder) = services.personalities.promptFor(settings.personalityId, customPrompt: settings.customSystemPrompt)
@@ -248,6 +281,10 @@ final class ChatController {
         var retrievalMs: Double?
         var timedOut = false
         var loadMs: Double?
+        var failure: Error?
+        /// Reasoning models: when the reasoning started, and whether it is still to be checked for.
+        var thinkingAt: ContinuousClock.Instant?
+        var thinkingOpen = true
 
         func onPiece(_ piece: String) {
             tokens += 1
@@ -256,18 +293,31 @@ final class ChatController {
             text += piece
             let elapsed = Self.seconds(firstAt!.duration(to: now))
             if elapsed > 0.5 { liveTokPerSec = Double(tokens) / elapsed }
-            activity = .generating
-            if let i = messages.lastIndex(where: { $0.id == answerId }) { messages[i].text = text }
+            guard let i = messages.lastIndex(where: { $0.id == answerId }) else { return }
+            messages[i].text = text
+            // The reasoning of a thinking model is a thinking step; the answer after it is writing.
+            if thinkingOpen {
+                let split = AnswerText.splitThinking(text)
+                if split.thinkingInProgress {
+                    if thinkingAt == nil { thinkingAt = now }
+                    if activity?.stepKind != .thinking { enter(.thinking, answerId: answerId) }
+                    return
+                }
+                thinkingOpen = false
+                if split.thinking != nil {
+                    messages[i].thinkingSeconds = Self.seconds((thinkingAt ?? firstAt!).duration(to: now))
+                }
+            }
+            if activity?.stepKind != .writing { enter(.generating, answerId: answerId) }
         }
 
         do {
-            if services.host.current == nil { activity = .loadingModel }
+            if services.host.current == nil { enter(.loadingModel, answerId: answerId) }
             guard let session = await services.activeSession() else {
                 noModel = true
                 throw ChatError.noModel
             }
             loadMs = services.host.lastLoadMs
-            activity = .retrieving
             let maxTokens = settings.answerTokens(openedContext: session.capabilities.contextTokens ?? services.host.openedContext)
             if deepResearch || settings.adaptiveRoutingEnabled {
                 let (events, sink) = AsyncStream<Event>.makeStream()
@@ -290,7 +340,7 @@ final class ChatController {
                 for await e in events {
                     switch e {
                     case .piece(let p): onPiece(p)
-                    case .activity(let a): if firstAt == nil { activity = a }
+                    case .activity(let a): if firstAt == nil { enter(a, answerId: answerId) }
                     }
                 }
                 (sources, timedOut) = try await work.value
@@ -301,8 +351,15 @@ final class ChatController {
                 for try await e in pipeline.answer(request) {
                     switch e {
                     case .stage(let s):
-                        if !stopping { activity = s == .retrieving ? .retrieving : s == .thinking ? .thinking : .generating }
-                    case .sources(let chunks, _, _, _): sources = chunks
+                        // The writing step starts with the first word (onPiece), after any reasoning.
+                        if !stopping && s != .generating { enter(s == .retrieving ? .retrieving : .thinking, answerId: answerId) }
+                    case .sources(let chunks, _, _, _):
+                        sources = chunks
+                        // Numbered now, so the citations are tappable while the answer streams.
+                        if let i = messages.lastIndex(where: { $0.id == answerId }) {
+                            messages[i].sources = chunks.enumerated().map { ChatSource(number: $0.offset + 1, chunk: $0.element) }
+                            messages[i].sourceCount = chunks.count
+                        }
                     case .piece(let p): onPiece(p)
                     case .done(let r):
                         metrics = r.metrics
@@ -312,11 +369,7 @@ final class ChatController {
             }
         } catch is CancellationError {
         } catch {
-            if case ChatError.noModel = error {
-                self.error = String(localized: "No answer model is installed. Download one in Models.")
-            } else {
-                self.error = error.localizedDescription
-            }
+            failure = error
         }
 
         let shown = sources.enumerated().map { ChatSource(number: $0.offset + 1, chunk: $0.element) }
@@ -334,24 +387,37 @@ final class ChatController {
         let finalText = text
         let meta = (!shown.isEmpty || receipt != nil) ? MessageMeta.encode(shown, receipt) : nil
         let maxSessions = settings.maxSavedSessions
+        // A failed answer with no text stays on screen (with Try Again) but is not saved.
+        let keep = failure == nil || !finalText.isEmpty
         _ = try? await services.background { s in
-            try s.chats.upsertMessage(sessionId: sid, role: "assistant", text: finalText, id: answerId)
-            if let meta { try s.chats.setMessageMeta(messageId: answerId, meta: meta) }
+            if keep {
+                try s.chats.upsertMessage(sessionId: sid, role: "assistant", text: finalText, id: answerId)
+                if let meta { try s.chats.setMessageMeta(messageId: answerId, meta: meta) }
+            }
             try s.chats.prune(maxSessions: maxSessions)
         }
         if let i = messages.lastIndex(where: { $0.id == answerId }) {
             messages[i].text = finalText
             messages[i].sources = shown
+            if messages[i].steps.contains(where: { $0.kind == .searching }) { messages[i].sourceCount = shown.count }
             messages[i].stopped = stopped
             messages[i].timedOut = timedOut
             messages[i].receipt = receipt
+            messages[i].answerSeconds = Self.seconds(startAt.duration(to: clock.now))
+            if let failure {
+                messages[i].failureNoModel = { if case ChatError.noModel = failure { true } else { false } }()
+                messages[i].failure = messages[i].failureNoModel
+                    ? String(localized: "No answer model is installed. Download one in Models.")
+                    : failure.localizedDescription
+            }
         }
-        if let receipt { lastTokPerSec = receipt.tokPerSec }
         answeringId = nil
         activity = nil
         stopping = false
         let all = prior + [ChatItem(id: userId, role: "user", text: q), ChatItem(id: answerId, role: "assistant", text: finalText)]
-        afterAnswer(sessionId: sid, isNewSession: isNewSession, stopped: stopped, all: all, systemPrompt: systemPrompt, hadSources: !sources.isEmpty)
+        if keep {
+            afterAnswer(sessionId: sid, isNewSession: isNewSession, stopped: stopped, all: all, systemPrompt: systemPrompt, hadSources: !sources.isEmpty)
+        }
         onSessionsChanged?()
     }
 
@@ -457,3 +523,30 @@ final class StopFlag: Sendable {
     var value: Bool { flag.load(ordering: .relaxed) }
     func set(_ v: Bool) { flag.store(v, ordering: .relaxed) }
 }
+
+#if DEBUG
+extension ChatController {
+    /// UI audit (`-uiScreen chat-streaming`): an answer in progress under the open chat, without a model.
+    func debugShowAnswering(question: String, partial: String, activity: ChatActivity, deepResearch: Bool) {
+        let answerId = "debug-answer"
+        let start = Date.now.addingTimeInterval(-6)
+        var item = ChatItem(id: answerId, role: "assistant", text: partial)
+        switch activity {
+        case .researching:
+            item.steps = [AnswerStep(kind: .splitting, startedAt: start),
+                          AnswerStep(kind: .subQuestion, startedAt: start, index: 2, count: 4)]
+        case .retrieving:
+            item.steps = [AnswerStep(kind: .searching, startedAt: start)]
+        default:
+            item.steps = [AnswerStep(kind: .searching, startedAt: start), AnswerStep(kind: .thinking, startedAt: start),
+                          AnswerStep(kind: .writing, startedAt: start)]
+            item.sourceCount = 3
+        }
+        messages += [ChatItem(id: "debug-question", role: "user", text: question), item]
+        answeringId = answerId
+        self.activity = activity
+        self.deepResearch = deepResearch
+        liveTokPerSec = partial.isEmpty ? nil : 9.4
+    }
+}
+#endif

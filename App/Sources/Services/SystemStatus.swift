@@ -34,27 +34,14 @@ final class Connectivity {
     deinit { monitor.cancel() }
 }
 
-/// The drawer footer's live numbers (DrawerFooterStats.tsx): the app's RAM and BOAR's disk use against the catalog
-/// budgets, refreshed every 5 s while visible.
-@MainActor
-@Observable
-final class LiveStats {
-    private(set) var ramBytes: Int64 = 0
-    private(set) var diskBytes: Int64 = 0
-
-    func refresh(services: BoarServices) async {
-        let disk = (try? await services.background { $0.storageUsedBytes() }) ?? 0
-        ramBytes = AppMemory.footprintBytes()
-        diskBytes = disk
+/// Free space and RAM of this iPhone, as iOS Settings reports them.
+enum DeviceStorage {
+    /// Space available for important downloads on the app's volume (what iOS frees up for the app if needed).
+    static func availableBytes() -> Int64? {
+        let url = URL.homeDirectory
+        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
     }
 
-    /// "1.8/12GB": one decimal, a whole number without it, the unit once.
-    static func usage(_ used: Int64, _ total: Int64) -> String {
-        func gb(_ b: Int64) -> String {
-            if b <= 0 { return "0" }
-            let s = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), Double(b) / 1_073_741_824)
-            return s.hasSuffix(".0") ? String(s.dropLast(2)) : s
-        }
-        return "\(gb(used))/\(gb(total))GB"
-    }
+    static var physicalMemoryBytes: Int64 { Int64(ProcessInfo.processInfo.physicalMemory) }
 }

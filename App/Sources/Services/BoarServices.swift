@@ -48,7 +48,7 @@ final class BoarServices: @unchecked Sendable {
         self.personalities = personalities
         suggestions = try Suggestions.bundled()
         topology = CpuTopology.read()
-        totalRamBytes = DeviceMemory.totalBytes
+        totalRamBytes = DebugLaunch.ramBytes ?? DeviceMemory.totalBytes
 
         kbDb = try SqliteDatabase(path: AppPaths.knowledgeBase.path(percentEncoded: false))
         knowledgeBase = try KnowledgeBase(db: kbDb)
@@ -149,11 +149,12 @@ final class BoarServices: @unchecked Sendable {
     /// Everything BOAR keeps on the phone: models, packs, the knowledge base with imported documents, chats, settings.
     func storageUsedBytes() -> Int64 {
         var total: Int64 = 0
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .totalFileAllocatedSizeKey, .fileSizeKey]
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .fileSizeKey]
         guard let e = FileManager.default.enumerator(at: filesDir, includingPropertiesForKeys: Array(keys)) else { return 0 }
         for case let url as URL in e {
             guard let v = try? url.resourceValues(forKeys: keys), v.isRegularFile == true else { continue }
-            total += Int64(v.fileSize ?? v.totalFileAllocatedSize ?? 0)
+            // Allocated size first: a sparse or compressed file takes less than its length (what iOS Settings counts).
+            total += Int64(v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? v.fileSize ?? 0)
         }
         return total
     }

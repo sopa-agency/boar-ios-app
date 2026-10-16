@@ -2,7 +2,7 @@ import BoarAnswer
 import BoarModels
 import SwiftUI
 
-/// The chat (ChatScreen.tsx / ChatHeader.tsx): the model in the title, the status banners, the empty state with
+/// The chat (ChatScreen.tsx / ChatHeader.tsx): what BOAR is doing (or the model) under the title, the empty state with
 /// suggestions, the streaming conversation, and the composer.
 struct ChatView: View {
     @Environment(AppModel.self) private var model
@@ -18,29 +18,45 @@ struct ChatView: View {
     /// The mic shows when voice input is on in Settings and this iPhone has the on-device transcriber.
     private var voiceOn: Bool { chat.services.settings.voiceInputEnabled && VoiceInputController.supported }
 
+    /// While answering, the current step ("Searching your library…"); otherwise the model answering on this iPhone.
+    private var subtitle: String {
+        if chat.isAnswering {
+            let step = chat.stopping ? String(localized: "Stopping…") : chat.activity?.label ?? String(localized: "Answering…")
+            if chat.technicalDetails, chat.activity == .generating, let tps = chat.liveTokPerSec {
+                return "\(step) · \(String(localized: "\(Receipt.rate(tps)) tok/s"))"
+            }
+            return step
+        }
+        if chat.loadingModel { return String(localized: "Loading the model…") }
+        guard let name = chat.modelName, !chat.noModel else { return String(localized: "No answer model") }
+        return String(localized: "\(name) · on this iPhone")
+    }
+
     var body: some View {
         Group {
             if chat.messages.isEmpty {
-                ChatEmptyState(suggestions: chat.suggestions, noModel: chat.noModel, onAsk: send, onFill: fill)
+                ChatEmptyState(suggestions: chat.suggestions, noModel: chat.noModel, chat: chat, onAsk: send, onFill: fill)
             } else {
                 ChatConversation(chat: chat, onReuse: reuse, onOpenSource: open)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaBar(edge: .top) { ChatBanners(chat: chat) }
         .safeAreaBar(edge: .bottom) {
-            Composer(text: $input, focused: $composerFocused, toneIcon: chat.currentTone.icon, answering: chat.isAnswering,
-                     stopping: chat.stopping, onSend: sendInput, onStop: chat.stop, onTones: showTones,
-                     voice: voiceOn ? voice : nil)
+            Composer(text: $input, focused: $composerFocused, toneSymbol: chat.currentTone.symbol, toneLabel: chat.currentTone.label,
+                     deepResearch: chat.deepResearch, answering: chat.isAnswering, stopping: chat.stopping,
+                     onSend: sendInput, onStop: chat.stop, onTones: showTones, voice: voiceOn ? voice : nil)
         }
         .navigationTitle(Text(verbatim: "BOAR"))
-        .navigationSubtitle(Text(chat.modelLabel ?? String(localized: "Local model")))
+        .navigationSubtitle(Text(subtitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ChatToolbar(chat: chat, onTones: showTones, onNewChat: model.newChat)
+            ChatToolbar(chat: chat, onNewChat: model.newChat)
         }
         .sheet(isPresented: $showingTones) { ToneSheet(chat: chat) }
-        .sheet(item: $openSource, content: SourceSheet.init)
+        .sheet(item: $openSource) { source in
+            SourceSheet(source: source, technicalDetails: chat.technicalDetails)
+        }
+        .debugChatSheets(source: $openSource, tones: $showingTones, chat: chat)
         .overlay(alignment: .top) { ToastView(message: $chat.toast) }
         // Haptic feedback (Settings → Display): a tap on send, a success when the answer is done.
         .sensoryFeedback(.impact(weight: .light), trigger: chat.messages.count) { old, new in

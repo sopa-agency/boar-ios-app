@@ -10,26 +10,46 @@
     "\"%@\" is password-protected. Password-protected PDFs aren't supported." : {
 
     },
-    "%@" : {
-
-    },
-    "%@ closed the app while loading (not enough memory), so BOAR is answering with %@." : {
+    "%@ %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ closed the app while loading (not enough memory), so BOAR is answering with %2$@."
+            "value" : "%1$@ %2$@"
           }
         }
       }
     },
-    "%@ closed the app while loading (not enough memory). Pick a smaller model in Models." : {
+    "%@ %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%@ Deep Research splits your question into parts. Slower." : {
+
+    },
+    "%@ Recommended" : {
+
+    },
+    "%@ closed BOAR while loading because this iPhone ran out of memory, so BOAR is answering with %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ closed BOAR while loading because this iPhone ran out of memory, so BOAR is answering with %2$@."
+          }
+        }
+      }
+    },
+    "%@ closed BOAR while loading because this iPhone ran out of memory. Pick a smaller model." : {
 
     },
     "%@ couldn't be loaded" : {
-
-    },
-    "%@ is answering now" : {
 
     },
     "%@ of %@" : {
@@ -52,6 +72,9 @@
         }
       }
     },
+    "%@ to download" : {
+
+    },
     "%@ tok/s" : {
 
     },
@@ -65,14 +88,18 @@
         }
       }
     },
-    "%@ tok/s last answer" : {
-
-    },
-    "%@ tokens per second" : {
-
-    },
     "%@ was added to Models. Download it from there." : {
 
+    },
+    "%@ · %@ downloads" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ downloads"
+          }
+        }
+      }
     },
     "%@ · %@ tok/s" : {
       "localizations" : {
@@ -84,38 +111,18 @@
         }
       }
     },
+    "%@ · on this iPhone" : {
+
+    },
+    "%@, Deep Research on" : {
+
+    },
     "%lld (%lld performance)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld (%2$lld performance)"
-          }
-        }
-      }
-    },
-    "%lld articles ready to search" : {
-
-    },
-    "%lld collections" : {
-
-    },
-    "%lld docs · %lld chunks" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld docs · %2$lld chunks"
-          }
-        }
-      }
-    },
-    "%lld downloads · %lld likes · Not vetted by BOAR" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld downloads · %2$lld likes · Not vetted by BOAR"
           }
         }
       }
@@ -133,52 +140,28 @@
         }
       }
     },
-    "%lld queries × %lld configurations = %lld answers. The screen stays on while it runs; the chat's model is unloaded first so the two don't share memory." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld queries × %2$lld configurations = %3$lld answers. The screen stays on while it runs; the chat's model is unloaded first so the two don't share memory."
-          }
-        }
-      }
+    "1,000 common topics" : {
+
     },
-    "%lld tokens (~%lld words)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld tokens (~%2$lld words)"
-          }
-        }
-      }
+    "4,000 topics" : {
+
     },
-    "%lld/%lld answered · median %@ tok/s · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld/%2$lld answered · median %3$@ tok/s · %4$@"
-          }
-        }
-      }
-    },
-    "A download failed" : {
+    "50,000 article intros" : {
 
     },
     "A research step took too long and was cut short" : {
 
     },
-    "A tap when you send and when an answer finishes." : {
-
-    },
     "About" : {
 
     },
-    "About %lld min left" : {
+    "About %@ left" : {
 
     },
-    "Active" : {
+    "About %lld tokens per second" : {
+
+    },
+    "Accurate" : {
 
     },
     "Adaptive Routing" : {
@@ -187,32 +170,25 @@
     "Adaptive local intelligence" : {
 
     },
-    "Adaptive routing isn't in the native build yet, so only fixed models are listed. Set v%@ · %lld queries · BOAR %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Adaptive routing isn't in the native build yet, so only fixed models are listed. Set v%1$@ · %2$lld queries · BOAR %3$@"
-          }
-        }
-      }
-    },
     "Adaptive routing produced no answer: %@" : {
+
+    },
+    "Add" : {
 
     },
     "Add %@" : {
 
     },
-    "Adjusted for this iPhone: %@" : {
+    "Add files or photos of pages. BOAR reads them on this iPhone and never uploads them." : {
+
+    },
+    "Adds 50,000 Wikipedia article intros" : {
+
+    },
+    "Adjusted for this iPhone: %@." : {
 
     },
     "Advanced" : {
-
-    },
-    "Advanced Tweaks" : {
-
-    },
-    "Air-gapped, on-device AI" : {
 
     },
     "Already on this iPhone" : {
@@ -221,19 +197,22 @@
     "Answer Engine" : {
 
     },
-    "Answer Models" : {
+    "Answer Length" : {
+
+    },
+    "Answer Model" : {
 
     },
     "Answer Style" : {
 
     },
-    "Answer and search models, plus core Wikipedia collections." : {
-
-    },
     "Answer model" : {
 
     },
-    "Answer style" : {
+    "Answered" : {
+
+    },
+    "Answered in %@" : {
 
     },
     "Answered in %@ at %@ tokens per second" : {
@@ -246,10 +225,7 @@
         }
       }
     },
-    "Answering With" : {
-
-    },
-    "Answering now" : {
+    "Answering…" : {
 
     },
     "Answers" : {
@@ -258,28 +234,34 @@
     "Answers are AI-generated from the sources BOAR finds on this iPhone. They are not reviewed by clinicians or experts." : {
 
     },
-    "Answers from this iPhone, with sources" : {
+    "Answers can cite it by this name." : {
+
+    },
+    "Answers come from models and a library on this iPhone. No internet needed." : {
+
+    },
+    "Answers come from your library, right on this iPhone." : {
 
     },
     "Answers will be %@" : {
 
     },
-    "App Memory Now" : {
+    "Answers with this model from now on" : {
+
+    },
+    "Any" : {
+
+    },
+    "Anyone who can open your iPhone can read your chats in BOAR." : {
 
     },
     "Appearance" : {
 
     },
-    "Apple Intelligence's language model, already on this iPhone. Nothing to download." : {
-
-    },
-    "Apple On-Device Model" : {
+    "Apple Intelligence" : {
 
     },
     "Apple on-device model" : {
-
-    },
-    "Apple's on-device model is answering now" : {
 
     },
     "Ask" : {
@@ -294,6 +276,9 @@
     "Ask BOAR ${question}" : {
 
     },
+    "Ask with Deep Research" : {
+
+    },
     "Asks BOAR. %@." : {
 
     },
@@ -306,10 +291,7 @@
     "Auto (%lld min)" : {
 
     },
-    "Auto (%lld)" : {
-
-    },
-    "Auto (Mapped from Storage)" : {
+    "Auto (Mapped)" : {
 
     },
     "Auto (Off)" : {
@@ -318,34 +300,34 @@
     "Auto (On)" : {
 
     },
-    "Auto is what we measured best on real phones; anything you set here wins. A value this iPhone can't run is adjusted, never fatal. Changes apply from the next answer (the model reloads)." : {
+    "Auto (Recommended)" : {
 
     },
-    "Auto: what we measured best on real phones. Balanced." : {
+    "Auto fits the answer style (up to %lld tokens now). Shorter is faster. Adaptive Routing picks the best installed model for each question." : {
+
+    },
+    "Auto is what we measured best on real phones; anything you set wins. Changes apply from the next answer." : {
+
+    },
+    "Auto maps the model from storage. Repacking reads prompts about 2× faster. After a load that ran out of memory, the next one keeps the weights mapped." : {
+
+    },
+    "Available" : {
+
+    },
+    "BOAR" : {
 
     },
     "BOAR couldn't open its library" : {
 
     },
-    "BOAR doesn't need the internet: answers, search and your library all work on this iPhone. Only downloading models or packs uses the connection." : {
-
-    },
-    "BOAR is an offline-first research assistant exploring adaptive model routing, local retrieval and resource-aware inference. It runs language models on this iPhone with llama.cpp on the GPU (Metal), or Apple's on-device model where Apple Intelligence is available, and searches locally (SQLite FTS5 plus on-device embeddings), with no cloud." : {
-
-    },
     "BOAR is locked" : {
-
-    },
-    "BOAR is sorting the articles it downloaded so it can find them fast. No internet needed." : {
-
-    },
-    "BOAR measures every answer on your own iPhone: model load time, time to the first word, tokens per second, peak memory and the sources used. Run the built-in evaluation from Evaluation to compare installed models on the same questions, or drive it from a connected Mac." : {
 
     },
     "BOAR needs the microphone for dictation. Allow it in Settings → Privacy & Security → Microphone." : {
 
     },
-    "BOAR's Storage" : {
+    "BOAR writes its answers with this model, right on your iPhone. You can change it later in Models." : {
 
     },
     "Back" : {
@@ -354,40 +336,25 @@
     "Back to the App" : {
 
     },
-    "Benchmark it yourself" : {
+    "Battery Saver" : {
 
     },
-    "Better answers, a bit slower" : {
+    "Benchmark" : {
 
     },
-    "Boar's Path" : {
+    "Benchmark Runs" : {
 
     },
-    "Breaking the question into sub-questions…" : {
+    "Better explanations, a little slower" : {
 
     },
-    "Breaks the question into sub-questions, researches each, then writes one answer. Several model calls in a row, so it's noticeably slower. Works with any answer style." : {
+    "Bigger models can answer better but need more memory." : {
 
     },
-    "Breaks your question into sub-questions, researches each one, then writes one answer. Several model calls in a row: noticeably slower. Works with any style above." : {
-
-    },
-    "Browse Hugging Face models" : {
-
-    },
-    "Building the knowledge index…" : {
-
-    },
-    "Built for phone limits: resident memory stays under 12 GB with memory-mapped weights, and everything BOAR stores is checked against a 50 GB storage budget." : {
-
-    },
-    "Built into iOS" : {
+    "Built into iOS, nothing to download" : {
 
     },
     "CPU" : {
-
-    },
-    "Calculating…" : {
 
     },
     "Cancel" : {
@@ -399,74 +366,46 @@
     "Cancel Import" : {
 
     },
-    "Caps how long one answer can be. Lower is faster and easier on the battery." : {
+    "Cancelled" : {
 
     },
     "Chat History Cleared" : {
 
     },
-    "Chats Saved" : {
+    "Chat Memory" : {
 
     },
-    "Checking" : {
+    "Chats" : {
 
     },
-    "Chill Forage" : {
+    "Chats are encrypted and open only after %@." : {
+
+    },
+    "Checking…" : {
+
+    },
+    "Checks your models and library again." : {
 
     },
     "Choose a Smaller Package" : {
 
     },
-    "Choose how BOAR answers, and Deep Research" : {
+    "Choose how BOAR answers" : {
 
     },
-    "Choose the answer model" : {
-
-    },
-    "Choose your knowledge" : {
-
-    },
-    "Clear All" : {
-
-    },
-    "Clear All Chat History" : {
+    "Clear Chat History" : {
 
     },
     "Clear all chat history?" : {
 
     },
-    "Collapses the answer" : {
+    "Compact general model" : {
 
     },
-    "Collection name (e.g. Project Specs)" : {
+    "Compare models on your iPhone in Settings, Advanced, Benchmark." : {
 
     },
-    "Collections" : {
-
-    },
-    "Collections on one subject, readable without internet. Each file is checked before use." : {
-
-    },
-    "Condenses older turns so long chats keep their context." : {
-
-    },
-    "Config %lld of %lld · Query %lld of %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Config %1$lld of %2$lld · Query %3$lld of %4$lld"
-          }
-        }
-      }
-    },
-    "Configurations" : {
-
-    },
-    "Context" : {
-
-    },
-    "Context Window (Tokens)" : {
+    "Context Size" : {
 
     },
     "Continue" : {
@@ -475,16 +414,16 @@
     "Cool Down" : {
 
     },
-    "Cooler and longer battery: 2 threads, a smaller context, no reasoning, 5 minutes at most per step. Slower answers." : {
+    "Cooler and easier on the battery. Slower answers." : {
 
     },
     "Copy" : {
 
     },
-    "Copy answer" : {
+    "Core topics for everyday questions" : {
 
     },
-    "Cores" : {
+    "Couldn't prepare the library" : {
 
     },
     "Couldn't read \"%@\"." : {
@@ -502,19 +441,25 @@
     "Deep Research" : {
 
     },
-    "Deep Research: decompose, search locally, synthesize" : {
-
-    },
-    "Default" : {
-
-    },
     "Delete" : {
+
+    },
+    "Delete %@?" : {
+
+    },
+    "Delete Model" : {
 
     },
     "Delete this chat?" : {
 
     },
-    "Device" : {
+    "Delete this collection?" : {
+
+    },
+    "Deleted %@" : {
+
+    },
+    "Details" : {
 
     },
     "Dictate" : {
@@ -523,22 +468,13 @@
     "Dictation" : {
 
     },
-    "Dictation runs with Apple's on-device speech recognizer: the audio never leaves this iPhone." : {
-
-    },
-    "Discover GGUF Models" : {
-
-    },
-    "Discover Models" : {
-
-    },
-    "Disk" : {
+    "Dictation isn't available on this iPhone." : {
 
     },
     "Dismiss" : {
 
     },
-    "Display" : {
+    "Document" : {
 
     },
     "Documents" : {
@@ -559,16 +495,19 @@
     "Download an answer model to start asking questions." : {
 
     },
-    "Download the English Speech Model" : {
+    "Download failed" : {
 
     },
-    "Downloaded Model (llama.cpp)" : {
+    "Downloaded Model" : {
+
+    },
+    "Downloaded Model answers with the model you chose in Models. Apple Intelligence uses Apple's built-in model on iPhones that have it." : {
 
     },
     "Downloading" : {
 
     },
-    "Downloading the English speech model…" : {
+    "Downloading the speech model" : {
 
     },
     "Downloading…" : {
@@ -584,6 +523,12 @@
 
     },
     "Engine" : {
+
+    },
+    "Engine Tweaks" : {
+
+    },
+    "English Speech Model" : {
 
     },
     "Erase All Data" : {
@@ -604,37 +549,31 @@
     "Erasing…" : {
 
     },
-    "Essential" : {
-
-    },
-    "Essential plus 50,000 Wikipedia articles, for broader questions." : {
+    "Essentials" : {
 
     },
     "Evaluation" : {
 
     },
-    "Evaluation Runs" : {
-
-    },
-    "Evaluation failed: %@" : {
-
-    },
     "Every answer lists the passages behind it." : {
+
+    },
+    "Every saved chat and message on this iPhone is deleted. Models, documents and settings stay." : {
 
     },
     "Every saved chat is deleted. Models, documents and settings stay." : {
 
     },
-    "Everything is downloaded once and then works offline." : {
+    "Everything downloads once, together with the answer model. Then BOAR works offline." : {
 
     },
     "Everything runs offline from now on." : {
 
     },
-    "Explains what BOAR does with the connection" : {
+    "Export" : {
 
     },
-    "Export" : {
+    "Extended" : {
 
     },
     "Face ID" : {
@@ -646,64 +585,67 @@
     "Fast" : {
 
     },
-    "Fastest answers: the fast cores only, prompts read in bigger batches, no time limit. More heat and battery." : {
+    "Fastest" : {
 
     },
-    "Fastest — 2–3 brief paragraphs or bullets, no preamble." : {
+    "Fastest. A few short paragraphs, straight to the point." : {
 
     },
-    "Files" : {
+    "Find More Models" : {
+
+    },
+    "Finds the right passages in your library" : {
+
+    },
+    "Fits this iPhone" : {
 
     },
     "Flash Attention" : {
 
     },
-    "For a hot phone: 1 thread, small prompt batches, a smaller context, no reasoning, 5 minutes at most per step. The slowest." : {
+    "For a hot iPhone. The slowest answers." : {
 
     },
-    "Free space" : {
+    "Found ^[%lld source](inflect: true)" : {
 
     },
-    "From" : {
+    "Free Space" : {
 
     },
-    "GPU" : {
+    "Free Storage" : {
+
+    },
+    "Free on iPhone" : {
+
+    },
+    "Gemma 4" : {
 
     },
     "Generate Chat Titles" : {
 
     },
-    "Generated" : {
-
-    },
     "Get Started" : {
 
     },
-    "Give this collection a name before importing." : {
+    "Google's on-device model, needs a big iPhone" : {
 
     },
-    "Haptic Feedback" : {
+    "Haptics" : {
 
     },
-    "Hardware Telemetry" : {
-
-    },
-    "Hardware and budget" : {
+    "Haptics tap when you send and when an answer finishes. Text size follows your iPhone's Dynamic Type setting." : {
 
     },
     "Helpful" : {
 
     },
-    "Hide reasoning" : {
-
-    },
-    "Hides the files" : {
+    "Hides the details" : {
 
     },
     "How BOAR Answers" : {
 
     },
-    "How BOAR answers" : {
+    "Hugging Face" : {
 
     },
     "Hugging Face answered %lld" : {
@@ -712,13 +654,10 @@
     "Hugging Face sent an unexpected answer." : {
 
     },
-    "Import .txt, .md, .csv, .json or .pdf files, or photos of pages. They're read and indexed on this iPhone only, never uploaded. Text in photos and scanned PDFs is recognized on the device." : {
+    "Import" : {
 
     },
     "Import Files" : {
-
-    },
-    "Import Photos of Pages" : {
 
     },
     "Import failed: %@" : {
@@ -727,29 +666,25 @@
     "Imported %@" : {
 
     },
-    "Indexed in the offline knowledge base" : {
+    "In Memory" : {
 
     },
-    "Indexing %lld of %lld…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Indexing %1$lld of %2$lld…"
-          }
-        }
-      }
+    "In Use" : {
+
     },
-    "Installed Models" : {
+    "In use" : {
+
+    },
+    "Installed" : {
 
     },
     "Installing" : {
 
     },
-    "It writes the answers on this iPhone. You can change it later in Models." : {
+    "KV Cache" : {
 
     },
-    "KV Cache" : {
+    "Keep %lld Recent Turns" : {
 
     },
     "Keeps the words heard so far" : {
@@ -761,13 +696,19 @@
     "Knowledge" : {
 
     },
-    "Knowledge packs on this iPhone: %@" : {
+    "LFM 8B" : {
 
     },
-    "Last Evaluation" : {
+    "Large" : {
+
+    },
+    "Last Benchmark" : {
 
     },
     "Library" : {
+
+    },
+    "Licence" : {
 
     },
     "Light" : {
@@ -776,49 +717,58 @@
     "Load More" : {
 
     },
-    "Loading" : {
+    "Loaded the model" : {
 
     },
-    "Loading model…" : {
+    "Loading" : {
 
     },
     "Loading more…" : {
 
     },
-    "Loading the model on this iPhone…" : {
+    "Loading the model" : {
 
     },
     "Loading the model…" : {
 
     },
-    "Local index" : {
-
-    },
-    "Local model" : {
+    "Loading…" : {
 
     },
     "Lock with %@" : {
 
     },
-    "Mapped and Locked in RAM" : {
+    "Locked Chat" : {
+
+    },
+    "Long" : {
+
+    },
+    "Long chats keep their context: older turns are condensed and the most recent ones stay word for word." : {
+
+    },
+    "Mapped + Locked" : {
 
     },
     "Match" : {
 
     },
-    "Max Output Tokens" : {
+    "May be slow on this iPhone" : {
 
     },
-    "May be slow on this iPhone: it needs most of its memory." : {
+    "Measure It Yourself" : {
+
+    },
+    "Medium" : {
 
     },
     "Memory" : {
 
     },
-    "Memory & Context" : {
+    "Memory Budget" : {
 
     },
-    "Memory Available to BOAR" : {
+    "Memory in Use" : {
 
     },
     "Micro-Batch" : {
@@ -827,19 +777,32 @@
     "Model" : {
 
     },
-    "Model Weights" : {
-
+    "Model %lld of %lld · Question %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Model %1$lld of %2$lld · Question %3$lld of %4$lld"
+          }
+        }
+      }
     },
-    "Model load" : {
+    "Model Page" : {
 
     },
     "Models" : {
 
     },
-    "More accurate" : {
+    "Models run on this iPhone. BOAR uses one at a time." : {
 
     },
-    "More threads than performance cores pulls in the efficiency cores and is usually slower. Generation runs on the GPU (Metal) where it can." : {
+    "Models to Test" : {
+
+    },
+    "More" : {
+
+    },
+    "More threads than performance cores is usually slower. Answers are written on the GPU where possible." : {
 
     },
     "Most Downloaded" : {
@@ -848,40 +811,46 @@
     "Most Liked" : {
 
     },
-    "Name a collection, then import files or photos into it." : {
+    "Name" : {
 
     },
-    "Name required" : {
+    "Name This Collection" : {
 
     },
-    "Names new chats from your first message." : {
+    "Needed once for dictation" : {
 
     },
-    "Needs a lot of RAM" : {
+    "Needs %@ more free space" : {
 
     },
-    "Needs a one-time download" : {
+    "Needs a Bigger iPhone" : {
+
+    },
+    "Needs an iPhone with Apple Intelligence" : {
 
     },
     "New Chat" : {
 
     },
-    "Newest" : {
+    "New chats are named from your first message. Older chats are removed past the limit." : {
 
     },
-    "No .gguf files found in this repo." : {
+    "Newest" : {
 
     },
     "No Answer Model" : {
 
     },
+    "No Answer Models" : {
+
+    },
     "No Collections Yet" : {
 
     },
-    "No Language Models" : {
+    "No Limit" : {
 
     },
-    "No Limit" : {
+    "No answer model" : {
 
     },
     "No answer model is installed." : {
@@ -890,40 +859,34 @@
     "No answer model is installed. Download one in Models." : {
 
     },
-    "No internet connection. Everything works: answers, search and your library are all on this iPhone." : {
+    "No files BOAR can use in this model." : {
 
     },
-    "No knowledge packs yet: the built-in library only." : {
+    "No internet needed for this part." : {
+
+    },
+    "No matching sources" : {
 
     },
     "No text was found in the photos." : {
 
     },
-    "None yet" : {
+    "Not Helpful" : {
 
     },
-    "Not enough space: %@ more is needed." : {
+    "Not checked by BOAR. Look at the model's page for its licence before you use it." : {
 
     },
-    "Not on Device" : {
+    "Nothing here leaves your iPhone." : {
 
     },
-    "Nothing here leaves the iPhone. Evaluation results are shared only from the Evaluation screen, after you see what's sent." : {
+    "Now answering with %@" : {
 
     },
-    "OK" : {
+    "Now answering with Apple Intelligence" : {
 
     },
     "Off" : {
-
-    },
-    "Off. Anyone who can open this iPhone can read your chats in BOAR." : {
-
-    },
-    "Offline" : {
-
-    },
-    "Offline Knowledge Base" : {
 
     },
     "Offline research assistant" : {
@@ -932,28 +895,19 @@
     "On" : {
 
     },
-    "On Device" : {
-
-    },
-    "On device (English)" : {
+    "On This iPhone" : {
 
     },
     "On-device dictation isn't available on this iPhone." : {
 
     },
-    "On. Chats are stored encrypted; the key stays in this iPhone's Keychain and opens only after %@." : {
-
-    },
     "Once it's set up, every answer is made offline." : {
-
-    },
-    "Online" : {
 
     },
     "Open BOAR" : {
 
     },
-    "Open Documents and Packs" : {
+    "Open Full Article" : {
 
     },
     "Open Models" : {
@@ -962,52 +916,80 @@
     "Open Source" : {
 
     },
-    "Open the Model Catalog" : {
-
-    },
-    "Open the full article (needs internet)" : {
-
-    },
     "Opening BOAR" : {
 
     },
     "Opens BOAR on a new chat and starts answering your question with the models and library on this iPhone." : {
 
     },
+    "Opens in Safari. Needs internet." : {
+
+    },
     "Optic ID" : {
 
     },
-    "Organizing BOAR's library" : {
+    "Other Models" : {
 
     },
-    "Organizing the knowledge packs" : {
+    "Packs add knowledge BOAR can search offline. Wikipedia text is CC BY-SA 4.0." : {
 
     },
-    "Organizing the library failed" : {
+    "Passage" : {
 
     },
     "Passcode" : {
 
     },
-    "Performance details" : {
+    "Performance Details" : {
+
+    },
+    "Phi 3.5 Mini" : {
 
     },
     "Photo %lld couldn't be read." : {
 
     },
-    "Picks a model per question from the ones installed, and can check the answer against its sources." : {
+    "Photos of Pages" : {
+
+    },
+    "Preparing Library" : {
+
+    },
+    "Preparing for search…" : {
+
+    },
+    "Preparing for search… %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Preparing for search… %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Preparing the library for search…" : {
 
     },
     "Preset" : {
 
     },
+    "Privacy" : {
+
+    },
     "Private by design" : {
+
+    },
+    "Processor Cores" : {
 
     },
     "Progress" : {
 
     },
     "Prompt Batch" : {
+
+    },
+    "Prompt Threads" : {
 
     },
     "Q8_0 and Q4_0 use less memory for the KV cache; on some phones Q8_0 with flash attention generates slower." : {
@@ -1019,19 +1001,26 @@
     "Question copied to the input" : {
 
     },
-    "Quicker answers, less memory" : {
+    "Question set %@ · BOAR %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Question set %1$@ · BOAR %2$@"
+          }
+        }
+      }
+    },
+    "Quick answers, light on memory" : {
 
     },
-    "RAM" : {
+    "Qwen 7B" : {
 
     },
-    "Rated helpful" : {
+    "Rated Helpful" : {
 
     },
-    "Rated unhelpful" : {
-
-    },
-    "Read into Memory" : {
+    "Rated Not Helpful" : {
 
     },
     "Reading files…" : {
@@ -1043,49 +1032,19 @@
     "Ready" : {
 
     },
-    "Reasoning didn't finish before the reply ended (stopped or out of tokens)." : {
+    "Ready to search" : {
 
     },
-    "Reasoning over local context…" : {
-
-    },
-    "Recent Sessions" : {
-
-    },
-    "Recent Turns Before Summarizing" : {
-
-    },
-    "Recognizing text on the pages…" : {
-
-    },
-    "Recommended" : {
-
-    },
-    "Recovery" : {
+    "Recognizing text…" : {
 
     },
     "Remove" : {
 
     },
-    "Remove %@" : {
-
-    },
-    "Remove %@ from the list" : {
+    "Remove from List" : {
 
     },
     "Remove from the list?" : {
-
-    },
-    "Remove the model weights?" : {
-
-    },
-    "Remove this collection?" : {
-
-    },
-    "Remove this knowledge pack?" : {
-
-    },
-    "Removed %@" : {
 
     },
     "Rename" : {
@@ -1094,32 +1053,19 @@
     "Rename Chat" : {
 
     },
-    "Repacked Weights" : {
+    "Repacking" : {
 
     },
-    "Repacked weights read prompts about 2× faster. After a load that ran out of memory, the next one keeps the weights mapped from storage." : {
-
-    },
-    "Research question…" : {
-
-    },
-    "Researching sub-question %lld of %lld…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Researching sub-question %1$lld of %2$lld…"
-          }
-        }
-      }
-    },
-    "Reset" : {
+    "Researched ^[%lld sub-question](inflect: true)" : {
 
     },
     "Reset All to Auto" : {
 
     },
     "Reset Settings" : {
+
+    },
+    "Reset Settings and Erase All Data reopen setup." : {
 
     },
     "Reset all settings?" : {
@@ -1134,31 +1080,19 @@
     "Retrieval" : {
 
     },
-    "Retrieved sources" : {
-
-    },
     "Retry Download" : {
 
     },
-    "Right on this iPhone" : {
-
-    },
-    "Run Boar Run" : {
-
-    },
-    "Run Evaluation" : {
+    "Run Benchmark" : {
 
     },
     "Run Setup Again" : {
 
     },
-    "Runs on" : {
-
-    },
     "Runs on your iPhone" : {
 
     },
-    "Runs well on this device" : {
+    "Saved Chats" : {
 
     },
     "Saved Chats to Keep" : {
@@ -1167,52 +1101,59 @@
     "Saved to %@." : {
 
     },
-    "Search" : {
+    "Scanned Pages" : {
 
     },
-    "Search model" : {
+    "Search Model" : {
 
     },
-    "Search model %@ isn't on this iPhone. Run setup again from Recovery." : {
+    "Search models" : {
 
     },
-    "Search model: %@" : {
+    "Searched ^[%lld source](inflect: true) · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Searched ^[%1$lld source](inflect: true) · %2$@"
+          }
+        }
+      }
+    },
+    "Searched your library" : {
 
     },
-    "Searching the offline library…" : {
+    "Searching" : {
+
+    },
+    "Searching your library…" : {
 
     },
     "Searching…" : {
 
     },
-    "Security" : {
-
-    },
     "Send" : {
-
-    },
-    "Set a passcode for this iPhone in Settings to lock BOAR." : {
 
     },
     "Set a passcode for this iPhone in Settings to use the lock." : {
 
     },
+    "Set a passcode for your iPhone in the Settings app to lock BOAR." : {
+
+    },
     "Settings" : {
 
     },
-    "Settings go back to their defaults and setup opens again. Downloaded models and packs, your chats, documents, the lock and your custom prompt are kept." : {
-
-    },
-    "Setup checks the models and library again. Reset Settings puts the appearance, answer style, Deep Research, Advanced tweaks and display options back to their defaults; models, chats, documents and the lock stay. Erase All Data deletes every model, pack, document and chat on this iPhone." : {
+    "Settings go back to their defaults and setup opens again. Your models, packs, chats, documents and the lock are kept." : {
 
     },
     "Setup finished. BOAR is ready." : {
 
     },
-    "Share Results" : {
+    "Share" : {
 
     },
-    "Share answer" : {
+    "Share Results" : {
 
     },
     "Share as CSV" : {
@@ -1221,10 +1162,10 @@
     "Share as JSONL" : {
 
     },
-    "Show Technical Details" : {
+    "Short" : {
 
     },
-    "Show reasoning" : {
+    "Show Technical Details" : {
 
     },
     "Shows its sources" : {
@@ -1233,19 +1174,22 @@
     "Shows performance details" : {
 
     },
-    "Shows the GGUF files" : {
+    "Shows the details and the answer" : {
 
     },
-    "Shows the microphone in the chat to dictate questions." : {
+    "Shows the model's details" : {
 
     },
     "Shows the passage BOAR read" : {
 
     },
-    "Shows the whole answer" : {
+    "Shows timings and speed under each answer." : {
 
     },
     "Size" : {
+
+    },
+    "Small" : {
 
     },
     "Sort" : {
@@ -1264,43 +1208,64 @@
         }
       }
     },
-    "Source code, quantized model manifests and offline indexing scripts:" : {
+    "Source code, model lists and the scripts that build the offline library." : {
 
     },
     "Speak your question; it's transcribed on this iPhone" : {
 
     },
-    "Speech Engine" : {
+    "Speech is recognized on your iPhone. The audio never leaves it." : {
 
     },
     "Speed" : {
 
     },
-    "Splitting into chunks…" : {
+    "Speed on Phones" : {
 
     },
-    "Start" : {
+    "Split into ^[%lld sub-question](inflect: true)" : {
+
+    },
+    "Split your question" : {
+
+    },
+    "Splits your question into parts and researches each one. Slower." : {
+
+    },
+    "Splitting your question…" : {
 
     },
     "Started from a connected computer (request %@)." : {
 
     },
-    "Starts when every file is on the iPhone" : {
+    "Starts after the downloads" : {
+
+    },
+    "Stays on Your iPhone" : {
 
     },
     "Step %lld of 4" : {
 
     },
+    "Steps" : {
+
+    },
     "Stop" : {
 
     },
-    "Stop dictation" : {
+    "Stop Answering" : {
 
     },
-    "Stopped by user" : {
+    "Stop Dictation" : {
 
     },
-    "Stopped early; partial results saved to %@." : {
+    "Stopped" : {
+
+    },
+    "Stopped While Thinking" : {
+
+    },
+    "Stopped early. Partial results saved to %@." : {
 
     },
     "Stopping" : {
@@ -1309,34 +1274,56 @@
     "Stopping…" : {
 
     },
-    "Stream MoE Experts" : {
+    "Storage" : {
 
+    },
+    "Storage Budget" : {
+
+    },
+    "Storage Used" : {
+
+    },
+    "Stream Experts" : {
+
+    },
+    "Stronger reasoning, needs a big iPhone" : {
+
+    },
+    "Sub-question %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sub-question %1$lld of %2$lld"
+          }
+        }
+      }
     },
     "Summarize Older Turns" : {
-
-    },
-    "Synthesizing the findings…" : {
 
     },
     "System" : {
 
     },
-    "Text models in GGUF, one file under 12 GB, that this app can run. Not vetted by BOAR: check the RAM fit and the licence on the model's page." : {
-
-    },
-    "Text size follows the iPhone's Dynamic Type setting." : {
+    "Text read" : {
 
     },
     "The English speech model couldn't be downloaded. Try again when online." : {
 
     },
+    "The benchmark failed: %@" : {
+
+    },
+    "The fastest answers, with more heat and battery use." : {
+
+    },
     "The key that opens your chats is gone (this iPhone's passcode was turned off). The chats can't be read any more." : {
 
     },
-    "The model and the library live on this phone. No cloud." : {
+    "The model and the library live on this iPhone. No cloud." : {
 
     },
-    "The passage BOAR read" : {
+    "The search model (%@) isn't on this iPhone, so answers can't use your library. Run Setup Again in Advanced." : {
 
     },
     "The search model is missing." : {
@@ -1345,65 +1332,76 @@
     "The search model is missing. Run setup again from Settings → Recovery." : {
 
     },
-    "Thinking Before Answering" : {
+    "Thinking" : {
 
     },
-    "Thinking lets a reasoning model think first; Auto keeps it off so the answer's token budget isn't spent on reasoning. The Auto time limit grows with the max output tokens; a generation that hits it keeps what it wrote." : {
+    "Thinking lets a reasoning model think before it answers; Auto keeps it off so the answer isn't cut short. The Auto time limit grows with the answer length; an answer that hits it keeps what it wrote." : {
 
     },
-    "This deletes \"%@\" (%lld chunks) from your local knowledge base. This can't be undone: export it first to keep a copy." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "This deletes \"%1$@\" (%2$lld chunks) from your local knowledge base. This can't be undone: export it first to keep a copy."
-          }
-        }
-      }
-    },
-    "This deletes the local dataset and frees %@. Its topics will not be searchable offline until it's downloaded again." : {
+    "Thinking…" : {
 
     },
-    "This deletes the local weights file and frees %@." : {
+    "Thinks before answering, needs a big iPhone" : {
+
+    },
+    "This can't be undone. Every downloaded model, knowledge pack, document and chat is deleted, and setup starts over." : {
+
+    },
+    "This deletes \"%@\" from BOAR. This can't be undone: export it first to keep a copy." : {
+
+    },
+    "This frees %@ on your iPhone. Its topics can't be searched until you download it again." : {
+
+    },
+    "This frees %@ on your iPhone. You can download it again later." : {
 
     },
     "This iPhone" : {
 
     },
-    "This iPhone has %@ of memory, so Fast is selected. You can still choose More accurate." : {
-
-    },
-    "This is immediate and can't be undone. Every downloaded model, knowledge pack, imported document, chat and summary is deleted; setup starts over." : {
+    "This iPhone has %@ of memory, so Fast is recommended." : {
 
     },
     "This is the only time BOAR uses the internet. Downloads continue in the background." : {
 
     },
-    "This model isn't downloaded. It leaves your list; you can add it again from the Hugging Face search." : {
+    "This model isn't downloaded. You can add it again with Find More Models." : {
 
     },
-    "This permanently deletes every saved chat and message on this iPhone." : {
+    "Thought Process" : {
+
+    },
+    "Thought for %@" : {
+
+    },
+    "Thought it over" : {
 
     },
     "Threads" : {
 
     },
-    "Threads for Reading the Prompt" : {
+    "Time Limit" : {
 
     },
-    "Time Limit per Generation" : {
+    "Time to first word" : {
+
+    },
+    "Tiny" : {
 
     },
     "Title" : {
 
     },
-    "Too large for this device's RAM" : {
+    "Too big for this iPhone" : {
 
     },
     "Too many failed attempts. Unlock with your passcode." : {
 
     },
     "Topic Packs" : {
+
+    },
+    "Topic pack" : {
 
     },
     "Total" : {
@@ -1424,16 +1422,7 @@
     "Turn on the lock for your chats" : {
 
     },
-    "Unavailable" : {
-
-    },
-    "Unavailable on this iPhone" : {
-
-    },
-    "Under each answer, tap the time and speed for the details (time to the first word, context, model); live speed while BOAR answers; hardware telemetry below." : {
-
-    },
-    "Unhelpful" : {
+    "Turned-off collections are not used in answers." : {
 
     },
     "Unlock with %@" : {
@@ -1445,10 +1434,7 @@
     "Use This Model" : {
 
     },
-    "Verified local offline weights. Models run on this iPhone; one is loaded at a time." : {
-
-    },
-    "Verifying…" : {
+    "Used by BOAR" : {
 
     },
     "Version %@ (%@) · Development build" : {
@@ -1461,13 +1447,19 @@
         }
       }
     },
-    "Voice Input" : {
+    "Very Large" : {
 
     },
-    "Wait for the current chat reply to finish before running an evaluation." : {
+    "Voice" : {
 
     },
-    "Waiting" : {
+    "Wait for the current answer to finish before running the benchmark." : {
+
+    },
+    "Waiting · %@" : {
+
+    },
+    "Weights" : {
 
     },
     "Welcome to BOAR" : {
@@ -1476,56 +1468,97 @@
     "What do you want to ask BOAR?" : {
 
     },
-    "When off, answers don't search this collection" : {
+    "What we measured best on real phones. Balanced." : {
+
+    },
+    "When off, answers don't use this collection" : {
+
+    },
+    "Wikipedia" : {
+
+    },
+    "Words written" : {
+
+    },
+    "Works Offline" : {
 
     },
     "Works without internet" : {
 
     },
-    "Write your own system prompt…" : {
+    "Write your own instructions…" : {
 
     },
-    "Writing the answer…" : {
+    "Writing…" : {
 
     },
-    "You're offline" : {
+    "Wrote the answer" : {
 
     },
-    "You're offline. Connect to the internet to search Hugging Face; everything else works offline." : {
-
-    },
-    "You're online" : {
+    "You're offline. Connect to the internet to search for models." : {
 
     },
     "You: %@" : {
 
     },
-    "Your Documents" : {
+    "Your Collections" : {
 
     },
     "Your chats appear here." : {
 
     },
-    "Your questions never leave the phone." : {
+    "Your questions never leave your iPhone." : {
+
+    },
+    "Your questions, chats and documents never leave it." : {
 
     },
     "Your saved chats are encrypted on this iPhone." : {
 
     },
-    "e.g. llama 3.2 3b instruct" : {
+    "^[%lld article](inflect: true)" : {
+
+    },
+    "^[%lld document](inflect: true)" : {
+
+    },
+    "^[%lld question](inflect: true) × ^[%lld model](inflect: true) = ^[%lld answer](inflect: true). The screen stays on while it runs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld question](inflect: true) × ^[%2$lld model](inflect: true) = ^[%3$lld answer](inflect: true). The screen stays on while it runs."
+          }
+        }
+      }
+    },
+    "^[%lld source](inflect: true)" : {
+
+    },
+    "about %@ left" : {
+
+    },
+    "iOS Version" : {
+
+    },
+    "iPhone" : {
+
+    },
+    "iPhone & Storage" : {
 
     },
     "no retrieval" : {
 
     },
-    "· %@ left" : {
-
-    },
-    "· No checksum available" : {
-
-    },
-    "· Recommended" : {
-
+    "~%lld words (%lld tokens)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "~%1$lld words (%2$lld tokens)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

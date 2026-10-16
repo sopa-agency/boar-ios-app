@@ -1,9 +1,14 @@
 import BoarModels
 import SwiftUI
 
-/// Step 2: the answer model, recommended by this iPhone's memory.
+/// Step 2: the answer model, recommended by this iPhone's memory. The two tiers first; the other models wait in a
+/// collapsed group.
 struct ModelStep: View {
     let flow: SetupFlow
+    @State private var showOthers = false
+
+    private var tiers: [CatalogAsset] { flow.models.filter { $0.answerTier != nil } }
+    private var others: [CatalogAsset] { flow.models.filter { $0.answerTier == nil } }
 
     private var compactRecommended: Bool {
         guard let rec = flow.recommendedId.flatMap({ id in flow.models.first { $0.id == id } }) else { return false }
@@ -13,21 +18,35 @@ struct ModelStep: View {
     var body: some View {
         List {
             Section {
-                ForEach(flow.models) { m in
+                ForEach(tiers) { m in
                     ModelChoiceRow(model: m, flow: flow)
                 }
-            } header: {
-                Text("It writes the answers on this iPhone. You can change it later in Models.")
             } footer: {
-                if compactRecommended {
-                    Text("This iPhone has \(Units.formatBytes(flow.totalRamBytes)) of memory, so Fast is selected. You can still choose More accurate.")
+                VStack(alignment: .leading) {
+                    Text("BOAR writes its answers with this model, right on your iPhone. You can change it later in Models.")
+                    if compactRecommended {
+                        Text("This iPhone has \(flow.totalRamBytes.formatted(.byteCount(style: .memory))) of memory, so Fast is recommended.")
+                    }
+                }
+            }
+            if !others.isEmpty {
+                Section {
+                    DisclosureGroup("Other Models", isExpanded: $showOthers) {
+                        ForEach(others) { m in
+                            ModelChoiceRow(model: m, flow: flow)
+                        }
+                    }
                 }
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Choose the answer model")
+        .navigationTitle("Answer Model")
         .safeAreaInset(edge: .bottom) {
             SetupBottomButton(title: "Continue", enabled: flow.chosenId != nil, action: next)
+        }
+        .onAppear {
+            // A model chosen earlier from the other models stays in view.
+            if let id = flow.chosenId, others.contains(where: { $0.id == id }) { showOthers = true }
         }
     }
 

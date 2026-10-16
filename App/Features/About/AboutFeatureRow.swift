@@ -1,21 +1,22 @@
 import SwiftUI
 
-/// One topic on the About screen: a symbol and title, then a paragraph.
-struct AboutInfoSection: View {
+/// One promise on the About screen: a symbol, a title and one secondary line.
+struct AboutFeatureRow: View {
     let title: LocalizedStringKey
     let symbol: String
     let text: LocalizedStringKey
 
     var body: some View {
-        Section {
+        Label {
             VStack(alignment: .leading) {
-                Label(title, systemImage: symbol)
-                    .font(.headline)
+                Text(title)
                 Text(text)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            .accessibilityElement(children: .combine)
+        } icon: {
+            Image(systemName: symbol)
         }
+        .accessibilityElement(children: .combine)
     }
 }

@@ -1,20 +1,30 @@
 import BoarCore
 import SwiftUI
 
-/// One evaluation answer: query and config, outcome, measurements, and the answer (tap expands it).
+/// One benchmark answer: the question and model with its outcome and time; a tap shows the measurements and the answer.
 struct EvalResultRow: View {
     let row: JSONValue
     @Binding var expanded: String?
 
     private var key: String { "\(row["configId"]?.stringValue ?? "")/\(row["queryId"]?.stringValue ?? "")" }
     private var open: Bool { expanded == key }
-    private var outcome: String { row["outcome"]?.stringValue ?? "—" }
-    private var outcomeStyle: Color {
+    private var outcome: String { row["outcome"]?.stringValue ?? "" }
+
+    private var outcomeSymbol: (name: String, color: Color, label: LocalizedStringKey) {
         switch outcome {
-        case "failure": .red
-        case "cancelled": .orange
-        default: .green
+        case "failure": (Symbols.error, .red, "Failed")
+        case "cancelled": (Symbols.caution, .orange, "Cancelled")
+        default: (Symbols.fits, .green, "Answered")
         }
+    }
+
+    private var summary: String {
+        let rate = row["tokPerSec"]?.doubleValue.map {
+            "\($0.formatted(.number.precision(.fractionLength(1)))) t/s"
+        }
+        return [row["configLabel"]?.stringValue, FeatureFormat.milliseconds(row["totalLatencyMs"]?.doubleValue), rate]
+            .compactMap { $0 }
+            .joined(separator: " · ")
     }
 
     private var facts: String {
@@ -25,11 +35,7 @@ struct EvalResultRow: View {
     }
 
     private var timings: String {
-        let rate = row["tokPerSec"]?.doubleValue.map {
-            "\($0.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en_US_POSIX")))) t/s"
-        } ?? "—"
-        return rate + " · load \(FeatureFormat.milliseconds(row["modelLoadMs"]?.doubleValue)) · TTFT \(FeatureFormat.milliseconds(row["ttftMs"]?.doubleValue))"
-            + " · total \(FeatureFormat.milliseconds(row["totalLatencyMs"]?.doubleValue))"
+        "load \(FeatureFormat.milliseconds(row["modelLoadMs"]?.doubleValue)) · first word \(FeatureFormat.milliseconds(row["ttftMs"]?.doubleValue))"
     }
 
     private var answer: String {
@@ -37,32 +43,37 @@ struct EvalResultRow: View {
     }
 
     var body: some View {
+        let status = outcomeSymbol
         Button(action: toggle) {
-            VStack(alignment: .leading, spacing: 4) {
-                LabeledContent {
-                    Text(verbatim: outcome.uppercased())
-                        .font(.footnote)
-                        .foregroundStyle(outcomeStyle)
-                } label: {
-                    Text(verbatim: "\(row["queryId"]?.stringValue ?? "") · \(row["configLabel"]?.stringValue ?? "")")
-                        .font(.subheadline)
-                        .lineLimit(1)
+            VStack(alignment: .leading) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading) {
+                        Text(verbatim: row["queryId"]?.stringValue ?? "")
+                            .lineLimit(1)
+                        Text(verbatim: summary)
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    Image(systemName: status.name)
+                        .foregroundStyle(status.color)
+                        .accessibilityLabel(status.label)
                 }
-                Text(verbatim: facts)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Text(verbatim: timings)
-                    .font(.footnote)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                Text(verbatim: answer)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
-                    .lineLimit(open ? nil : 3)
+                if open {
+                    Text(verbatim: "\(facts)\n\(timings)")
+                        .font(.footnote)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                    Text(verbatim: answer)
+                        .font(.subheadline)
+                }
             }
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityHint(open ? "Collapses the answer" : "Shows the whole answer")
+        .accessibilityHint(open ? "Hides the details" : "Shows the details and the answer")
     }
 
     private func toggle() {

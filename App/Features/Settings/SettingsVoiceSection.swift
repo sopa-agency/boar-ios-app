@@ -1,9 +1,7 @@
-import BoarAnswer
 import BoarAppleAI
-import BoarCore
-import BoarModels
 import SwiftUI
 
+/// Voice: dictation in the chat, and the one-time English speech model download when iOS needs it.
 struct SettingsVoiceSection: View {
     let bridge: SettingsBridge
     @State private var state: VoiceTranscriber.AssetState?
@@ -12,33 +10,44 @@ struct SettingsVoiceSection: View {
 
     var body: some View {
         Section {
-            Toggle(isOn: bridge.binding({ $0.voiceInputEnabled }, { $0.voiceInputEnabled = $1 })) {
-                Text("Voice Input")
-                Text("Shows the microphone in the chat to dictate questions.")
-            }
-            LabeledContent("Speech Engine") {
-                switch state {
-                case nil: ProgressView()
-                case .installed?: Text("On device (English)")
-                case .downloadable?: Text("Needs a one-time download")
-                case .downloading?: Text("Downloading…")
-                case .unsupported?: Text("Unavailable on this iPhone")
-                }
-            }
+            Toggle("Dictation", isOn: bridge.binding({ $0.voiceInputEnabled && state != .unsupported }, { $0.voiceInputEnabled = $1 }))
+                .disabled(state == .unsupported)
             if state == .downloadable || state == .downloading {
-                if let installing {
-                    ProgressView(value: installing) { Text("Downloading the English speech model…") }
-                } else {
-                    Button("Download the English Speech Model", systemImage: "arrow.down.circle") { install() }
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text("English Speech Model")
+                        Text(installing == nil && state == .downloadable ? "Needed once for dictation" : "Downloading…")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if let installing {
+                        ProgressView(value: installing)
+                            .progressViewStyle(.circular)
+                            .accessibilityLabel("Downloading the speech model")
+                    } else if state == .downloadable {
+                        Button("Download", systemImage: Symbols.download, action: install)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .font(.title2)
+                    } else {
+                        ProgressView()
+                    }
                 }
-            }
-            if let error {
-                Text(error).font(.footnote).foregroundStyle(.red)
             }
         } header: {
-            Text("Voice Input")
+            Text("Voice")
         } footer: {
-            Text("Dictation runs with Apple's on-device speech recognizer: the audio never leaves this iPhone.")
+            VStack(alignment: .leading) {
+                if state == .unsupported {
+                    Text("Dictation isn't available on this iPhone.")
+                } else {
+                    Text("Speech is recognized on your iPhone. The audio never leaves it.")
+                }
+                if let error {
+                    Text(error).foregroundStyle(.red)
+                }
+            }
         }
         .task { state = await VoiceTranscriber.assetState() }
     }

@@ -3,48 +3,48 @@ import SwiftUI
 /// The exact passage a numbered source gave the model.
 struct SourceSheet: View {
     let source: ChatSource
+    let technicalDetails: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    LabeledContent("From", value: String(localized: "Local index"))
-                    if let sim = source.similarity {
-                        LabeledContent("Match") {
-                            Text(sim, format: .percent.precision(.fractionLength(0))).monospacedDigit()
-                        }
-                    }
-                    if let doc = source.docId, doc != source.title {
-                        Text(doc).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
-                    }
-                } header: {
-                    Text(source.title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                Section("The passage BOAR read") {
+                Section("Passage") {
                     Text(source.body)
                         .textSelection(.enabled)
+                }
+                if technicalDetails {
+                    Section {
+                        if let sim = source.similarity {
+                            LabeledContent("Match") {
+                                Text(sim, format: .percent.precision(.fractionLength(0))).monospacedDigit()
+                            }
+                        }
+                        if let doc = source.docId, doc != source.title {
+                            LabeledContent("Document", value: doc)
+                        }
+                    }
                 }
                 if let url = source.url {
                     Section {
                         Link(destination: url) {
-                            Label("Open the full article (needs internet)", systemImage: "safari")
+                            Label("Open Full Article", systemImage: "safari")
                         }
+                    } footer: {
+                        Text("Opens in Safari. Needs internet.")
                     }
                 }
             }
             .listStyle(.insetGrouped)
-            .navigationTitle("Source \(source.number)")
+            .navigationTitle(source.title)
+            .navigationSubtitle(Text("Source \(source.number)"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    ShareLink(item: "\(source.title)\n\n\(source.body)")
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close, action: close)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark", action: close)
+                ToolbarItem(placement: .primaryAction) {
+                    ShareLink(item: "\(source.title)\n\n\(source.body)")
                 }
             }
         }

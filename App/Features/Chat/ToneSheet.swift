@@ -2,7 +2,7 @@ import BoarAnswer
 import SwiftUI
 
 /// The style sheet (android ToneSheet): every answer style with what it does, the current one checked, and Deep
-/// Research below (it runs in any style).
+/// Research below (it runs in any style). A choice applies at once.
 struct ToneSheet: View {
     @Bindable var chat: ChatController
     @Environment(\.dismiss) private var dismiss
@@ -10,25 +10,25 @@ struct ToneSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("How BOAR answers") {
+                Section("How BOAR Answers") {
                     ForEach(chat.tones, id: \.id) { tone in
                         ToneRow(tone: tone, selected: tone.id == chat.personalityId, onSelect: select)
                     }
                 }
                 Section {
                     Toggle(isOn: $chat.deepResearchEnabled) {
-                        Label("Deep Research", systemImage: "flask")
+                        Label("Deep Research", systemImage: Symbols.deepResearch)
                     }
                 } footer: {
-                    Text("Breaks your question into sub-questions, researches each one, then writes one answer. Several model calls in a row: noticeably slower. Works with any style above.")
+                    Text("Splits your question into parts and researches each one. Slower.")
                 }
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Answer Style")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark", action: close)
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close, action: close)
                 }
             }
         }

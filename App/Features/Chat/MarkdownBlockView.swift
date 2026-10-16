@@ -18,7 +18,7 @@ struct MarkdownBlockView: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+            .background(.fill.tertiary, in: .rect(cornerRadius: 12))
         case .heading(let level, let content):
             Text(inline(content))
                 .font(level == 1 ? .title2.bold() : level == 2 ? .title3.bold() : .headline)

@@ -9,13 +9,15 @@ struct SuggestionButton: View {
 
     var body: some View {
         Button(action: ask) {
-            Text(question)
-                .frame(maxWidth: .infinity)
+            Label(question, systemImage: "text.magnifyingglass")
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.bordered)
+        .buttonBorderShape(.roundedRectangle)
         .accessibilityHint(Text("Asks BOAR. \(topic)."))
         .contextMenu {
-            Button("Ask", systemImage: "paperplane", action: ask)
+            Button("Ask", systemImage: Symbols.send, action: ask)
             Button("Edit Before Asking", systemImage: "pencil", action: fill)
         }
     }

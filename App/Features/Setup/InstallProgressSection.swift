@@ -1,7 +1,6 @@
-import BoarModels
 import SwiftUI
 
-/// What the install step is doing, with the overall download progress.
+/// The install step's overall download progress, with the explanation in the footer.
 struct InstallProgressSection: View {
     let flow: SetupFlow
 
@@ -11,15 +10,19 @@ struct InstallProgressSection: View {
         Section {
             if !flow.allPresent {
                 ProgressView(value: fraction) {
-                    Text("\(Units.formatBytes(flow.doneBytes)) of \(Units.formatBytes(flow.totalBytes))")
+                    Text("\(FeatureFormat.megabytes(flow.doneBytes)) of \(FeatureFormat.megabytes(flow.totalBytes))")
                         .monospacedDigit()
                 } currentValueLabel: {
-                    if let eta = flow.etaSeconds { Text("About \(max(1, eta / 60)) min left") }
+                    if let eta = FeatureFormat.eta(flow.etaSeconds.map(Double.init)) { Text("About \(eta) left") }
+                }
+            } else {
+                ProgressView {
+                    Text("Preparing the library for search…")
                 }
             }
-        } header: {
+        } footer: {
             Text(flow.allPresent
-                 ? "BOAR is sorting the articles it downloaded so it can find them fast. No internet needed."
+                 ? "No internet needed for this part."
                  : "This is the only time BOAR uses the internet. Downloads continue in the background.")
         }
     }
