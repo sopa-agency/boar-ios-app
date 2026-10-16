@@ -1,21 +1,24 @@
 import SwiftUI
 
-/// One "What's New"-style row on the welcome step: a tinted SF Symbol, a headline and a short explanation.
+/// One "What's New"-style row on the welcome step: a colored SF Symbol, a headline and a short explanation.
 struct SetupFeatureRow: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     let symbol: String
+    let color: Color
 
     var body: some View {
-        Label {
-            VStack(alignment: .leading) {
+        HStack(alignment: .top, spacing: 16) {
+            Image(systemName: symbol)
+                .font(.title)
+                .foregroundStyle(color)
+                .frame(width: 40)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)
             }
-        } icon: {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(.tint)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
     }

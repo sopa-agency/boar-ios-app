@@ -35,24 +35,42 @@ struct ChatEmptyState: View {
                         .buttonStyle(.borderedProminent)
                 }
             } else {
-                ContentUnavailableView {
-                    Label("Ask BOAR", systemImage: "bubble.left.and.text.bubble.right")
-                } description: {
-                    Text("Answers come from your library, right on this iPhone.")
+                Spacer(minLength: 24)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("What do you want to know?")
+                        .font(.title.bold())
+                    Text("Answers come from your library, right on this iPhone, with sources.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                VStack {
-                    ForEach(suggestions, id: \.self) { key in
-                        if let s = SuggestionText.questions[key] {
-                            SuggestionButton(topic: s.topic, question: s.question, onAsk: onAsk, onFill: onFill)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+                Spacer(minLength: 24)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Try asking")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 16)
+                        .accessibilityAddTraits(.isHeader)
+                    VStack(spacing: 0) {
+                        ForEach(rows.enumerated(), id: \.element.question) { index, s in
+                            if index > 0 {
+                                Divider().padding(.leading, 58)
+                            }
+                            SuggestionRow(topic: s.topic, question: s.question, onAsk: onAsk, onFill: onFill)
                         }
                     }
+                    .background(.background.secondary, in: .rect(cornerRadius: 16))
                 }
             }
         }
         .padding()
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
+    }
+
+    private var rows: [(topic: String, question: String)] {
+        suggestions.compactMap { SuggestionText.questions[$0] }
     }
 
     private func openModels() {

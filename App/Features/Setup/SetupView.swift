@@ -18,8 +18,8 @@ struct SetupView: View {
                 case .install: InstallStep(flow: flow)
                 }
             }
-            .navigationSubtitle(flow.step == .welcome ? Text("Offline research assistant") : Text("Step \(flow.step.rawValue) of 4"))
-            .navigationBarTitleDisplayMode(.large)
+            .navigationSubtitle(flow.step == .welcome ? Text(verbatim: "") : Text("Step \(flow.step.rawValue) of 4"))
+            .navigationBarTitleDisplayMode(flow.step == .welcome ? .inline : .large)
             .toolbar {
                 if flow.step == .model || flow.step == .knowledge {
                     ToolbarItem(placement: .topBarLeading) {
