@@ -1,0 +1,245 @@
+import BoarAnswer
+import BoarAppleAI
+import BoarCore
+import BoarModels
+import Foundation
+import Observation
+
+/// The screens reachable from the sidebar besides the chat (`DestinationScreen`).
+enum AppScreen: String, Hashable, CaseIterable, Identifiable {
+    case documents, models, settings, evaluation, about
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .documents: String(localized: "Documents")
+        case .models: String(localized: "Models")
+        case .settings: String(localized: "Settings")
+        case .evaluation: String(localized: "Evaluation")
+        case .about: String(localized: "About")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .documents: "books.vertical"
+        case .models: "cpu"
+        case .settings: "gearshape"
+        case .evaluation: "gauge.with.dots.needle.67percent"
+        case .about: "info.circle"
+        }
+    }
+}
+
+/// What the split view's sidebar has selected: the open chat (a saved session or a new one) or another screen.
+enum SidebarItem: Hashable {
+    case newChat
+    case session(String)
+    case screen(AppScreen)
+}
+
+/// The app's root state (iOS counterpart of android `BoarServices` + MainActivity's screen switch): opens the engine
+/// services off the main actor, decides between setup and the chat, and owns the controllers the screens observe.
+@MainActor
+@Observable
+final class AppModel {
+    enum Phase {
+        case launching
+        case setup
+        case ready
+        case failed(String)
+    }
+
+    private(set) var phase: Phase = .launching
+    private(set) var services: BoarServices?
+    private(set) var chat: ChatController?
+    private(set) var setup: SetupFlow?
+    private(set) var sessions: [ChatSession] = []
+    /// The catalog (downloads keep going on other screens), documents, evaluation and the app lock.
+    private(set) var models: ModelsController?
+    private(set) var documents: DocumentsController?
+    private(set) var evaluation: EvaluationController?
+    private(set) var lock: AppLock?
+    @ObservationIgnored private let spotlight = SpotlightDonor()
+    var selection: SidebarItem? = .newChat
+    var themeId: String = BoarTheme.defaultId
+    let connectivity = Connectivity()
+    let stats = LiveStats()
+    /// Setup was opened from the app (Settings → Recovery): it offers the way back.
+    private(set) var setupFromApp = false
+
+    /// Opens the engine (SQLite, catalog, packs registry) on a background task, then shows setup or the chat.
+    func start() async {
+        guard services == nil else { return }
+        BackgroundDownloads.shared.activate()
+        do {
+            let services = try await Task.detached(priority: .userInitiated) { try BoarServices() }.value
+            self.services = services
+            themeId = services.settings.themeId ?? BoarTheme.defaultId
+            let chat = ChatController(services: services)
+            chat.onSessionsChanged = { [weak self] in self?.reloadSessions() }
+            self.chat = chat
+            wireFeatures(services, chat: chat)
+            let setup = SetupFlow(services: services)
+            if setup.ready && !setup.unfinished {
+                phase = .ready
+                chat.preload()
+                reloadSessions()
+                drainInbox()
+            } else {
+                self.setup = setup
+                phase = .setup
+            }
+        } catch {
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    /// The feature controllers and how they talk to the chat.
+    private func wireFeatures(_ services: BoarServices, chat: ChatController) {
+        let models = ModelsController(services: services)
+        let evaluation = EvaluationController(services: services)
+        models.onModelChanged = { [weak chat, weak evaluation] in
+            chat?.refreshModel()
+            evaluation?.reloadConfigs()
+        }
+        evaluation.chatBusy = { [weak chat] in chat?.isAnswering ?? false }
+        let lock = AppLock(services: services)
+        lock.onUnlocked = { [weak self] in
+            guard let self else { return }
+            self.reloadSessions()
+            self.drainInbox()
+        }
+        self.models = models
+        self.evaluation = evaluation
+        self.documents = DocumentsController(services: services)
+        self.lock = lock
+        #if DEBUG
+        // The bench harness drops device requests in Documents/eval/requests (debug builds, as on Android).
+        evaluation.startPolling()
+        #endif
+    }
+
+    // MARK: Siri, Shortcuts and Spotlight
+
+    /// Runs what Siri or Spotlight asked for once BOAR is ready and unlocked: a question on a new chat, or a saved chat.
+    func drainInbox() {
+        guard case .ready = phase, let chat, lock?.locked != true else { return }
+        let inbox = IntentInbox.shared
+        if let id = inbox.sessionId, !chat.isAnswering {
+            inbox.sessionId = nil
+            selection = .session(id)
+        }
+        if let q = inbox.question, !chat.isAnswering {
+            inbox.question = nil
+            newChat()
+            chat.send(q)
+        }
+    }
+
+    // MARK: setup
+
+    /// Setup ended ("Open BOAR"): the chat, with the model it installed.
+    func finishSetup() {
+        setup?.forget()
+        setup = nil
+        setupFromApp = false
+        phase = .ready
+        guard let chat else { return }
+        Task {
+            await chat.refreshSettings()
+            chat.preload()
+        }
+        reloadSessions()
+        drainInbox()
+    }
+
+    /// Settings → Recovery: the wizard again; the chat stays one tap away.
+    func reopenSetup() {
+        guard let services else { return }
+        let flow = setup ?? SetupFlow(services: services)
+        flow.restart()
+        setup = flow
+        setupFromApp = true
+        phase = .setup
+    }
+
+    // MARK: sessions sidebar
+
+    func reloadSessions() {
+        guard let services else { return }
+        Task {
+            let list = (try? await services.background { try $0.chats.listSessions() }) ?? []
+            self.sessions = list
+            // Spotlight gets the titles while the lock is off (sealed titles never reach the system index).
+            let locked = self.lock?.enabled ?? false
+            let spotlight = self.spotlight
+            Task.detached(priority: .utility) { await spotlight.sync(list, locked: locked) }
+            // A new chat got its session: highlight it without reopening it.
+            if let open = self.chat?.sessionId, self.selection == .newChat { self.selection = .session(open) }
+        }
+    }
+
+    /// The sidebar's selection changed: open that chat, or start a new one.
+    func select(_ item: SidebarItem?) {
+        guard let chat else { return }
+        switch item {
+        case .newChat: if chat.sessionId != nil { chat.newChat() }
+        case .session(let id): chat.openSession(id)
+        case .screen, .none: break
+        }
+    }
+
+    func newChat() {
+        chat?.newChat()
+        selection = .newChat
+    }
+
+    func deleteSession(_ id: String) async {
+        await chat?.deleteSession(id)
+        if selection == .session(id) { selection = .newChat }
+        reloadSessions()
+    }
+
+    func renameSession(_ id: String, to title: String) async {
+        await chat?.renameSession(id, to: title)
+    }
+
+    // MARK: theme
+
+    var theme: BoarTheme { BoarTheme(id: themeId) }
+
+    func setTheme(_ id: String) {
+        themeId = id
+        services?.settings.themeId = id
+    }
+
+    // MARK: model seam choice
+
+    /// Apple's on-device model can answer on this phone (Apple Intelligence on, model ready).
+    var appleModelAvailability: AppleModelAvailability { AppleModelAvailability.current }
+
+    var backend: ModelBackend { services?.backend ?? .llama }
+
+    /// Switches between llama.cpp (a downloaded GGUF) and Apple's on-device model; the next answer loads it.
+    func setBackend(_ backend: ModelBackend) async {
+        guard let services, services.backend != backend else { return }
+        services.backend = backend
+        await services.host.unload()
+        chat?.refreshModel()
+        chat?.preload()
+    }
+
+    // MARK: lifecycle
+
+    /// The app went to the background: Metal work is not allowed there, so a running answer stops (its text is kept).
+    func didEnterBackground() {
+        chat?.stop()
+        lock?.lockOnBackground()
+    }
+
+    func didBecomeActive() {
+        setup?.onForeground()
+        drainInbox()
+    }
+}
