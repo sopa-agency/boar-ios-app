@@ -1,66 +1,73 @@
 import SwiftUI
 
-/// Step 1 in Apple's "What's New" layout: the app glyph, a centered title, three feature rows and one button.
+/// Step 1, editorial: an eyebrow, a large title, the library drawn as three fanned covers, and one button.
 struct WelcomeStep: View {
     let flow: SetupFlow
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 44) {
-                header
-                VStack(alignment: .leading, spacing: 26) {
-                    SetupFeatureRow(title: "Works in airplane mode", detail: "After a one-time download, every answer is made offline.", symbol: "airplane", color: .blue)
-                    SetupFeatureRow(title: "Private by design", detail: "Your questions never leave this iPhone.", symbol: "lock.fill", color: .green)
-                    SetupFeatureRow(title: "Shows its sources", detail: "Tap a number to read the exact passage behind an answer.", symbol: Symbols.sources, color: .orange)
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Offline research")
+                    .font(.footnote.weight(.semibold))
+                    .textCase(.uppercase)
+                    .tracking(0.8)
+                    .foregroundStyle(.orange)
+                Text("Knowledge that travels with you.")
+                    .font(.largeTitle.bold())
+                    .padding(.top, 8)
+                Text("Pick a library once. BOAR reads it to answer your questions, even with no signal.")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 14)
+                covers
+                    .padding(.top, 26)
             }
-            .padding(.horizontal, 32)
-            .padding(.top, 40)
-            .frame(maxWidth: 560)
+            .padding(.horizontal, 28)
+            .padding(.top, 24)
+            .frame(maxWidth: 560, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 0) {
-                deviceNote
-                SetupBottomButton(title: "Continue", action: next)
+            VStack(spacing: 12) {
+                Button(action: next) {
+                    Text("Get Your Library")
+                        .font(.headline)
+                        .foregroundStyle(Color(.systemBackground))
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .background(Color(.label), in: .capsule)
+                }
+                .buttonStyle(.plain)
+                Text("Downloads once, over Wi‑Fi. Nothing you ask leaves this iPhone.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
+            .padding(.horizontal, 28)
+            .padding(.bottom, 8)
         }
     }
 
-    private var header: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "books.vertical.fill")
-                .font(.system(size: 38))
-                .foregroundStyle(.white)
-                .frame(width: 76, height: 76)
-                .background(.tint, in: .rect(cornerRadius: 18))
-                .accessibilityHidden(true)
-            Text("Welcome to BOAR")
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-            Text("A research assistant that lives on your iPhone.")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+    /// The library as three fanned covers (decorative; VoiceOver reads them as one summary).
+    private var covers: some View {
+        ZStack(alignment: .topLeading) {
+            LibraryCard(title: "Weather & Climate", detail: "Seasons, storms, monsoons", symbol: "cloud.rain",
+                        fill: Color.orange.opacity(0.16), ink: Color.orange)
+                .rotationEffect(.degrees(-7))
+                .offset(x: 6, y: 26)
+            LibraryCard(title: "First Aid", detail: "Burns, bleeding, fever", symbol: "cross.case",
+                        fill: Color.teal.opacity(0.16), ink: Color.teal)
+                .rotationEffect(.degrees(5))
+                .offset(x: 42, y: 70)
+            LibraryCard(title: "Encyclopedia", detail: "50,000 article intros", symbol: "book.pages",
+                        fill: Color(.label), ink: Color(.systemBackground), width: 252, height: 158)
+                .rotationEffect(.degrees(-1.5))
+                .offset(x: 16, y: 128)
         }
-    }
-
-    /// This iPhone's numbers, as one quiet line above the button.
-    private var deviceNote: some View {
-        Group {
-            if flow.freeDiskBytes >= 0 {
-                Text("This iPhone: \(Text(flow.totalRamBytes, format: .byteCount(style: .memory))) memory, \(Text(flow.freeDiskBytes, format: .byteCount(style: .file))) free. Setup downloads once, over Wi‑Fi.")
-            } else {
-                Text("This iPhone: \(Text(flow.totalRamBytes, format: .byteCount(style: .memory))) memory. Setup downloads once, over Wi‑Fi.")
-            }
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .multilineTextAlignment(.center)
-        .monospacedDigit()
-        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, minHeight: 300, alignment: .topLeading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Your library: an encyclopedia plus topics like first aid and weather."))
     }
 
     private func next() {
