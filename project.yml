@@ -33,7 +33,6 @@ targets:
         excludes:
           - "Config/**"
           - "Info.plist"
-          - "Boar.entitlements"
     dependencies:
       - package: BoarEngine
         product: BoarCore
@@ -49,10 +48,6 @@ targets:
         product: BoarLlama
       - package: BoarEngine
         product: BoarAppleAI
-    entitlements:
-      path: App/Boar.entitlements
-      properties:
-        com.apple.developer.kernel.increased-memory-limit: true
     info:
       path: App/Info.plist
       properties:
