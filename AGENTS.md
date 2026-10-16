@@ -50,4 +50,5 @@ xcodegen generate && xcodebuild -project Boar.xcodeproj -scheme Boar -destinatio
 ## Devices
 
 - Test iPhone: iPhone 13 (iPhone14,5), iOS 26.6, 4 GB RAM, no Apple Intelligence → llama.cpp path with the 1.5B model.
-- No iOS 27 simulator runtime is installed; compile-check with `generic/platform=iOS`. The MacBook has little free disk: one shared DerivedData under `.build/`, delete stale scratch paths when done.
+- No iOS 27 simulator runtime is installed, but the iOS 26.1 runtime is, and the app (deployment target 26.0) runs there: `xcodebuild ... -destination 'platform=iOS Simulator,id=<udid>'`, then `xcrun simctl install/launch`. Core AI and Vision's `OCRTool` overlay are not in the Simulator SDK, so that code sits behind `#if canImport(CoreAI)` / `#if !targetEnvironment(simulator)`. Models for a simulator run: APFS-clone (`cp -c`) the GGUFs from `../shared-models` into the app container's `Library/Application Support/BOAR/models/` under the catalog filenames.
+- The MacBook has little free disk: one shared DerivedData under `.build/`, delete stale scratch paths when done.
