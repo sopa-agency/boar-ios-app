@@ -4,7 +4,7 @@
 #
 #   scripts/ui-capture.sh <out-dir> [--no-build] [--only name,name] [--wait seconds]
 #
-# Output: <out-dir>/<screen>-light.png and -dark.png. DerivedData: .build/DD-capture (delete it when done).
+# Output: <out-dir>/<screen>-light.png and -dark.png. DerivedData: the shared .build/DerivedData.
 # The simulator keeps existing afterwards (shut down), so reruns reuse it.
 set -u
 export DEVELOPER_DIR=/Applications/Xcode-27.0.0.app/Contents/Developer
@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
 done
 NAME="BOAR Audit iPhone 13"
 BUNDLE="team.sopa.boar.native"
-DD="$ROOT/.build/DD-capture"
+DD="$ROOT/.build/DerivedData"
 APP="$DD/Build/Products/Debug-iphonesimulator/Boar.app"
 
 UDID=$(xcrun simctl list devices | grep -F "$NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
@@ -52,7 +52,12 @@ SCREENS="
 setup|setup|
 setup-model|setup-model|
 setup-knowledge|setup-knowledge|
+setup-install|setup-install|
+setup-index|setup-index|
 chat-empty|chat-empty|
+chat-load-crash|chat-load-crash|
+chat-error|chat-error|
+chat-no-model|chat-no-model|
 chat|chat|
 chat-top|chat-top|0
 chat-streaming|chat-streaming|
@@ -63,20 +68,20 @@ citation-sheet|citation-sheet|
 receipt|receipt|
 tone-sheet|tone-sheet|
 models|models|
-models-2|models|end
 model-detail|model-detail|
 models-downloading|models-downloading|480
 models-browse|models-browse|
 documents|documents|
-documents-2|documents|end
 settings|settings|
 settings-2|settings|650
-settings-3|settings|1300
 settings-advanced|settings-advanced|
+settings-advanced-2|settings-advanced|end
 device-info|device-info|
 settings-engine|settings-engine|
+settings-engine-2|settings-engine|end
 evaluation|evaluation|
 about|about|
+about-2|about|end
 lock|lock|
 "
 

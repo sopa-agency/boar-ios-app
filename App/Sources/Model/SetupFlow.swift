@@ -450,6 +450,28 @@ final class SetupFlow {
     }
 }
 
+#if DEBUG
+extension SetupFlow {
+    /// UI audit (`-uiScreen setup-install / setup-index`): step 4 mid-download or mid-index, without the network.
+    func debugShowInstall(indexing: Bool) {
+        let assets = assetsOf(package)
+        downloads = assets.enumerated().map { i, a in
+            if indexing || i == 0 { return AssetProgress(asset: a, bytesDone: a.sizeBytes, done: true) }
+            return AssetProgress(asset: a, bytesDone: i == 1 ? Int64(Double(a.sizeBytes) * 0.38) : 0)
+        }
+        step = .install
+        etaSeconds = indexing ? nil : 312
+        if indexing {
+            indexPhase = .building
+            indexDone = 1_840
+            indexTotal = 6_200
+            indexTitle = "Photosynthesis"
+            indexEtaSeconds = 95
+        }
+    }
+}
+#endif
+
 /// Lets through at most one call per `interval` (and every forced one), from any thread.
 final class Throttle: Sendable {
     private let interval: TimeInterval

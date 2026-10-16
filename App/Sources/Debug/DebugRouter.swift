@@ -3,7 +3,7 @@ import SwiftUI
 
 /// `-uiScreen <name>`: puts the running app on that screen once it is ready, without a tap.
 ///
-/// setup, setup-model, setup-knowledge, chat-empty, chat, chat-top, chat-streaming, chat-retrieving, chat-research,
+/// setup, setup-model, setup-knowledge, setup-install, setup-index, chat-empty, chat-error, chat-no-model, chat-load-crash, chat, chat-top, chat-streaming, chat-retrieving, chat-research,
 /// sidebar, citation-sheet, receipt, tone-sheet, models, model-detail, models-downloading, models-browse, documents,
 /// settings, settings-advanced, settings-engine, device-info, evaluation, about, lock.
 @MainActor
@@ -29,6 +29,11 @@ enum DebugRouter {
         case "chat-research":
             await openFirstSession(model)
             model.chat?.debugShowAnswering(question: DemoContent.liveQuestion, partial: "", activity: .researching(.researching, index: 2, count: 4), deepResearch: true)
+        case "chat-error", "chat-no-model":
+            await openFirstSession(model)
+            model.chat?.debugShowFailure(question: DemoContent.liveQuestion, noModel: screen == "chat-no-model")
+        case "chat-load-crash":
+            model.chat?.debugShowLoadCrash()
         case "models", "model-detail": model.selection = .screen(.models)
         case "models-downloading":
             model.models?.debugShowDownload()
@@ -56,6 +61,10 @@ enum DebugRouter {
         // Not a fresh phone (no -uiDemo): the wizard again, as Settings → Recovery opens it.
         if case .ready = model.phase { model.reopenSetup() }
         try? await Task.sleep(for: .milliseconds(500))
+        if screen == "setup-install" || screen == "setup-index" {
+            model.setup?.debugShowInstall(indexing: screen == "setup-index")
+            return
+        }
         let steps = screen == "setup-model" ? 1 : screen == "setup-knowledge" ? 2 : 0
         for _ in 0..<steps { model.setup?.next() }
     }

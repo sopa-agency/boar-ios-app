@@ -554,5 +554,21 @@ extension ChatController {
         self.deepResearch = deepResearch
         liveTokPerSec = partial.isEmpty ? nil : 9.4
     }
+
+    /// UI audit (`-uiScreen chat-error / chat-no-model`): a question whose answer failed.
+    func debugShowFailure(question: String, noModel: Bool) {
+        var item = ChatItem(id: "debug-failed", role: "assistant", text: "")
+        item.failureNoModel = noModel
+        item.failure = noModel
+            ? String(localized: "No answer model is installed. Download one in Models.")
+            : "The model stopped unexpectedly while writing the answer."
+        messages += [ChatItem(id: "debug-failed-question", role: "user", text: question), item]
+    }
+
+    /// UI audit (`-uiScreen chat-load-crash`): the notice after a model closed the app while loading.
+    func debugShowLoadCrash() {
+        loadCrash = LoadGuard.Crash(crashedModelId: "qwen3-4b-instruct-2507-q4km", crashedLabel: "Qwen3-4B-Instruct-2507",
+                                    fallbackModelId: "qwen2.5-1.5b-instruct-q4km", fallbackLabel: "Qwen2.5-1.5B-Instruct", at: 0)
+    }
 }
 #endif
