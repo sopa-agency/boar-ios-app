@@ -87,6 +87,8 @@ final class SetupFlow {
     @ObservationIgnored private var rateStart: (bytes: Int64, at: Date)?
     @ObservationIgnored private var lastMove = (bytes: Int64(0), at: Date())
     @ObservationIgnored private var indexStart: (done: Int, at: Date)?
+    /// The newest `refreshPlans()`: an older scan that finishes later is dropped.
+    @ObservationIgnored private var plansToken = 0
     private static let stallSeconds: TimeInterval = 60
 
     init(services: BoarServices) {
@@ -99,10 +101,14 @@ final class SetupFlow {
         recommendedId = rec?.id
         chosenId = rec?.id
         restore()
-        refreshPlans()
-        // Process killed in step 4: pick up there. Files already in are skipped and the index skips what it has.
+        // Process killed in step 4: pick up there, once the plans settled the package. Files already in are skipped and
+        // the index skips what it has.
         unfinished = step == .install
-        if unfinished { install() }
+        let resume = unfinished
+        Task {
+            await updatePlans()
+            if resume { install() }
+        }
         watchStall()
     }
 
@@ -114,9 +120,6 @@ final class SetupFlow {
     var doneBytes: Int64 { downloads.reduce(0) { $0 + ($1.done ? $1.asset.sizeBytes : $1.bytesDone) } }
     var finished: Bool { indexPhase == .ready }
     var chosenModel: CatalogAsset? { chosenId.flatMap(services.catalog.byId) }
-
-    /// Whether the app can answer: everything required and an answer model on disk.
-    var ready: Bool { services.assets.requiredPresent() }
 
     /// The RAM-fit verdict, the same one the Models screen shows.
     func fit(_ m: CatalogAsset) -> Compatibility { Compatibility.compute(sizeBytes: m.sizeBytes, deviceRamBytes: totalRamBytes) }
@@ -177,17 +180,40 @@ final class SetupFlow {
 
     /// Sizes, free space and the recommendation (the biggest package that fits), recomputed when the choice changes.
     func refreshPlans() {
-        let free = DiskSpace.freeBytes(at: services.filesDir) ?? -1
+        Task { await updatePlans() }
+    }
+
+    /// `refreshPlans()` as a step to wait on. The free-space query and the file checks run off the main actor: they
+    /// block on disk and on the system's cache-delete service (launch microhangs on the iPhone 13).
+    private func updatePlans() async {
+        plansToken += 1
+        let token = plansToken
+        let packages = SetupPackage.allCases.map { ($0, assetsOf($0)) }
+        let wanted = packages.flatMap(\.1)
+        let (free, present) = await diskScan(wanted)
+        guard token == plansToken else { return }
         freeDiskBytes = free
-        plans = SetupPackage.allCases.map { p in
-            let assets = assetsOf(p)
-            let download = assets.filter { !services.assets.status($0).present }.reduce(Int64(0)) { $0 + $1.sizeBytes }
+        plans = packages.map { p, assets in
+            let download = assets.filter { !present.contains($0.id) }.reduce(Int64(0)) { $0 + $1.sizeBytes }
             return PackagePlan(package: p, assets: assets, downloadBytes: download, installedBytes: assets.reduce(0) { $0 + $1.sizeBytes },
                                shortfallBytes: free >= 0 ? max(0, download - free) : 0)
         }
         let rec = (plans.last { $0.shortfallBytes == 0 } ?? plans.first)?.package
         recommendedPackage = rec
         if !packageChosen, let rec { package = rec }
+    }
+
+    /// Free bytes (-1 when unknown) and which of `assets` are on disk, read off the main actor.
+    private func diskScan(_ assets: [CatalogAsset]) async -> (free: Int64, present: Set<String>) {
+        let scan = try? await services.background { s in
+            (DiskSpace.freeBytes(at: s.filesDir) ?? -1, Set(assets.filter { s.assets.status($0).present }.map(\.id)))
+        }
+        return scan ?? (-1, [])
+    }
+
+    /// The ids of `assets` on disk, read off the main actor.
+    private func presentIds(_ assets: [CatalogAsset]) async -> Set<String> {
+        (try? await services.background { s in Set(assets.filter { s.assets.status($0).present }.map(\.id)) }) ?? []
     }
 
     // MARK: install
@@ -197,25 +223,28 @@ final class SetupFlow {
         if job != nil { return }
         let assets = assetsOf(package)
         if let id = chosenId { services.settings.setActiveModelId("llm", id) }
-        let previous = downloads
-        downloads = assets.map { a in
-            if var p = previous.first(where: { $0.asset.id == a.id }) {
-                p.error = nil
-                p.storage = false
-                return p
-            }
-            return AssetProgress(asset: a, done: services.assets.status(a).present)
-        }
-        step = .install
-        stalled = false
-        save()
-        rateStart = nil
-        lastMove = (doneBytes, Date())
         job = Task {
             defer { self.job = nil }
+            // The file checks run off the main actor; the rows show once they're known.
+            let present = await presentIds(assets)
+            if Task.isCancelled { return }
+            let previous = downloads
+            downloads = assets.map { a in
+                if var p = previous.first(where: { $0.asset.id == a.id }) {
+                    p.error = nil
+                    p.storage = false
+                    return p
+                }
+                return AssetProgress(asset: a, done: present.contains(a.id))
+            }
+            step = .install
+            stalled = false
+            save()
+            rateStart = nil
+            lastMove = (doneBytes, Date())
             for a in assets {
                 if Task.isCancelled { return }
-                if services.assets.status(a).present {
+                if await presentIds([a]).contains(a.id) {
                     update(a.id) { $0.done = true; $0.bytesDone = a.sizeBytes }
                     continue
                 }

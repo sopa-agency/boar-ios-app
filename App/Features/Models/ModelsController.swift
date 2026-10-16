@@ -53,6 +53,7 @@ final class ModelsController {
     @ObservationIgnored private var jobs: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var searchToken = 0
     @ObservationIgnored private var repoToken = 0
+    @ObservationIgnored private var refreshToken = 0
     private static let log = BoarLog.logger("models")
 
     init(services: BoarServices) {
@@ -77,16 +78,24 @@ final class ModelsController {
     func isPresent(_ a: CatalogAsset) -> Bool { present.contains(a.id) }
     func isDiscovered(_ a: CatalogAsset) -> Bool { services.discovered().contains { $0.id == a.id } }
 
-    /// The list itself too: a hidden model drops out once it's removed.
+    /// The list itself too: a hidden model drops out once it's removed. The file checks run off the main actor (they
+    /// block on disk); the newest call wins.
     func refresh() {
-        let all = services.catalog.models
-        let onDisk = Set(all.filter { services.assets.status($0).present }.map(\.id))
-        present = onDisk
-        items = all.filter { !$0.hidden || onDisk.contains($0.id) }
-            .enumerated()
-            .sorted { a, b in (Self.kindOrder(a.element.kind), a.offset) < (Self.kindOrder(b.element.kind), b.offset) }
-            .map(\.element)
-        activeLlm = services.backend == .apple ? nil : services.activeModel()?.id
+        refreshToken += 1
+        let token = refreshToken
+        Task {
+            let scan = try? await services.background { s in
+                let all = s.catalog.models
+                return (all, Set(all.filter { s.assets.status($0).present }.map(\.id)), s.backend == .apple ? nil : s.activeModel()?.id)
+            }
+            guard let (all, onDisk, active) = scan, token == refreshToken else { return }
+            present = onDisk
+            items = all.filter { !$0.hidden || onDisk.contains($0.id) }
+                .enumerated()
+                .sorted { a, b in (Self.kindOrder(a.element.kind), a.offset) < (Self.kindOrder(b.element.kind), b.offset) }
+                .map(\.element)
+            activeLlm = active
+        }
     }
 
     private static func kindOrder(_ k: AssetKind) -> Int {

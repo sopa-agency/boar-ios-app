@@ -66,18 +66,23 @@ def report(trace):
         print(f"  {s:7.2f} s  {d * 1000:7.0f} ms  {t}")
 
     print("\n## BOAR signposts")
-    open_ = {}
-    for r in export(trace, "os-signpost"):
-        if fmt(r.get("subsystem")) != SUBSYSTEM:
-            continue
+    open_, seen = {}, set()
+    # The template records Points of Interest into more than one os-signpost table: the same row comes back once per table.
+    rows = [r for r in export(trace, "os-signpost") if fmt(r.get("subsystem")) == SUBSYSTEM]
+    for r in sorted(rows, key=lambda r: num(r.get("time")) or 0):
         t, kind, name = num(r.get("time")), fmt(r.get("event-type")), fmt(r.get("name"))
         key = (name, fmt(r.get("identifier")))
         msg = fmt(r.get("message"))
+        if (t, kind, key) in seen:
+            continue
+        seen.add((t, kind, key))
         if kind == "Begin":
             open_[key] = (t, msg)
         elif kind == "End" and key in open_:
             t0, m0 = open_.pop(key)
             print(f"  {t0:7.2f} s  {(t - t0) * 1000:8.0f} ms  {name}  {m0}  → {msg}")
+        elif kind == "End":
+            print(f"  {t:7.2f} s  {'end only':>11}  {name}  → {msg}  (its Begin came before signposts reached the trace)")
         elif kind == "Event":
             print(f"  {t:7.2f} s  {'event':>11}  {name}  {msg}")
     for (name, _), (t0, m0) in open_.items():

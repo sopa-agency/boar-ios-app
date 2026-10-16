@@ -55,7 +55,7 @@ struct DeviceInfoScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             footprint = AppMemory.footprintBytes()
-            free = DeviceStorage.availableBytes()
+            free = (try? await services.background { _ in DeviceStorage.availableBytes() }) ?? nil
             storage = try? await services.background { $0.storageUsedBytes() }
             if let runner = model.evaluation?.runner {
                 evals = await Task.detached { Self.lastEval(runner) }.value

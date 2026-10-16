@@ -28,7 +28,8 @@ Instruments' own Hangs lane flags main-thread hangs ≥ 250 ms (microhang) and �
 ## Known causes (keep this list current)
 
 - **Metal shader compile (2026-10-16).** This llama.cpp build compiles ggml's Metal source at run time: up to three `MTLCompilerService` processes of ~470 MB each on the 4 GB iPhone 13. The system thrashed (dozens of daemons killed, ~30 MB free, the whole UI frozen) and the embedder crashed in `ggml_metal_library_get_pipeline`. iPhone and iPad now run llama.cpp on the CPU (`LlamaSession.metalEnabled`; `BOAR_METAL=1` turns Metal back on for experiments, `perf.sh record NAME SECS --metal`). Metal on iOS waits for a precompiled metallib.
-- **Synchronous file checks on the main thread.** `AssetStore.status` (getxattr, free-space queries) shows up inside launch microhangs.
+- **Synchronous file checks on the main thread (fixed 2026-10-16).** `AssetStore.status` (stat, integrity.json) and the free-space query (`volumeAvailableCapacityForImportantUsage` waits on the system's CacheDelete service, off-CPU, so Time Profiler shows few samples for a long wait) ran on the main actor at launch through `SetupFlow.refreshPlans()`, `SetupFlow.ready` and `ModelsController.refresh()`: two ~0.4 s microhangs on the iPhone 13. They now go through `services.background { }`; keep new disk or free-space reads there too. The model preload also waits 600 ms after the chat appears: loading next to the first render left a 291 ms microhang. After both: 0 hangs in two cold launches (cold3, cold4), `model.load` 1.4–1.5 s.
+- **Signposts missing from launch traces (fixed 2026-10-16).** With `xctrace record --launch` the os_signpost stream reached the new process only ~4 s after launch, so `services.open` and `model.load` never showed (later events did). `perf.sh record` now launches the app suspended (`devicectl … --start-stopped`), attaches xctrace, then resumes it. `perf_report.py` flags an End whose Begin is missing.
 
 ## References
 

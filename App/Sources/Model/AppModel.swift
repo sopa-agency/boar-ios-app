@@ -95,11 +95,20 @@ final class AppModel {
             chat.onSessionsChanged = { [weak self] in self?.reloadSessions() }
             self.chat = chat
             wireFeatures(services, chat: chat)
+            // Setup is complete when everything required and an answer model are on disk (file checks, off the main actor).
+            let complete = (try? await services.background { $0.assets.requiredPresent() }) ?? false
             let setup = SetupFlow(services: services)
-            if setup.ready && !setup.unfinished {
+            if complete && !setup.unfinished {
                 phase = .ready
-                // The demo's "installed" models are empty files: nothing may try to load them.
-                if !DebugLaunch.demo { chat.preload() }
+                // The demo's "installed" models are empty files: nothing may try to load them. The load starts 600 ms
+                // after the chat appears, past its first render: on the iPhone 13 (2 performance cores) loading
+                // alongside that render made a ~0.3 s launch microhang.
+                if !DebugLaunch.demo {
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(600))
+                        chat.preload()
+                    }
+                }
                 reloadSessions()
                 drainInbox()
             } else {

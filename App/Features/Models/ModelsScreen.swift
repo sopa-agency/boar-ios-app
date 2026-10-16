@@ -133,7 +133,8 @@ struct ModelsScreen: View {
 
     private func measureStorage() async {
         apple = AppleModelAvailability.current
-        freeBytes = DeviceStorage.availableBytes()
+        // Both block (the free-space query waits on the system's cache-delete service): off the main actor.
+        freeBytes = (try? await controller.services.background { _ in DeviceStorage.availableBytes() }) ?? nil
         usedBytes = try? await controller.services.background { $0.storageUsedBytes() }
     }
 }
