@@ -56,8 +56,7 @@ targets:
         CFBundleVersion: "1"
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.reference
-        UILaunchScreen:
-          UIColorName: Moonlight/Background
+        UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
@@ -69,13 +68,6 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        UIAppFonts:
-          - Baloo2-Bold.ttf
-          - Baloo2-ExtraBold.ttf
-          - Lexend-Regular.ttf
-          - Lexend-Medium.ttf
-          - Lexend-SemiBold.ttf
-          - Lexend-Bold.ttf
         UIFileSharingEnabled: false
         NSMicrophoneUsageDescription: BOAR listens to your question on this iPhone when you dictate. The audio never leaves the device.
         NSSpeechRecognitionUsageDescription: BOAR turns your dictated question into text on this iPhone. Nothing is sent to a server.

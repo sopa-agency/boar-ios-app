@@ -225,6 +225,18 @@ final class ModelsController {
     // MARK: Hugging Face
 
     /// A new search with these filters: replaces the results; an older answer still running is dropped.
+    /// The size filter as a bindable value: a new choice browses again.
+    var hfSizeChoice: HfQuery.Size {
+        get { hfSize }
+        set { hfBrowse(size: newValue) }
+    }
+
+    /// The sort order as a bindable value: a new choice browses again.
+    var hfSortChoice: HfQuery.Sort {
+        get { hfSort }
+        set { hfBrowse(sort: newValue) }
+    }
+
     func hfBrowse(size: HfQuery.Size? = nil, sort: HfQuery.Sort? = nil) {
         if let size { hfSize = size }
         if let sort { hfSort = sort }

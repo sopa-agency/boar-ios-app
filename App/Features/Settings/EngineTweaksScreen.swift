@@ -129,7 +129,7 @@ struct EngineTweaksScreen: View {
             Section {
                 if !resolved.notes.isEmpty {
                     Text("Adjusted for this iPhone: \(resolved.notes.joined(separator: "; "))")
-                        .font(BrandFont.caption)
+                        .font(.footnote)
                 }
                 Button("Reset All to Auto", systemImage: "arrow.uturn.backward") { save(EngineTweaks()) }
                     .disabled(tw.isAuto)

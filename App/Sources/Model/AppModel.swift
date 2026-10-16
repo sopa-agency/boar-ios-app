@@ -62,7 +62,10 @@ final class AppModel {
     private(set) var lock: AppLock?
     @ObservationIgnored private let spotlight = SpotlightDonor()
     var selection: SidebarItem? = .newChat
-    var themeId: String = BoarTheme.defaultId
+    /// System / Light / Dark (Settings → Display); persisted on every change.
+    var appearance: AppAppearance = .system {
+        didSet { services?.settings.themeId = appearance.rawValue }
+    }
     let connectivity = Connectivity()
     let stats = LiveStats()
     /// Setup was opened from the app (Settings → Recovery): it offers the way back.
@@ -75,7 +78,7 @@ final class AppModel {
         do {
             let services = try await Task.detached(priority: .userInitiated) { try BoarServices() }.value
             self.services = services
-            themeId = services.settings.themeId ?? BoarTheme.defaultId
+            appearance = AppAppearance(storedId: services.settings.themeId)
             let chat = ChatController(services: services)
             chat.onSessionsChanged = { [weak self] in self?.reloadSessions() }
             self.chat = chat
@@ -205,21 +208,18 @@ final class AppModel {
         await chat?.renameSession(id, to: title)
     }
 
-    // MARK: theme
-
-    var theme: BoarTheme { BoarTheme(id: themeId) }
-
-    func setTheme(_ id: String) {
-        themeId = id
-        services?.settings.themeId = id
-    }
-
     // MARK: model seam choice
 
     /// Apple's on-device model can answer on this phone (Apple Intelligence on, model ready).
     var appleModelAvailability: AppleModelAvailability { AppleModelAvailability.current }
 
     var backend: ModelBackend { services?.backend ?? .llama }
+
+    /// The Settings picker: a new choice switches the backend.
+    var backendChoice: ModelBackend {
+        get { backend }
+        set { Task { await setBackend(newValue) } }
+    }
 
     /// Switches between llama.cpp (a downloaded GGUF) and Apple's on-device model; the next answer loads it.
     func setBackend(_ backend: ModelBackend) async {

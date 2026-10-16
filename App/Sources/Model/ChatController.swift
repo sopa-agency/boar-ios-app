@@ -74,6 +74,12 @@ final class ChatController {
         toast = String(localized: "Answers will be \(services.personalities.get(id).label)")
     }
 
+    /// Deep Research as a bindable value (the answer-style sheet's toggle); writes go through `setDeepResearch`.
+    var deepResearchEnabled: Bool {
+        get { deepResearch }
+        set { setDeepResearch(newValue) }
+    }
+
     func setDeepResearch(_ on: Bool) {
         services.settings.deepResearchMode = on
         deepResearch = on

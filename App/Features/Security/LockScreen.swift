@@ -4,83 +4,56 @@ import SwiftUI
 struct LockScreen: View {
     let lock: AppLock
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.boarTheme) private var theme
     @State private var confirmErase = false
     /// Face ID is offered by itself once per lock (its own sheet makes the scene inactive and active again).
     @State private var autoPrompted = false
 
     var body: some View {
-        ZStack {
-            Rectangle().fill(.background)
-            AmbientBackground()
-            VStack(spacing: 20) {
-                Image("Brand/mascot")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 88, height: 88)
-                    .accessibilityHidden(true)
-                Text("BOAR is locked")
-                    .font(BrandFont.titleLarge)
+        ContentUnavailableView {
+            Label("BOAR is locked", systemImage: "lock.fill")
+        } description: {
+            if lock.keyLost {
+                Text("The key that opens your chats is gone (this iPhone's passcode was turned off). The chats can't be read any more.")
+            } else {
                 Text("Your saved chats are encrypted on this iPhone.")
-                    .font(BrandFont.subtext)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                if lock.keyLost {
-                    Text("The key that opens your chats is gone (this iPhone's passcode was turned off). The chats can't be read any more.")
-                        .font(BrandFont.subtext)
-                        .foregroundStyle(theme.danger)
-                        .multilineTextAlignment(.center)
-                    Button("Erase Chats and Turn Off the Lock", role: .destructive) { confirmErase = true }
-                        .buttonStyle(.borderedProminent)
-                        .tint(theme.danger)
-                } else {
-                    Button {
-                        Task { await lock.unlock() }
-                    } label: {
-                        Label("Unlock with \(lock.methodName)", systemImage: lock.methodSymbol)
-                            .font(BrandFont.bodyMedium)
-                            .padding(.horizontal, 8)
+            }
+            if let error = lock.error {
+                Text(error).foregroundStyle(.red)
+            }
+        } actions: {
+            if lock.keyLost {
+                Button("Erase Chats and Turn Off the Lock", role: .destructive, action: askErase)
+                    .buttonStyle(.borderedProminent)
+                    .confirmationDialog("Erase all chats?", isPresented: $confirmErase, titleVisibility: .visible) {
+                        Button("Erase Chats", role: .destructive, action: erase)
+                    } message: {
+                        Text("Every saved chat is deleted. Models, documents and settings stay.")
                     }
-                    .buttonStyle(.glassProminent)
+            } else {
+                Button("Unlock with \(lock.methodName)", systemImage: lock.methodSymbol, action: unlock)
+                    .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .disabled(lock.busy)
-                }
-                if let error = lock.error {
-                    Text(error)
-                        .font(BrandFont.caption)
-                        .foregroundStyle(theme.danger)
-                        .multilineTextAlignment(.center)
-                }
             }
-            .padding(32)
-            .frame(maxWidth: 420)
         }
-        .ignoresSafeArea()
+        .background(Color(.systemBackground))
         .task(id: scenePhase) {
             // Asks right away when BOAR comes to the front, as other locked apps do.
             guard scenePhase == .active, !autoPrompted, lock.locked, !lock.keyLost else { return }
             autoPrompted = true
             await lock.unlock()
         }
-        .confirmationDialog("Erase all chats?", isPresented: $confirmErase, titleVisibility: .visible) {
-            Button("Erase Chats", role: .destructive) { Task { await lock.eraseChatsAndReset() } }
-        } message: {
-            Text("Every saved chat is deleted. Models, documents and settings stay.")
-        }
     }
-}
 
-/// Hides the content in the app switcher's snapshot while the app lock is on.
-struct PrivacyCover: View {
-    var body: some View {
-        ZStack {
-            Rectangle().fill(.regularMaterial)
-            Image("Brand/mascot")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 72, height: 72)
-                .accessibilityHidden(true)
-        }
-        .ignoresSafeArea()
+    private func askErase() {
+        confirmErase = true
+    }
+
+    private func erase() {
+        Task { await lock.eraseChatsAndReset() }
+    }
+
+    private func unlock() {
+        Task { await lock.unlock() }
     }
 }

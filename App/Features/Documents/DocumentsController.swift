@@ -124,6 +124,12 @@ final class DocumentsController {
         }
     }
 
+    /// A collection's on/off switch as a bindable value; writes go through `setActive`.
+    subscript(activeFor id: String) -> Bool {
+        get { collections.first { $0.id == id }?.active ?? false }
+        set { setActive(id, newValue) }
+    }
+
     func setActive(_ id: String, _ on: Bool) {
         if let i = collections.firstIndex(where: { $0.id == id }) { collections[i].active = on }
         Task {

@@ -1,0 +1,32 @@
+import SwiftUI
+
+/// The user's question, like Messages: tint background, white text, trailing.
+struct UserBubble: View {
+    let text: String
+    let onReuse: (String) -> Void
+
+    var body: some View {
+        HStack {
+            Spacer(minLength: 48)
+            Text(text)
+                .foregroundStyle(.white)
+                .textSelection(.enabled)
+                .padding(.horizontal)
+                .padding(.vertical, 10)
+                .background(.tint, in: .rect(cornerRadius: 20))
+                .contextMenu {
+                    Button("Ask Again", systemImage: "arrow.uturn.down", action: reuse)
+                    Button("Copy", systemImage: "doc.on.doc", action: copy)
+                }
+                .accessibilityLabel(Text("You: \(text)"))
+        }
+    }
+
+    private func reuse() {
+        onReuse(text)
+    }
+
+    private func copy() {
+        UIPasteboard.general.string = text
+    }
+}

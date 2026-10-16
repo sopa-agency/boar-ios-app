@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "\"%@\" and its messages are deleted from this iPhone." : {
+
+    },
     "\"%@\" has no text BOAR could read." : {
 
     },
@@ -27,9 +30,6 @@
 
     },
     "%@ is answering now" : {
-
-    },
-    "%@ match" : {
 
     },
     "%@ of %@" : {
@@ -172,9 +172,6 @@
     "A tap when you send and when an answer finishes." : {
 
     },
-    "AI research that runs entirely on your iPhone. Once it is set up it works without internet, your questions never leave the phone, and every answer shows the sources behind it." : {
-
-    },
     "About" : {
 
     },
@@ -201,9 +198,6 @@
       }
     },
     "Adaptive routing produced no answer: %@" : {
-
-    },
-    "Add" : {
 
     },
     "Add %@" : {
@@ -271,6 +265,9 @@
 
     },
     "App Memory Now" : {
+
+    },
+    "Appearance" : {
 
     },
     "Apple Intelligence's language model, already on this iPhone. Nothing to download." : {
@@ -393,9 +390,6 @@
     "Calculating…" : {
 
     },
-    "Campfire" : {
-
-    },
     "Cancel" : {
 
     },
@@ -502,6 +496,9 @@
     "Custom: your own settings below. Pick a preset to start over from it." : {
 
     },
+    "Dark" : {
+
+    },
     "Deep Research" : {
 
     },
@@ -512,6 +509,9 @@
 
     },
     "Delete" : {
+
+    },
+    "Delete this chat?" : {
 
     },
     "Device" : {
@@ -538,7 +538,7 @@
     "Dismiss" : {
 
     },
-    "Display & Theme" : {
+    "Display" : {
 
     },
     "Documents" : {
@@ -619,6 +619,9 @@
     "Evaluation failed: %@" : {
 
     },
+    "Every answer lists the passages behind it." : {
+
+    },
     "Every saved chat is deleted. Models, documents and settings stay." : {
 
     },
@@ -661,6 +664,9 @@
     "Free space" : {
 
     },
+    "From" : {
+
+    },
     "GPU" : {
 
     },
@@ -700,9 +706,6 @@
     "How BOAR answers" : {
 
     },
-    "How it works" : {
-
-    },
     "Hugging Face answered %lld" : {
 
     },
@@ -737,9 +740,6 @@
         }
       }
     },
-    "Install" : {
-
-    },
     "Installed Models" : {
 
     },
@@ -768,6 +768,9 @@
 
     },
     "Library" : {
+
+    },
+    "Light" : {
 
     },
     "Load More" : {
@@ -800,6 +803,9 @@
     "Mapped and Locked in RAM" : {
 
     },
+    "Match" : {
+
+    },
     "Max Output Tokens" : {
 
     },
@@ -828,9 +834,6 @@
 
     },
     "Models" : {
-
-    },
-    "Moonlight" : {
 
     },
     "More accurate" : {
@@ -935,13 +938,13 @@
     "On device (English)" : {
 
     },
-    "On this iPhone" : {
-
-    },
     "On-device dictation isn't available on this iPhone." : {
 
     },
     "On. Chats are stored encrypted; the key stays in this iPhone's Keychain and opens only after %@." : {
+
+    },
+    "Once it's set up, every answer is made offline." : {
 
     },
     "Online" : {
@@ -996,6 +999,9 @@
 
     },
     "Preset" : {
+
+    },
+    "Private by design" : {
 
     },
     "Progress" : {
@@ -1065,9 +1071,6 @@
 
     },
     "Remove %@ from the list" : {
-
-    },
-    "Remove from List" : {
 
     },
     "Remove from the list?" : {
@@ -1152,6 +1155,9 @@
     "Runs on" : {
 
     },
+    "Runs on your iPhone" : {
+
+    },
     "Runs well on this device" : {
 
     },
@@ -1197,7 +1203,7 @@
     "Settings go back to their defaults and setup opens again. Downloaded models and packs, your chats, documents, the lock and your custom prompt are kept." : {
 
     },
-    "Setup checks the models and library again. Reset Settings puts the theme, answer style, Deep Research, Advanced tweaks and display options back to their defaults; models, chats, documents and the lock stay. Erase All Data deletes every model, pack, document and chat on this iPhone." : {
+    "Setup checks the models and library again. Reset Settings puts the appearance, answer style, Deep Research, Advanced tweaks and display options back to their defaults; models, chats, documents and the lock stay. Erase All Data deletes every model, pack, document and chat on this iPhone." : {
 
     },
     "Setup finished. BOAR is ready." : {
@@ -1219,6 +1225,9 @@
 
     },
     "Show reasoning" : {
+
+    },
+    "Shows its sources" : {
 
     },
     "Shows performance details" : {
@@ -1279,15 +1288,8 @@
     "Starts when every file is on the iPhone" : {
 
     },
-    "Step %lld of 4: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Step %1$lld of 4: %2$@"
-          }
-        }
-      }
+    "Step %lld of 4" : {
+
     },
     "Stop" : {
 
@@ -1316,6 +1318,9 @@
     "Synthesizing the findings…" : {
 
     },
+    "System" : {
+
+    },
     "Text models in GGUF, one file under 12 GB, that this app can run. Not vetted by BOAR: check the RAM fit and the licence on the model's page." : {
 
     },
@@ -1328,6 +1333,9 @@
     "The key that opens your chats is gone (this iPhone's passcode was turned off). The chats can't be read any more." : {
 
     },
+    "The model and the library live on this phone. No cloud." : {
+
+    },
     "The passage BOAR read" : {
 
     },
@@ -1335,9 +1343,6 @@
 
     },
     "The search model is missing. Run setup again from Settings → Recovery." : {
-
-    },
-    "Theme" : {
 
     },
     "Thinking Before Answering" : {
@@ -1413,9 +1418,6 @@
     "Try Again" : {
 
     },
-    "Try asking" : {
-
-    },
     "Turn off the lock for your chats" : {
 
     },
@@ -1468,10 +1470,16 @@
     "Waiting" : {
 
     },
+    "Welcome to BOAR" : {
+
+    },
     "What do you want to ask BOAR?" : {
 
     },
     "When off, answers don't search this collection" : {
+
+    },
+    "Works without internet" : {
 
     },
     "Write your own system prompt…" : {
@@ -1496,6 +1504,9 @@
 
     },
     "Your chats appear here." : {
+
+    },
+    "Your questions never leave the phone." : {
 
     },
     "Your saved chats are encrypted on this iPhone." : {

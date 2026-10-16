@@ -38,6 +38,10 @@ xcodegen generate && xcodebuild -project Boar.xcodeproj -scheme Boar -destinatio
 
 ## App conventions (Apple patterns)
 
+**Stock Apple UI, no brand design system** (r4to, 2026-10-15): system font with semantic text styles, semantic system colors plus one AccentColor tint, standard List/Form/toolbar/sheet components. Never port the Android Campfire/Moonlight tokens, the Baloo 2/Lexend fonts, glows, gradients or hand-made cards and capsules. The mascot appears only in About and the app icon.
+
+Any work in `App/` follows the `swiftui-pro` skill (Paul Hudson, MIT, installed in the workspace's `.claude/skills/swiftui-pro`), with our iOS 26.0 deployment target: its iOS 27-only advice goes behind `#available`.
+
 - SwiftUI + Observation: `@Observable` models injected with `.environment`, `@State` for view-owned state, `@Bindable` for bindings. No `ObservableObject`.
 - Navigation: `NavigationSplitView` (sessions sidebar → chat), `NavigationStack` inside; sheets for setup/settings flows; `Form` for settings; `ContentUnavailableView` for empty states; `ShareLink`; `.fileImporter` and `PhotosPicker` for documents.
 - Standard system components so Liquid Glass applies; no custom navigation chrome. SF Symbols, Dynamic Type, VoiceOver labels, light and dark.

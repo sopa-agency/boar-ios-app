@@ -32,15 +32,6 @@
 	<string>BOAR reads the photos you choose to turn the text in them into searchable documents on this iPhone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>BOAR turns your dictated question into text on this iPhone. Nothing is sent to a server.</string>
-	<key>UIAppFonts</key>
-	<array>
-		<string>Baloo2-Bold.ttf</string>
-		<string>Baloo2-ExtraBold.ttf</string>
-		<string>Lexend-Regular.ttf</string>
-		<string>Lexend-Medium.ttf</string>
-		<string>Lexend-SemiBold.ttf</string>
-		<string>Lexend-Bold.ttf</string>
-	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -49,10 +40,7 @@
 	<key>UIFileSharingEnabled</key>
 	<false/>
 	<key>UILaunchScreen</key>
-	<dict>
-		<key>UIColorName</key>
-		<string>Moonlight/Background</string>
-	</dict>
+	<dict/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

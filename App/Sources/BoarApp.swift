@@ -12,8 +12,7 @@ struct BoarApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .environment(\.boarTheme, model.theme)
-                .tint(model.theme.accent)
+                .preferredColorScheme(model.appearance.colorScheme)
                 .task { await model.start() }
                 // A chat tapped in Spotlight.
                 .onContinueUserActivity(CSSearchableItemActionType) { IntentInbox.shared.open($0) }

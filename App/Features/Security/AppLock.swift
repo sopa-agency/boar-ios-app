@@ -96,6 +96,12 @@ final class AppLock {
         }
     }
 
+    /// The Settings toggle: a write turns the lock on or off (Face ID / passcode first); `enabled` follows when done.
+    var enabledChoice: Bool {
+        get { enabled }
+        set { Task { if newValue { await enable() } else { await disable() } } }
+    }
+
     /// Turns the lock on: a new data key in the Keychain, then every stored chat sealed with it (one transaction).
     func enable() async {
         guard !enabled, !busy else { return }

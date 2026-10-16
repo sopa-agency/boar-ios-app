@@ -7,32 +7,35 @@ import SwiftUI
 struct BrowseScreen: View {
     @Environment(AppModel.self) private var model
     @Bindable var controller: ModelsController
-    @Environment(\.boarTheme) private var theme
+
+    private var noResults: Bool {
+        !controller.hfSearching && controller.hfError == nil && controller.hfSearched && controller.hfResults.isEmpty && controller.hfNext == nil
+    }
 
     var body: some View {
         List {
             Section {
-                Picker("Size", selection: Binding(get: { controller.hfSize }, set: { controller.hfBrowse(size: $0) })) {
+                Picker("Size", selection: $controller.hfSizeChoice) {
                     ForEach(HfQuery.Size.allCases, id: \.self) { size in
                         Text(verbatim: Self.label(size)).tag(size)
                     }
                 }
-                Picker("Sort", selection: Binding(get: { controller.hfSort }, set: { controller.hfBrowse(sort: $0) })) {
+                Picker("Sort", selection: $controller.hfSortChoice) {
                     Text("Trending").tag(HfQuery.Sort.trending)
                     Text("Most Downloaded").tag(HfQuery.Sort.downloads)
                     Text("Most Liked").tag(HfQuery.Sort.likes)
                     Text("Newest").tag(HfQuery.Sort.newest)
                 }
             } footer: {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading) {
                     Text("Text models in GGUF, one file under 12 GB, that this app can run. Not vetted by BOAR: check the RAM fit and the licence on the model's page.")
                     if !model.connectivity.online {
                         Text("You're offline. Connect to the internet to search Hugging Face; everything else works offline.")
-                            .foregroundStyle(theme.warning)
+                            .foregroundStyle(.orange)
                     }
                     if let added = controller.hfAdded {
                         Text("\(added) was added to Models. Download it from there.")
-                            .foregroundStyle(theme.accent)
+                            .foregroundStyle(.tint)
                     }
                 }
             }
@@ -40,8 +43,7 @@ struct BrowseScreen: View {
             if let error = controller.hfError {
                 Section {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(theme.danger)
-                        .font(BrandFont.caption)
+                        .foregroundStyle(.red)
                 }
             }
 
@@ -53,27 +55,29 @@ struct BrowseScreen: View {
                         }
                 }
                 if controller.hfSearching {
-                    HStack {
-                        Spacer()
-                        ProgressView(controller.hfResults.isEmpty ? "Searching…" : "Loading more…")
-                        Spacer()
-                    }
+                    ProgressView(controller.hfResults.isEmpty ? "Searching…" : "Loading more…")
+                        .frame(maxWidth: .infinity)
                 } else if controller.hfNext != nil {
-                    Button("Load More") { controller.hfMore() }
+                    Button("Load More", action: controller.hfMore)
                 }
             }
         }
+        .listStyle(.insetGrouped)
         .overlay {
-            if !controller.hfSearching && controller.hfError == nil && controller.hfSearched && controller.hfResults.isEmpty && controller.hfNext == nil {
-                ContentUnavailableView.search(text: controller.hfQuery)
+            if noResults {
+                ContentUnavailableView.search
             }
         }
         .navigationTitle("Discover Models")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $controller.hfQuery, prompt: Text("e.g. llama 3.2 3b instruct"))
-        .onSubmit(of: .search) { controller.hfBrowse() }
+        .onSubmit(of: .search, browse)
         // Opening the page lists what's trending in the default bucket, without typing anything.
         .task { if !controller.hfSearched { controller.hfBrowse() } }
+    }
+
+    private func browse() {
+        controller.hfBrowse()
     }
 
     private static func label(_ s: HfQuery.Size) -> String {
@@ -85,83 +89,5 @@ struct BrowseScreen: View {
         case .b6_9: "6–9B"
         case .b9_20: "9–20B"
         }
-    }
-}
-
-private struct RepoRow: View {
-    let repo: HfBrowser.Repo
-    let controller: ModelsController
-    @Environment(\.boarTheme) private var theme
-
-    private var open: Bool { controller.hfOpenRepo == repo.id }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // Only the header opens and closes the repo; a file's Add button doesn't collapse it.
-            Button {
-                withAnimation(.snappy) { controller.hfOpen(repo.id) }
-            } label: {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: repo.id)
-                            .font(BrandFont.bodyMedium)
-                            .foregroundStyle(.primary)
-                        let facts = [repo.params.map(HfQuery.formatParams), repo.architecture].compactMap { $0 }
-                        if !facts.isEmpty {
-                            Text(verbatim: facts.joined(separator: " · "))
-                                .font(BrandFont.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Text("\(repo.downloads ?? 0) downloads · \(repo.likes ?? 0) likes · Not vetted by BOAR")
-                            .font(BrandFont.monoSmall)
-                            .foregroundStyle(.tertiary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .rotationEffect(.degrees(open ? 90 : 0))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(open ? "Hides the files" : "Shows the GGUF files")
-
-            if open {
-                if controller.hfBusy {
-                    ProgressView()
-                } else if controller.hfFiles.isEmpty {
-                    Text("No .gguf files found in this repo.")
-                        .font(BrandFont.caption)
-                        .foregroundStyle(.secondary)
-                }
-                let recommended = HfQuery.recommended(controller.hfFiles.map(\.filename))
-                ForEach(controller.hfFiles) { file in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: file.filename)
-                                .font(BrandFont.caption)
-                            HStack(spacing: 4) {
-                                Text(verbatim: FeatureFormat.megabytes(file.sizeBytes))
-                                if file.filename == recommended {
-                                    Text("· Recommended").foregroundStyle(theme.accent)
-                                }
-                                if file.sha256 == nil {
-                                    Text("· No checksum available")
-                                }
-                            }
-                            .font(BrandFont.monoSmall)
-                            .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button("Add", systemImage: "plus.circle") { controller.hfAdd(repo.id, file) }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .accessibilityLabel("Add \(file.filename)")
-                    }
-                }
-            }
-        }
-        .padding(.vertical, 2)
     }
 }
