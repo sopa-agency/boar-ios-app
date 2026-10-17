@@ -1,8 +1,8 @@
 import BoarAnswer
 import SwiftUI
 
-/// The drawer (Drawer.tsx) as a sidebar: recent chats (open, rename, delete) and the library (Documents, Models). New
-/// Chat is the top toolbar's action; Settings sits in the bottom toolbar, as in Apple's own apps.
+/// The drawer (Drawer.tsx) as a sidebar: recent chats (open, rename, delete) and the library (Documents, Models). Settings
+/// and New Chat share the one compact top bar.
 struct SessionsSidebar: View {
     @Environment(AppModel.self) private var model
     let chat: ChatController
@@ -47,15 +47,17 @@ struct SessionsSidebar: View {
         }
         .listStyle(.sidebar)
         .navigationTitle(Text(verbatim: "BOAR"))
+        // One compact bar: Settings on the left, New Chat on the right, the title between them. No large title row
+        // and no bottom bar holding a lone button.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Settings", systemImage: AppScreen.settings.symbol, action: openSettings)
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("New Chat", systemImage: Symbols.newChat, action: model.newChat)
                     .disabled(chat.isAnswering)
             }
-            ToolbarItem(placement: .bottomBar) {
-                Button("Settings", systemImage: AppScreen.settings.symbol, action: openSettings)
-            }
-
         }
         .refreshable { model.reloadSessions() }
         .alert("Rename Chat", item: $renaming) { session in

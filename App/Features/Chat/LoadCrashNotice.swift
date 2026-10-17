@@ -9,31 +9,12 @@ struct LoadCrashNotice: View {
 
     var body: some View {
         if let crash = chat.loadCrash {
-            VStack(alignment: .leading, spacing: 12) {
-                Label {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Not Enough Memory")
-                            .font(.headline)
-                        Text(message(crash))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                } icon: {
-                    Image(systemName: "memorychip")
-                        .foregroundStyle(.orange)
-                }
-                HStack {
-                    Button("Choose a Model", action: openModels)
-                        .buttonStyle(.borderedProminent)
-                    Button("OK", action: dismiss)
-                        .buttonStyle(.bordered)
-                }
-                .controlSize(.small)
-                .buttonBorderShape(.capsule)
+            NoticeCard(symbol: "memorychip", tint: .orange, title: "Not Enough Memory", message: message(crash)) {
+                Button("Choose a Model", action: openModels)
+                    .buttonStyle(.borderedProminent)
+                Button("OK", action: dismiss)
+                    .buttonStyle(.bordered)
             }
-            .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background.secondary, in: .rect(cornerRadius: 16))
         }
     }
 

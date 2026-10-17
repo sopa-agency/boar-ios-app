@@ -30,15 +30,24 @@ struct ModelStep: View {
             }
             if !others.isEmpty {
                 Section {
-                    DisclosureGroup("Other Models", isExpanded: $showOthers) {
+                    DisclosureGroup(isExpanded: $showOthers) {
                         ForEach(others) { m in
                             ModelChoiceRow(model: m, flow: flow)
+                        }
+                    } label: {
+                        LabeledContent {
+                            Text("\(others.count) more")
+                        } label: {
+                            Text("Other Models")
+                            Text("Larger and alternative models")
                         }
                     }
                 }
             }
         }
         .listStyle(.insetGrouped)
+        // The header is the first row: no extra list margin between it and the navigation bar.
+        .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {
             SetupBottomButton(title: "Continue", enabled: flow.chosenId != nil, action: next)
         }

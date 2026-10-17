@@ -20,6 +20,8 @@ struct KnowledgeStep: View {
             }
         }
         .listStyle(.insetGrouped)
+        // The header is the first row: no extra list margin between it and the navigation bar.
+        .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {
             SetupBottomButton(title: bytes > 0 ? "Download \(FeatureFormat.megabytes(bytes))" : "Continue",
                               enabled: (plan?.shortfallBytes ?? 0) == 0, action: install)

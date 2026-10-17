@@ -51,22 +51,19 @@ struct AnswerView: View {
     }
 
     private func failureRow(_ failure: String) -> some View {
-        VStack(alignment: .leading) {
-            Label {
-                Text(failure)
-            } icon: {
-                Image(systemName: Symbols.error).foregroundStyle(.red)
-            }
-            .font(.subheadline)
+        NoticeCard(symbol: message.failureNoModel ? Symbols.model : "exclamationmark.triangle.fill", tint: .red,
+                   title: message.failureNoModel ? "No Answer Model" : "BOAR Couldn't Finish This Answer", message: failure) {
             if message.failureNoModel {
                 Button("Open Models", systemImage: Symbols.model, action: openModels)
+                    .buttonStyle(.borderedProminent)
             } else {
                 Button("Try Again", systemImage: Symbols.retry, action: retry)
+                    .buttonStyle(.borderedProminent)
                     .disabled(chat.isAnswering)
+                Button("Choose a Model", action: openModels)
+                    .buttonStyle(.bordered)
             }
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
     }
 
     private func retry() {

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One knowledge package to pick: the selection circle on the left edge, its name with the recommended badge, what it
-/// adds and its size, and a warning only when it doesn't fit the free space.
+/// One library package to pick, in the same shape as the model rows: the selection circle, an icon tile, the name with
+/// one badge (Recommended, or Too big when it doesn't fit the free space), what it adds, and its size.
 struct PackageRow: View {
     let plan: PackagePlan
     let flow: SetupFlow
@@ -21,31 +21,31 @@ struct PackageRow: View {
                     .font(.title2)
                     .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     .accessibilityHidden(true)
-                Label {
-                    VStack(alignment: .leading) {
-                        HStack(alignment: .firstTextBaseline) {
+                HStack(spacing: 12) {
+                    ModelIconTile(symbol: plan.package == .essential ? Symbols.pack : Symbols.library)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(plan.package.title)
-                            if flow.recommendedPackage == plan.package {
-                                Text("\(Image(systemName: Symbols.recommended)) Recommended")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(.tint)
+                                .font(.headline)
+                            if plan.shortfallBytes > 0 {
+                                ModelBadge(text: "Too big", color: .red)
+                            } else if flow.recommendedPackage == plan.package {
+                                ModelBadge(text: "Recommended", color: .accentColor)
                             }
                         }
-                        Text(verbatim: "\(plan.package.body) · \(size)")
+                        Text(verbatim: plan.package.body)
                             .font(.subheadline)
-                            .monospacedDigit()
                             .foregroundStyle(.secondary)
-                        if plan.shortfallBytes > 0 {
-                            Label("Needs \(FeatureFormat.megabytes(plan.shortfallBytes)) more free space", systemImage: Symbols.caution)
-                                .font(.footnote)
-                                .foregroundStyle(.red)
-                        }
+                        Text(verbatim: plan.shortfallBytes > 0
+                             ? String(localized: "\(size) · needs \(FeatureFormat.megabytes(plan.shortfallBytes)) more free space")
+                             : size)
+                            .font(.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(plan.shortfallBytes > 0 ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                     }
-                } icon: {
-                    Image(systemName: plan.package == .essential ? Symbols.pack : Symbols.library)
-                        .foregroundStyle(.tint)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 4)
             }
             .contentShape(.rect)
         }

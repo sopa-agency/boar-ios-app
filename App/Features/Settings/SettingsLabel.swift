@@ -18,9 +18,14 @@ struct SettingsLabel: View {
         Label {
             Text(title)
         } icon: {
+            // Every glyph fits the same inner box (about 60 % of the tile, as in the Settings app), so wide symbols
+            // like "gearshape.2" don't fill their tile.
             Image(systemName: symbol)
-                .font(.subheadline.bold())
+                .resizable()
+                .scaledToFit()
+                .fontWeight(.semibold)
                 .foregroundStyle(.white)
+                .frame(width: side * 0.6, height: side * 0.6)
                 .frame(width: side, height: side)
                 .background(color.gradient, in: .rect(cornerRadius: side * 0.24))
                 .accessibilityHidden(true)

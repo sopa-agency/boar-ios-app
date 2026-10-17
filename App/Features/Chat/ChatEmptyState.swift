@@ -11,6 +11,9 @@ struct ChatEmptyState: View {
     let onFill: (String) -> Void
     let onTones: () -> Void
     @Environment(AppModel.self) private var model
+    /// Where the rotation of the validated questions starts: a new chat shows a different set, and "More Questions"
+    /// moves on to the next ones.
+    @State private var start = Int.random(in: 0..<64)
 
     var body: some View {
         // Centred when it fits; scrolls when it doesn't (a notice on top, large text sizes).
@@ -43,10 +46,18 @@ struct ChatEmptyState: View {
                         .foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Try asking")
-                        .font(.footnote.bold())
-                        .foregroundStyle(.secondary)
-                        .accessibilityAddTraits(.isHeader)
+                    HStack {
+                        Text("Try asking")
+                            .font(.footnote.bold())
+                            .foregroundStyle(.secondary)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        if all.count > cards.count {
+                            Button("More Questions", systemImage: "arrow.trianglehead.2.clockwise", action: rotate)
+                                .font(.footnote.bold())
+                                .buttonStyle(.borderless)
+                        }
+                    }
                     // An odd count leads with one full-width card, so the grid never leaves a card alone in its row.
                     if let first = cards.first, !cards.count.isMultiple(of: 2) {
                         SuggestionCard(topic: first.topic, question: first.question, onAsk: onAsk, onFill: onFill, minHeight: nil)
@@ -92,8 +103,19 @@ struct ChatEmptyState: View {
         }
     }
 
+    private var all: [(topic: String, question: String)] {
+        suggestions.compactMap { SuggestionText.questions[$0] }
+    }
+
+    /// Up to four questions, taken in turn from the validated ones.
     private var cards: [(topic: String, question: String)] {
-        Array(suggestions.compactMap { SuggestionText.questions[$0] }.prefix(4))
+        let all = all
+        guard all.count > 4 else { return all }
+        return (0..<4).map { all[(start + $0) % all.count] }
+    }
+
+    private func rotate() {
+        withAnimation(.snappy) { start += 4 }
     }
 
     private func openModels() {

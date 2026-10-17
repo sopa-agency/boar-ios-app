@@ -67,21 +67,7 @@ struct ModelsScreen: View {
             }
 
             Section("Storage") {
-                VStack {
-                    LabeledContent("Used by BOAR") {
-                        storageValue(usedBytes)
-                    }
-                    if let usedBytes, let freeBytes, usedBytes + freeBytes > 0 {
-                        Gauge(value: Double(usedBytes), in: 0...Double(usedBytes + freeBytes)) {
-                            EmptyView()
-                        }
-                        .gaugeStyle(.linearCapacity)
-                        .accessibilityHidden(true)
-                    }
-                }
-                LabeledContent("Free on iPhone") {
-                    storageValue(freeBytes)
-                }
+                StorageSummary(usedBytes: usedBytes, freeBytes: freeBytes)
             }
         }
         .listStyle(.insetGrouped)
@@ -120,15 +106,6 @@ struct ModelsScreen: View {
 
     private func fit(_ asset: CatalogAsset) -> Compatibility {
         Compatibility.compute(sizeBytes: asset.sizeBytes, deviceRamBytes: controller.totalRamBytes)
-    }
-
-    @ViewBuilder private func storageValue(_ bytes: Int64?) -> some View {
-        if let bytes {
-            Text(bytes, format: .byteCount(style: .file))
-                .monospacedDigit()
-        } else {
-            Text(verbatim: "—")
-        }
     }
 
     private func measureStorage() async {

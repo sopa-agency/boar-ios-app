@@ -49,6 +49,8 @@ struct InstallStep: View {
             }
         }
         .listStyle(.insetGrouped)
+        // The header is the first row: no extra list margin between it and the navigation bar.
+        .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {
             if flow.finished {
                 SetupBottomButton(title: "Open BOAR", action: model.finishSetup)
