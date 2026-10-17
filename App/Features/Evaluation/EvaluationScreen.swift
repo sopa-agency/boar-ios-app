@@ -2,15 +2,18 @@ import BoarAnswer
 import BoarCore
 import SwiftUI
 
-/// Runs the fixed evaluation set against the chosen models (android EvaluationScreen.kt / EvaluationScreen.tsx).
-/// Results save as they come and leave the phone only through the share sheet.
+/// Runs a question set from the public research bench (or the app's original set) against the chosen models and shows
+/// the offline checks per model and per topic (docs/BENCHMARK-SCREEN.md). Results save as they come and leave the phone
+/// only through the share sheet.
 struct EvaluationScreen: View {
     let controller: EvaluationController
     let chatBusy: Bool
     @State private var expanded: String?
 
     var body: some View {
+        let summary = controller.summary
         List {
+            EvalSetSection(controller: controller)
             EvalConfigsSection(controller: controller)
             EvalRunSection(controller: controller, chatBusy: chatBusy)
             if let p = controller.progress {
@@ -19,16 +22,20 @@ struct EvaluationScreen: View {
                         Text("Model \(p.configIndex + 1) of \(p.configCount) · Question \(p.queryIndex + 1) of \(p.queryCount)")
                             .monospacedDigit()
                     } currentValueLabel: {
-                        Text(verbatim: p.config.label)
+                        Text(verbatim: controller.name(p.config).full)
                             .lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
-            if !controller.rows.isEmpty {
-                Section("Results") {
+            if !summary.configs.isEmpty {
+                EvalComparisonSection(controller: controller, summary: summary)
+                EvalCategorySection(controller: controller, summary: summary)
+                Section("Answers") {
                     ForEach(controller.rows.enumerated(), id: \.offset) { _, row in
-                        EvalResultRow(row: row, expanded: $expanded)
+                        EvalResultRow(row: row, modelName: controller.name(configId: row["configId"]?.stringValue ?? "",
+                                                                           label: row["configLabel"]?.stringValue ?? "").plain,
+                                      expanded: $expanded)
                     }
                 }
             }
@@ -39,24 +46,16 @@ struct EvaluationScreen: View {
         .toolbar {
             if controller.runId != nil && !controller.running {
                 ToolbarItem(placement: .primaryAction) {
-                    Menu("Share Results", systemImage: "square.and.arrow.up") {
-                        if let jsonl = controller.exportFile(jsonl: true) {
-                            ShareLink(item: jsonl, preview: SharePreview(Text(verbatim: jsonl.filename))) {
-                                Label("Share as JSONL", systemImage: "doc.text")
-                            }
-                        }
-                        if let csv = controller.exportFile(jsonl: false) {
-                            ShareLink(item: csv, preview: SharePreview(Text(verbatim: csv.filename))) {
-                                Label("Share as CSV", systemImage: "tablecells")
-                            }
-                        }
-                    }
+                    EvalShareMenu(controller: controller, configs: summary.configs)
                 }
             }
         }
         .onAppear {
             controller.load()
             controller.startPolling()
+            #if DEBUG
+            if DebugLaunch.demo && DebugLaunch.isScreen("evaluation") { controller.debugShowDemo() }
+            #endif
         }
         .onDisappear {
             #if !DEBUG

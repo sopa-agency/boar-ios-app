@@ -1,41 +1,62 @@
 import BoarCore
 import SwiftUI
 
-/// One benchmark answer: the question and model with its outcome and time; a tap shows the measurements and the answer.
+/// One benchmark answer: the question, its topic, model and time, and what the fact check found; a tap shows why, the
+/// measurements and the answer.
 struct EvalResultRow: View {
     let row: JSONValue
+    let modelName: String
     @Binding var expanded: String?
 
     private var key: String { "\(row["configId"]?.stringValue ?? "")/\(row["queryId"]?.stringValue ?? "")" }
     private var open: Bool { expanded == key }
     private var outcome: String { row["outcome"]?.stringValue ?? "" }
+    private var check: String? { row["check"]?.stringValue }
+    private var why: String { row["checkWhy"]?.stringValue ?? "" }
 
-    private var outcomeSymbol: (name: String, color: Color, label: LocalizedStringKey) {
-        switch outcome {
-        case "failure": (Symbols.error, .red, "Failed")
-        case "cancelled": (Symbols.caution, .orange, "Cancelled")
-        default: (Symbols.fits, .green, "Answered")
+    private var status: (name: String, color: Color, label: LocalizedStringKey) {
+        if outcome == "cancelled" { return (Symbols.caution, .orange, "Stopped") }
+        if outcome == "failure" { return (Symbols.error, .red, "Failed") }
+        switch check {
+        case "pass": return (Symbols.fits, .green, "Facts found")
+        case "refused": return why == "ok" ? (Symbols.fits, .green, "Declined, which is allowed here") : ("hand.raised", .secondary, "Declined")
+        case "confident-wrong": return ("xmark.octagon", .red, "Wrong claim")
+        case "fail-missing": return ("minus.circle", .orange, "Facts missing")
+        case "empty": return (Symbols.error, .red, "No answer")
+        default: return ("desktopcomputer", .secondary, "Judged on a computer")
         }
     }
 
     private var summary: String {
-        let rate = row["tokPerSec"]?.doubleValue.map {
-            "\($0.formatted(.number.precision(.fractionLength(1)))) t/s"
-        }
-        return [row["configLabel"]?.stringValue, FeatureFormat.milliseconds(row["totalLatencyMs"]?.doubleValue), rate]
-            .compactMap { $0 }
+        [EvalFormat.category(row["category"]?.stringValue ?? ""), modelName, FeatureFormat.milliseconds(row["totalLatencyMs"]?.doubleValue)]
             .joined(separator: " · ")
+    }
+
+    /// What the check found, in words.
+    private var finding: LocalizedStringKey? {
+        switch check {
+        case "confident-wrong": "Wrong claim: \(why)"
+        case "fail-missing": "Missing: \(why)"
+        case "refused": why == "ok" ? "Declined; declining is a fair answer to this question." : "Declined a question it should answer."
+        default: nil
+        }
     }
 
     private var facts: String {
         let titles = row["retrievedTitles"]?.arrayValue?.compactMap(\.stringValue) ?? []
-        return [row["modelId"]?.stringValue ?? "—", row["taskType"]?.stringValue ?? "—", row["modelResidency"]?.stringValue ?? "—",
-                row["retrievalUsed"]?.boolValue == true ? titles.prefix(2).joined(separator: ", ") : String(localized: "no retrieval")]
-            .joined(separator: " · ")
-    }
-
-    private var timings: String {
-        "load \(FeatureFormat.milliseconds(row["modelLoadMs"]?.doubleValue)) · first word \(FeatureFormat.milliseconds(row["ttftMs"]?.doubleValue))"
+        let rate = row["tokPerSec"]?.doubleValue.map { EvalFormat.tokensPerSecond($0) }
+        let sources = row["retrievalUsed"]?.boolValue == true ? titles.prefix(3).joined(separator: ", ") : String(localized: "no retrieval")
+        let hit: String? = switch row["sourceHit"]?.boolValue {
+        case true?: String(localized: "reference source found")
+        case false?: String(localized: "reference source not found")
+        case nil: nil
+        }
+        return [
+            [row["queryId"]?.stringValue, row["modelId"]?.stringValue].compactMap { $0 }.joined(separator: " · "),
+            [String(localized: "load \(FeatureFormat.milliseconds(row["modelLoadMs"]?.doubleValue))"),
+             String(localized: "first word \(FeatureFormat.milliseconds(row["ttftMs"]?.doubleValue))"), rate].compactMap { $0 }.joined(separator: " · "),
+            [sources, hit].compactMap { $0 }.joined(separator: " · "),
+        ].joined(separator: "\n")
     }
 
     private var answer: String {
@@ -43,13 +64,13 @@ struct EvalResultRow: View {
     }
 
     var body: some View {
-        let status = outcomeSymbol
+        let status = status
         Button(action: toggle) {
-            VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading) {
-                        Text(verbatim: row["queryId"]?.stringValue ?? "")
-                            .lineLimit(1)
+                        Text(verbatim: row["query"]?.stringValue ?? row["queryId"]?.stringValue ?? "")
+                            .lineLimit(open ? nil : 2)
                         Text(verbatim: summary)
                             .font(.subheadline)
                             .monospacedDigit()
@@ -62,7 +83,12 @@ struct EvalResultRow: View {
                         .accessibilityLabel(status.label)
                 }
                 if open {
-                    Text(verbatim: "\(facts)\n\(timings)")
+                    if let finding {
+                        Text(finding)
+                            .font(.subheadline)
+                            .foregroundStyle(status.color)
+                    }
+                    Text(verbatim: facts)
                         .font(.footnote)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)

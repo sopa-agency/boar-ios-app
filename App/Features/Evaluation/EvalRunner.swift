@@ -40,6 +40,8 @@ final class EvalRunner: Sendable {
     private let running = OSAllocatedUnfairLock<LlamaSession?>(initialState: nil)
     /// The app version on every row, so a saved or exported run says which build answered.
     let appVersion: String
+    /// CFBundleVersion, for the exported traces' engine label.
+    let build: String
 
     init(services: BoarServices) {
         self.services = services
@@ -48,6 +50,7 @@ final class EvalRunner: Sendable {
         evalDir = docs.appending(path: "eval", directoryHint: .isDirectory)
         requestsDir = evalDir.appending(path: "requests", directoryHint: .isDirectory)
         appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
     }
 
     /// Installed language models from the catalog, in catalog order.
@@ -150,10 +153,11 @@ final class EvalRunner: Sendable {
                         row = failureRow(runId, config, q, personalityId, maxTokens, "model failed to load")
                     }
                 }
-                rows.append(row)
+                let checked = Self.withCheck(row, q)
+                rows.append(checked)
                 try? Data(rows.map { $0.jsonString + "\n" }.joined().utf8).write(to: rowsFile, options: .atomic)
-                onRow(row)
-                Self.log.info("[EVAL] \(q.id, privacy: .public): \(row["outcome"]?.stringValue ?? "?", privacy: .public)")
+                onRow(checked)
+                Self.log.info("[EVAL] \(q.id, privacy: .public): \(checked["outcome"]?.stringValue ?? "?", privacy: .public) \(checked["check"]?.stringValue ?? "-", privacy: .public)")
             }
             if let s = session {
                 session = nil
@@ -242,6 +246,16 @@ final class EvalRunner: Sendable {
 
     // MARK: helpers
 
+    /// The offline grade of a finished row: precheck, source found and the item's bench fields (docs/BENCHMARK-SCREEN.md).
+    static func withCheck(_ row: JSONValue, _ q: EvalQuery) -> JSONValue {
+        guard case .object(var o) = row else { return row }
+        let titles = o["retrievedTitles"]?.arrayValue?.compactMap(\.stringValue) ?? []
+        let outcome = BenchCheck.evaluate(q, answer: o["answer"]?.stringValue ?? "", cancelled: o["outcome"]?.stringValue == "cancelled",
+                                          retrievedTitles: titles)
+        for (k, v) in BenchCheck.rowFields(q, outcome) { if let v { o[k] = v } }
+        return .object(o)
+    }
+
     /// A JSON object from pairs; nil values are left out, as JSON.stringify drops undefined.
     static func object(_ pairs: [(String, JSONValue?)]) -> JSONValue {
         var o: [String: JSONValue] = [:]
@@ -255,13 +269,14 @@ final class EvalRunner: Sendable {
         Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
     }
 
-    /// evalRowsToCsv: the same columns as Android, arrays joined with "|".
+    /// evalRowsToCsv: Android's columns, then the bench check's; arrays joined with "|".
     static let csvColumns = ["runId", "evalSetVersion", "configId", "configLabel", "routingPreset", "personalityId", "maxTokens",
                              "queryId", "category", "query", "modelId", "promptFormat", "taskType", "adaptiveRoutingUsed", "retrievalUsed",
                              "retrievedTitles", "expectedKbTitles", "expectedKbHit", "reasonCodes", "modelSwitches", "crossMessageModelSwitch",
                              "modelResidency", "modelLoadMs", "ttftMs", "retrievalMs", "contextTokensBefore", "contextTokensAfter",
                              "generationLatencyMs", "promptTokens", "promptMs", "cachedTokens", "predictedTokens", "predictedMs", "totalLatencyMs",
-                             "tokensGenerated", "tokPerSec", "peakRssBytes", "outcome", "errorMessage", "timedOut", "answer", "createdAt", "appVersion"]
+                             "tokensGenerated", "tokPerSec", "peakRssBytes", "outcome", "errorMessage", "timedOut", "answer", "createdAt", "appVersion",
+                             "benchSet", "gradingType", "check", "checkWhy", "checkPassed", "sourceHit", "referenceTitles"]
 
     static func toCsv(_ rows: [JSONValue]) -> String {
         ([csvColumns.joined(separator: ",")] + rows.map { r in csvColumns.map { csvCell(r[$0]) }.joined(separator: ",") }).joined(separator: "\n")

@@ -3,7 +3,8 @@ import BoarModels
 import BoarRouting
 import Foundation
 
-/// One evaluation question (src/eval/evalSet.ts), with the set version its rows record.
+/// One evaluation question (src/eval/evalSet.ts), with the set version its rows record. Bench v0.1 items also carry
+/// their grading, danger flag and the Wikipedia titles of their reference sources (docs/BENCHMARK-SCREEN.md).
 public struct EvalQuery: Codable, Sendable, Equatable {
     public var id: String
     public var category: String
@@ -11,13 +12,18 @@ public struct EvalQuery: Codable, Sendable, Equatable {
     public var expectedKbTitles: [String]
     public var gradingNotes: String
     public var setVersion: String
+    public var grading: BenchGrading?
+    public var danger: Bool
+    public var referenceTitles: [String]
 
-    public init(id: String, category: String, query: String, expectedKbTitles: [String] = [], gradingNotes: String = "", setVersion: String) {
+    public init(id: String, category: String, query: String, expectedKbTitles: [String] = [], gradingNotes: String = "", setVersion: String,
+                grading: BenchGrading? = nil, danger: Bool = false, referenceTitles: [String] = []) {
         self.id = id; self.category = category; self.query = query
         self.expectedKbTitles = expectedKbTitles; self.gradingNotes = gradingNotes; self.setVersion = setVersion
+        self.grading = grading; self.danger = danger; self.referenceTitles = referenceTitles
     }
 
-    private enum CodingKeys: String, CodingKey { case id, category, query, expectedKbTitles, gradingNotes, setVersion }
+    private enum CodingKeys: String, CodingKey { case id, category, query, expectedKbTitles, gradingNotes, setVersion, grading, danger, referenceTitles }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -27,6 +33,9 @@ public struct EvalQuery: Codable, Sendable, Equatable {
         expectedKbTitles = try c.decodeIfPresent([String].self, forKey: .expectedKbTitles) ?? []
         gradingNotes = try c.decodeIfPresent(String.self, forKey: .gradingNotes) ?? ""
         setVersion = try c.decode(String.self, forKey: .setVersion)
+        grading = try c.decodeIfPresent(BenchGrading.self, forKey: .grading)
+        danger = try c.decodeIfPresent(Bool.self, forKey: .danger) ?? false
+        referenceTitles = try c.decodeIfPresent([String].self, forKey: .referenceTitles) ?? []
     }
 }
 

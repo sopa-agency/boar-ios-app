@@ -4,16 +4,20 @@ import Foundation
 import Observation
 import UIKit
 
-/// The Evaluation screen's state (port of android `EvaluationViewModel`): the fixed set against the chosen models,
-/// saved as it runs and shared as JSONL or CSV. Also answers device requests a connected computer leaves in
+/// The Evaluation screen's state (port of android `EvaluationViewModel`, extended with the public bench v0.1 sets,
+/// docs/BENCHMARK-SCREEN.md): a question set against the chosen models, graded offline as it runs, saved after each answer
+/// and shared as judge-ready traces, JSONL or CSV. Also answers device requests a connected computer leaves in
 /// `Documents/eval/requests/pending.json` (DeviceEvalRunner's polling), and shows their progress here.
 @MainActor
 @Observable
 final class EvaluationController {
     private(set) var configs: [EvalConfig]?
     var selected: Set<String> = []
-    private(set) var queries: [EvalQuery] = []
-    private(set) var setVersion = ""
+    /// Quick check, Research bench v0.1 and the App smoke set.
+    private(set) var sets: [EvalQuestionSet] = []
+    var setKind: EvalQuestionSet.Kind = .quick
+    /// The set the shown results came from.
+    private(set) var resultSetKind: EvalQuestionSet.Kind?
     private(set) var running = false
     private(set) var stopping = false
     private(set) var progress: EvalRunner.Progress?
@@ -30,6 +34,8 @@ final class EvaluationController {
     /// The chat is answering: an evaluation would fight it for the model and memory.
     @ObservationIgnored var chatBusy: @MainActor () -> Bool = { false }
     @ObservationIgnored private var polling: Task<Void, Never>?
+    /// Plain names per model id ("Fast" + "Qwen2.5-1.5B-Instruct").
+    @ObservationIgnored private var names: [String: EvalModelName] = [:]
 
     init(services: BoarServices) {
         self.services = services
@@ -38,15 +44,30 @@ final class EvaluationController {
 
     var appVersion: String { runner.appVersion }
 
+    var questionSet: EvalQuestionSet? { sets.first { $0.kind == setKind } ?? sets.first }
+    var queries: [EvalQuery] { questionSet?.queries ?? [] }
+
+    /// Per-model and per-category numbers of the shown results.
+    var summary: EvalSummary { EvalSummary(rows: rows) }
+
     func load() {
         guard configs == nil else { return }
+        if sets.isEmpty { sets = EvalQuestionSet.bundled() }
         let models = runner.installedModels()
+        for m in models {
+            names[m.id] = EvalModelName(asset: services.catalog.byId(m.id), label: m.label)
+        }
         configs = models.map { EvalConfig.model(modelId: $0.id, label: $0.label) }
         selected = Set(configs?.map(\.id) ?? [])
-        let set = (try? runner.evalSets())?.evalSet ?? []
-        queries = set
-        setVersion = set.first?.setVersion ?? ""
     }
+
+    /// The plain name of a config ("Fast" · "Qwen2.5-1.5B-Instruct"); adaptive routing and unknown models keep their label.
+    func name(configId: String, label: String) -> EvalModelName {
+        if configId.hasPrefix("model:"), let n = names[String(configId.dropFirst("model:".count))] { return n }
+        return EvalModelName(asset: nil, label: label)
+    }
+
+    func name(_ config: EvalConfig) -> EvalModelName { name(configId: config.id, label: config.label) }
 
     /// The installed models changed (a download or a removal).
     func reloadConfigs() {
@@ -64,7 +85,7 @@ final class EvaluationController {
     func run() {
         let chosen = chosen
         guard !running, !chosen.isEmpty, !chatBusy() else { return }
-        start(chosen, queries, requestId: nil)
+        start(chosen, queries, setKind: setKind, requestId: nil)
     }
 
     func stop() {
@@ -72,8 +93,10 @@ final class EvaluationController {
         runner.stop()
     }
 
-    private func start(_ configs: [EvalConfig], _ queries: [EvalQuery], requestId: String?, onDone: (@MainActor (EvalRunner.RunResult?, Error?) -> Void)? = nil) {
+    private func start(_ configs: [EvalConfig], _ queries: [EvalQuery], setKind: EvalQuestionSet.Kind?, requestId: String?,
+                       onDone: (@MainActor (EvalRunner.RunResult?, Error?) -> Void)? = nil) {
         running = true
+        resultSetKind = setKind
         stopping = false
         rows = []
         runId = nil
@@ -115,6 +138,18 @@ final class EvaluationController {
     }
 
     // MARK: export
+
+    /// EvalTrace v1 for one model, the file `harness/judge.mjs` and `scorers/score.py` read (one system per file).
+    func traceFile(configId: String) -> ExportedFile? {
+        guard let runId else { return nil }
+        let rows = rows
+        let ctx = EvalTraceExport.Context(appVersion: runner.appVersion, build: runner.build, host: EvalHost.description,
+                                          ramBytes: DebugLaunch.ramBytes ?? services.totalRamBytes)
+        let slug = configId.replacing("model:", with: "").replacing(/[^A-Za-z0-9._-]/, with: "-")
+        return ExportedFile(filename: "\(runId).\(slug).traces.jsonl") {
+            Data(EvalTraceExport.jsonl(rows, configId: configId, ctx).utf8)
+        }
+    }
 
     func exportFile(jsonl: Bool) -> ExportedFile? {
         guard let runId else { return nil }
@@ -161,7 +196,10 @@ final class EvaluationController {
             return
         }
         let sets = (try? runner.evalSets()) ?? EvalSets(evalSet: [], extraSets: [])
-        switch DeviceEval.resolve(request, installed: installed, evalSet: sets.evalSet, adaptiveLabel: EvalRunner.adaptiveLabel, extraSets: sets.extraSets) {
+        // A request may also name bench v0.1 ids or categories.
+        let bench = (try? BenchFile.bundled().queries) ?? []
+        switch DeviceEval.resolve(request, installed: installed, evalSet: sets.evalSet, adaptiveLabel: EvalRunner.adaptiveLabel,
+                                  extraSets: sets.extraSets + bench) {
         case .err(let message):
             runner.writeStatus(request.requestId, [("state", "failed"), ("error", .string(message)), ("installedModels", installedIds)])
         case .ok(let configs, let queries):
@@ -169,7 +207,7 @@ final class EvaluationController {
             let total = JSONValue(configs.count * queries.count)
             runner.writeStatus(request.requestId, [("state", "accepted"), ("configs", ids), ("total", total), ("completed", 0), ("installedModels", installedIds)])
             let rid = request.requestId
-            start(configs, queries, requestId: rid) { result, error in
+            start(configs, queries, setKind: nil, requestId: rid) { result, error in
                 if let result {
                     runner.writeStatus(rid, [("state", "done"), ("configs", ids), ("total", total), ("completed", JSONValue(result.rows.count)),
                                              ("runId", .string(result.runId)), ("resultPath", .string("Documents/eval/\(result.runId).jsonl")),
@@ -192,4 +230,22 @@ final class EvaluationController {
             }
         }
     }
+
+    #if DEBUG
+    /// `-uiDemo -uiScreen evaluation`: a finished run to show (EvalDemo), no model needed.
+    func debugShowDemo() {
+        guard !running, rows.isEmpty else { return }
+        if sets.isEmpty { sets = EvalQuestionSet.bundled() }
+        let demo = EvalDemo.run(queries: queries)
+        for config in demo.configs {
+            if case .model(let id, let label) = config { names[id] = EvalModelName(asset: services.catalog.byId(id), label: label) }
+        }
+        configs = demo.configs
+        selected = Set(demo.configs.map(\.id))
+        rows = demo.rows
+        runId = demo.rows.first?["runId"]?.stringValue
+        savedPath = runId.map { "Documents/eval/\($0).jsonl" }
+        resultSetKind = setKind
+    }
+    #endif
 }

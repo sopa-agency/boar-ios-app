@@ -177,11 +177,13 @@ public struct SetupTier: Codable, Sendable, Equatable, Identifiable {
 }
 
 /// The `boar-data/*.json` files bundled with this module (copied from android-native's assets). Other modules that need
-/// `personalities.json`, `suggestions.json` or `eval-set.json` read them from here.
+/// `personalities.json`, `suggestions.json`, `eval-set.json` or `bench-v0.1.json` read them from here.
 public enum BoarData {
     public enum File: String, Sendable, CaseIterable {
         case catalog, personalities, suggestions
         case evalSet = "eval-set"
+        /// The public boar-eval bench v0.1 (scripts/build-bench.py).
+        case benchV01 = "bench-v0.1"
     }
 
     public struct MissingResource: Error, CustomStringConvertible, Sendable {

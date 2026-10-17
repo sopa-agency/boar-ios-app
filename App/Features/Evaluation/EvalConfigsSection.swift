@@ -17,8 +17,15 @@ struct EvalConfigsSection: View {
                         controller.toggle(cfg.id)
                     } label: {
                         HStack {
-                            Text(verbatim: cfg.label)
-                                .lineLimit(1)
+                            let name = controller.name(cfg)
+                            VStack(alignment: .leading) {
+                                Text(verbatim: name.plain)
+                                if let model = name.model {
+                                    Text(verbatim: model)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
                             Spacer()
                             if on {
                                 Image(systemName: "checkmark")
@@ -39,7 +46,7 @@ struct EvalConfigsSection: View {
         } header: {
             Text("Models to Test")
         } footer: {
-            Text("Question set \(controller.setVersion) · BOAR \(controller.appVersion)")
+            Text("BOAR \(controller.appVersion). Each model answers every question with the default answer style; one model is in memory at a time.")
         }
     }
 }
