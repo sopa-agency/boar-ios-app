@@ -48,7 +48,7 @@ struct AboutScreen: View {
             Section {
                 Link(destination: Self.sourceURL) {
                     Label {
-                        Text(verbatim: "github.com/rferrari/boar-app")
+                        Text(verbatim: "github.com/r4topunk/boar-ios-app")
                     } icon: {
                         Image(systemName: "chevron.left.forwardslash.chevron.right")
                     }
@@ -75,5 +75,5 @@ struct AboutScreen: View {
     private var sqliteVersion: String { SqliteDatabase.version }
 
     // A constant, valid URL literal.
-    private static let sourceURL = URL(string: "https://github.com/rferrari/boar-app") ?? URL.homeDirectory
+    private static let sourceURL = URL(string: "https://github.com/r4topunk/boar-ios-app") ?? URL.homeDirectory
 }
