@@ -1,8 +1,8 @@
 import BoarModels
 import SwiftUI
 
-/// One answer model: icon, friendly name, one secondary line (what it's for and its size, or the download progress),
-/// the fit verdict in place of that line when it isn't a comfortable fit, and one trailing accessory. Tapping a downloaded model switches to
+/// One answer model: the shared model row (name with the fit badge, what it's for or the download progress, the real
+/// model and its size) and one trailing accessory. Tapping a downloaded model switches to
 /// it; tapping any other opens its details. Delete lives in the swipe actions and the context menu.
 struct CatalogRow: View {
     let asset: CatalogAsset
@@ -19,26 +19,13 @@ struct CatalogRow: View {
     private var tooBig: Bool { !present && fit == .red }
     /// Switching is the row's own action for a model already on the iPhone.
     private var switches: Bool { present && !active }
-    private var showsFit: Bool { fit == .yellow || (fit == .red && present) }
 
     var body: some View {
         HStack {
             Button(action: primary) {
-                Label {
-                    VStack(alignment: .leading) {
-                        Text(verbatim: asset.friendlyName)
-                            .foregroundStyle(tooBig ? .secondary : .primary)
-                        if let name = asset.modelName {
-                            Text(verbatim: name)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        subtitle
-                    }
-                } icon: {
-                    Image(systemName: asset.symbol)
+                ModelRowContent(asset: asset, fit: fit) {
+                    status
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -77,22 +64,20 @@ struct CatalogRow: View {
         }
     }
 
-    @ViewBuilder private var subtitle: some View {
-        Group {
-            if row.downloading {
-                CatalogDownloadProgress(asset: asset, row: row, showSpeed: controller.services.settings.showLiveStats)
-            } else if row.error != nil {
-                Text("Download failed")
-                    .foregroundStyle(.red)
-            } else if loading {
-                Text("Loading…")
-                    .foregroundStyle(.secondary)
-            } else {
-                ModelSummaryLine(asset: asset, fit: fit, showsFit: showsFit)
-            }
+    /// The purpose line, or what is happening to the model right now.
+    @ViewBuilder private var status: some View {
+        if row.downloading {
+            CatalogDownloadProgress(asset: asset, row: row, showSpeed: controller.services.settings.showLiveStats)
+        } else if row.error != nil {
+            Text("Download failed")
+                .foregroundStyle(.red)
+        } else if loading {
+            Text("Loading…")
+                .foregroundStyle(.secondary)
+        } else {
+            Text(verbatim: asset.plainPurpose)
+                .foregroundStyle(.secondary)
         }
-        .font(.subheadline)
-        .monospacedDigit()
     }
 
     @ViewBuilder private var accessory: some View {

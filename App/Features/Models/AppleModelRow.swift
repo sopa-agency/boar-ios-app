@@ -13,9 +13,11 @@ struct AppleModelRow: View {
     var body: some View {
         HStack {
             Button(action: controller.useApple) {
-                Label {
-                    VStack(alignment: .leading) {
+                HStack(spacing: 12) {
+                    ModelIconTile(symbol: "apple.intelligence", dimmed: !availability.isAvailable)
+                    VStack(alignment: .leading, spacing: 3) {
                         Text("Apple Intelligence")
+                            .font(.headline)
                             .foregroundStyle(availability.isAvailable ? .primary : .secondary)
                         Group {
                             if loading {
@@ -28,11 +30,13 @@ struct AppleModelRow: View {
                         }
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        Text("Apple's on-device model · built in")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
-                } icon: {
-                    Image(systemName: "apple.intelligence")
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 4)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)

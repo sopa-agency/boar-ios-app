@@ -47,7 +47,10 @@ extension CatalogAsset {
     /// know which model they get; nil for packs and when it would repeat the plain name.
     var modelName: String? {
         guard kind != .corpus else { return nil }
+        // "Qwen3-4B-Instruct-2507" → "Qwen3-4B": the family and size are what people compare.
         let name = shortModelLabel(label)
+            .replacing(/(?i)[-_ ](instruct|it)(-\d{4})?$/, with: "")
+            .replacing(/-\d{4}$/, with: "")
         return name == friendlyName ? nil : name
     }
 
@@ -70,6 +73,15 @@ extension Compatibility {
         case .yellow: "May be slow on this iPhone"
         case .red: "Too big for this iPhone"
         case .unknown: nil
+        }
+    }
+
+    /// The verdict as a badge next to a model's name; nil when it fits comfortably or is unknown.
+    var plainShortLabel: LocalizedStringKey? {
+        switch self {
+        case .yellow: "May be slow"
+        case .red: "Too big"
+        case .green, .unknown: nil
         }
     }
 

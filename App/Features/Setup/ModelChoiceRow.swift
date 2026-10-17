@@ -1,8 +1,8 @@
 import BoarModels
 import SwiftUI
 
-/// One answer model to pick: the selection circle on the left edge, its friendly name with the recommended badge,
-/// one line on what it's for and its size (the fit verdict instead when it isn't a comfortable fit).
+/// One answer model to pick: the selection circle on the left edge, then the shared model row (name with the
+/// recommended or fit badge, what it's for, the real model and its size).
 struct ModelChoiceRow: View {
     let model: CatalogAsset
     let flow: SetupFlow
@@ -17,29 +17,7 @@ struct ModelChoiceRow: View {
                     .font(.title2)
                     .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     .accessibilityHidden(true)
-                Label {
-                    VStack(alignment: .leading) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(verbatim: model.friendlyName)
-                                .foregroundStyle(fit == .red ? .secondary : .primary)
-                            if flow.recommendedId == model.id {
-                                Text("\(Image(systemName: Symbols.recommended)) Recommended")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(.tint)
-                            }
-                        }
-                        if let name = model.modelName {
-                            Text(verbatim: name)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        ModelSummaryLine(asset: model, fit: fit, showsFit: fit == .yellow || fit == .red)
-                    }
-                } icon: {
-                    Image(systemName: model.symbol)
-                        .foregroundStyle(.tint)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                ModelRowContent(asset: model, fit: fit, recommended: flow.recommendedId == model.id)
             }
             .contentShape(.rect)
         }
