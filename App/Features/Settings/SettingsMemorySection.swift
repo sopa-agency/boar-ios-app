@@ -7,9 +7,13 @@ struct SettingsMemorySection: View {
 
     var body: some View {
         Section {
-            Toggle("Generate Chat Titles", isOn: bridge.binding({ $0.autoGenerateTitles }, { $0.autoGenerateTitles = $1 }))
-            Picker("Saved Chats to Keep", selection: bridge.binding({ $0.maxSavedSessions }, { $0.maxSavedSessions = $1 })) {
+            Toggle(isOn: bridge.binding({ $0.autoGenerateTitles }, { $0.autoGenerateTitles = $1 })) {
+                SettingsLabel("Generate Chat Titles", symbol: "character.cursor.ibeam", color: .orange)
+            }
+            Picker(selection: bridge.binding({ $0.maxSavedSessions }, { $0.maxSavedSessions = $1 })) {
                 ForEach([5, 10, 25, 50], id: \.self) { Text(verbatim: "\($0)").tag($0) }
+            } label: {
+                SettingsLabel("Saved Chats to Keep", symbol: "tray.full.fill", color: .brown)
             }
             .pickerStyle(.menu)
         } header: {

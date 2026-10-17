@@ -1,8 +1,8 @@
 import BoarAnswer
 import SwiftUI
 
-/// The drawer (Drawer.tsx) as a sidebar: recent chats (open, rename, delete) and the other screens. A new chat is the
-/// toolbar's one action.
+/// The drawer (Drawer.tsx) as a sidebar: recent chats (open, rename, delete) and the library (Documents, Models). New
+/// Chat is the top toolbar's action; Settings sits in the bottom toolbar, as in Apple's own apps.
 struct SessionsSidebar: View {
     @Environment(AppModel.self) private var model
     let chat: ChatController
@@ -13,7 +13,14 @@ struct SessionsSidebar: View {
     var body: some View {
         @Bindable var model = model
         List(selection: $model.selection) {
-            Section("Chats") {
+            Section {
+                ForEach(AppScreen.sidebarCases) { screen in
+                    Label(screen.title, systemImage: screen.symbol)
+                        .tag(SidebarItem.screen(screen))
+                }
+            }
+
+            Section {
                 if model.sessions.isEmpty {
                     Text("Your chats appear here.")
                         .foregroundStyle(.secondary)
@@ -32,15 +39,8 @@ struct SessionsSidebar: View {
                                 .disabled(isAnswering(in: session))
                         }
                 }
-            }
-
-            Section {
-                ForEach(AppScreen.sidebarCases) { screen in
-                    Label(screen.title, systemImage: screen.symbol)
-                        .tag(SidebarItem.screen(screen))
-                }
             } header: {
-                Text("Library")
+                Text("Chats")
             } footer: {
                 Label("Works without internet", systemImage: Symbols.offline)
             }
@@ -52,6 +52,10 @@ struct SessionsSidebar: View {
                 Button("New Chat", systemImage: Symbols.newChat, action: model.newChat)
                     .disabled(chat.isAnswering)
             }
+            ToolbarItem(placement: .bottomBar) {
+                Button("Settings", systemImage: AppScreen.settings.symbol, action: openSettings)
+            }
+
         }
         .refreshable { model.reloadSessions() }
         .alert("Rename Chat", item: $renaming) { session in
@@ -64,6 +68,10 @@ struct SessionsSidebar: View {
         } message: { session in
             Text("\"\(session.title)\" and its messages are deleted from this iPhone.")
         }
+    }
+
+    private func openSettings() {
+        model.selection = .screen(.settings)
     }
 
     private func isAnswering(in session: ChatSession) -> Bool {

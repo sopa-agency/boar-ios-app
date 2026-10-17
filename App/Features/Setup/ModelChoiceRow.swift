@@ -28,6 +28,11 @@ struct ModelChoiceRow: View {
                                     .foregroundStyle(.tint)
                             }
                         }
+                        if let name = model.modelName {
+                            Text(verbatim: name)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                         ModelSummaryLine(asset: model, fit: fit, showsFit: fit == .yellow || fit == .red)
                     }
                 } icon: {

@@ -18,24 +18,24 @@ struct ChatView: View {
     /// The mic shows when voice input is on in Settings and this iPhone has the on-device transcriber.
     private var voiceOn: Bool { chat.services.settings.voiceInputEnabled && VoiceInputController.supported }
 
-    /// While answering, the current step ("Searching your library…"); otherwise the model answering on this iPhone.
+    /// The model answering on this iPhone (the steps card under the question shows what an answer is doing).
     private var subtitle: String {
-        if chat.isAnswering {
-            let step = chat.stopping ? String(localized: "Stopping…") : chat.activity?.label ?? String(localized: "Answering…")
-            if chat.technicalDetails, chat.activity == .generating, let tps = chat.liveTokPerSec {
-                return "\(step) · \(String(localized: "\(Receipt.rate(tps)) tok/s"))"
-            }
-            return step
-        }
         if chat.loadingModel { return String(localized: "Loading the model…") }
         guard let name = chat.modelName, !chat.noModel else { return String(localized: "No answer model") }
         return String(localized: "\(name) · on this iPhone")
     }
 
+    /// The open chat's title; a new chat is just BOAR.
+    private var title: String {
+        guard !chat.messages.isEmpty, let id = chat.sessionId,
+              let session = model.sessions.first(where: { $0.id == id }), !session.title.isEmpty else { return "BOAR" }
+        return session.title
+    }
+
     var body: some View {
         Group {
             if chat.messages.isEmpty {
-                ChatEmptyState(suggestions: chat.suggestions, noModel: chat.noModel, chat: chat, onAsk: send, onFill: fill)
+                ChatEmptyState(suggestions: chat.suggestions, noModel: chat.noModel, chat: chat, onAsk: send, onFill: fill, onTones: showTones)
             } else {
                 ChatConversation(chat: chat, onReuse: reuse, onOpenSource: open)
             }
@@ -46,7 +46,7 @@ struct ChatView: View {
                      deepResearch: chat.deepResearch, answering: chat.isAnswering, stopping: chat.stopping,
                      onSend: sendInput, onStop: chat.stop, onTones: showTones, voice: voiceOn ? voice : nil)
         }
-        .navigationTitle(Text(verbatim: "BOAR"))
+        .navigationTitle(Text(verbatim: title))
         .navigationSubtitle(Text(subtitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

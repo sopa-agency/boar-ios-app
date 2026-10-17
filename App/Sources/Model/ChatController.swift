@@ -540,12 +540,12 @@ extension ChatController {
         switch activity {
         case .researching:
             item.steps = [AnswerStep(kind: .splitting, startedAt: start),
-                          AnswerStep(kind: .subQuestion, startedAt: start, index: 2, count: 4)]
+                          AnswerStep(kind: .subQuestion, startedAt: start.addingTimeInterval(2.1), index: 2, count: 4)]
         case .retrieving:
             item.steps = [AnswerStep(kind: .searching, startedAt: start)]
         default:
-            item.steps = [AnswerStep(kind: .searching, startedAt: start), AnswerStep(kind: .thinking, startedAt: start),
-                          AnswerStep(kind: .writing, startedAt: start)]
+            item.steps = [AnswerStep(kind: .searching, startedAt: start), AnswerStep(kind: .thinking, startedAt: start.addingTimeInterval(0.4)),
+                          AnswerStep(kind: .writing, startedAt: start.addingTimeInterval(3.6))]
             item.sourceCount = 3
         }
         messages += [ChatItem(id: "debug-question", role: "user", text: question), item]

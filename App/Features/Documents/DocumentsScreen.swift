@@ -4,7 +4,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Knowledge (android DocumentsScreen.kt + the knowledge packs, KnowledgeScreen.tsx's order): your own collections first,
-/// added from Files or from photos of pages with the toolbar's Add menu, then the downloadable topic packs.
+/// added from Files or from photos of pages with the toolbar's Add menu, then the library BOAR searches (Essentials, Extended,
+/// Wikipedia).
 struct DocumentsScreen: View {
     let documents: DocumentsController
     let models: ModelsController
@@ -81,9 +82,9 @@ struct DocumentsScreen: View {
                         PackRow(pack: pack, controller: models)
                     }
                 } header: {
-                    Text("Topic Packs")
+                    Text("Library")
                 } footer: {
-                    Text("Packs add knowledge BOAR can search offline. Wikipedia text is CC BY-SA 4.0.")
+                    Text("What BOAR searches offline, besides your collections. Wikipedia text is CC BY-SA 4.0.")
                 }
             }
         }
@@ -118,7 +119,7 @@ struct DocumentsScreen: View {
     }
 
     private var addMenu: some View {
-        Menu("Add", systemImage: "plus") {
+        Menu("Add Documents", systemImage: "plus") {
             Button("Import Files", systemImage: "doc.badge.plus", action: pickFiles)
             PhotosPicker(selection: $photoItems, maxSelectionCount: 50, matching: .images) {
                 Label("Photos of Pages", systemImage: "doc.viewfinder")

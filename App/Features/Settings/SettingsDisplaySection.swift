@@ -8,17 +8,21 @@ struct SettingsDisplaySection: View {
     var body: some View {
         @Bindable var model = model
         Section {
-            Picker("Appearance", selection: $model.appearance) {
+            Picker(selection: $model.appearance) {
                 ForEach(AppAppearance.allCases) { appearance in
                     Text(appearance.title).tag(appearance)
                 }
+            } label: {
+                SettingsLabel("Theme", symbol: "circle.lefthalf.filled", color: .gray)
             }
             .pickerStyle(.menu)
-            Toggle("Haptics", isOn: bridge.binding({ $0.hapticsEnabled }, { $0.hapticsEnabled = $1 }))
+            Toggle(isOn: bridge.binding({ $0.hapticsEnabled }, { $0.hapticsEnabled = $1 })) {
+                SettingsLabel("Haptics", symbol: "hand.tap.fill", color: .pink)
+            }
         } header: {
-            Text("Appearance")
+            Text("Display")
         } footer: {
-            Text("Haptics tap when you send and when an answer finishes. Text size follows your iPhone's Dynamic Type setting.")
+            Text("Text size follows your iPhone's Dynamic Type setting.")
         }
     }
 }

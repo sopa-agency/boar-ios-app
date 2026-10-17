@@ -9,16 +9,17 @@ struct KnowledgeStep: View {
 
     var body: some View {
         List {
+            SetupHeader(title: "Library",
+                        message: "What BOAR can read to answer you. It downloads once, together with the answer model; then BOAR works offline.")
             Section {
                 ForEach(flow.plans) { p in
                     PackageRow(plan: p, flow: flow)
                 }
             } footer: {
-                Text("Everything downloads once, together with the answer model. Then BOAR works offline.")
+                Text("Sizes are the whole download, answer model included.")
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Knowledge")
         .safeAreaInset(edge: .bottom) {
             SetupBottomButton(title: bytes > 0 ? "Download \(FeatureFormat.megabytes(bytes))" : "Continue",
                               enabled: (plan?.shortfallBytes ?? 0) == 0, action: install)

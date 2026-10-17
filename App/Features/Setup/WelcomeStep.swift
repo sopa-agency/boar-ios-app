@@ -11,7 +11,7 @@ struct WelcomeStep: View {
                     .font(.footnote.weight(.semibold))
                     .textCase(.uppercase)
                     .tracking(0.8)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.tint)
                 Text("Knowledge that travels with you.")
                     .font(.largeTitle.bold())
                     .padding(.top, 8)
@@ -30,21 +30,14 @@ struct WelcomeStep: View {
         .scrollBounceBehavior(.basedOnSize)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 12) {
-                Button(action: next) {
-                    Text("Get Your Library")
-                        .font(.headline)
-                        .foregroundStyle(Color(.systemBackground))
-                        .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(Color(.label), in: .capsule)
-                }
-                .buttonStyle(.plain)
+            VStack(spacing: 0) {
+                SetupBottomButton(title: "Get Your Library", action: next)
                 Text("Downloads once, over Wi‑Fi. Nothing you ask leaves this iPhone.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .padding(.horizontal)
             }
-            .padding(.horizontal, 28)
             .padding(.bottom, 8)
         }
     }
@@ -54,18 +47,18 @@ struct WelcomeStep: View {
         ZStack(alignment: .topLeading) {
             LibraryCard(title: "Weather & Climate", detail: "Seasons, storms, monsoons", symbol: "cloud.rain",
                         fill: Color.orange.opacity(0.16), ink: Color.orange)
-                .rotationEffect(.degrees(-7))
-                .offset(x: 6, y: 26)
+                .rotationEffect(.degrees(-3))
+                .offset(x: 4, y: 0)
             LibraryCard(title: "First Aid", detail: "Burns, bleeding, fever", symbol: "cross.case",
                         fill: Color.teal.opacity(0.16), ink: Color.teal)
-                .rotationEffect(.degrees(5))
-                .offset(x: 42, y: 70)
+                .rotationEffect(.degrees(3))
+                .offset(x: 44, y: 72)
             LibraryCard(title: "Encyclopedia", detail: "50,000 article intros", symbol: "book.pages",
                         fill: Color(.label), ink: Color(.systemBackground), width: 252, height: 158)
-                .rotationEffect(.degrees(-1.5))
-                .offset(x: 16, y: 128)
+                .rotationEffect(.degrees(-1))
+                .offset(x: 14, y: 144)
         }
-        .frame(maxWidth: .infinity, minHeight: 300, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 310, alignment: .topLeading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Your library: an encyclopedia plus topics like first aid and weather."))
     }

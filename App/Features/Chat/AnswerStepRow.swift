@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One step of an answer in progress: "Searching your library…" while it runs, "Found 3 sources" once done.
+/// One step of an answer in progress: a spinner and "Searching your library…" with a running timer while it runs, a
+/// check and "Found 3 sources · 0.4 s" once done.
 struct AnswerStepRow: View {
     let step: AnswerStep
     let active: Bool
@@ -8,27 +9,59 @@ struct AnswerStepRow: View {
     let sourceCount: Int?
     /// Deep Research: the number of sub-questions, for the finished split step.
     let laterCount: Int?
+    /// When the step finished (the next step's start); nil while it runs.
+    let endedAt: Date?
 
     var body: some View {
-        VStack(alignment: .leading) {
+        HStack {
             Label {
-                title
+                VStack(alignment: .leading, spacing: 6) {
+                    title
+                    if active, step.kind == .subQuestion, let i = step.index, let n = step.count, n > 0 {
+                        ProgressView(value: Double(i - 1), total: Double(n))
+                            .accessibilityHidden(true)
+                    }
+                }
             } icon: {
-                Image(systemName: symbol)
-                    .symbolEffect(.pulse, isActive: active && !stopping)
+                status
             }
             .foregroundStyle(active ? .primary : .secondary)
-            if active, step.kind == .subQuestion, let i = step.index, let n = step.count, n > 0 {
-                ProgressView(value: Double(i), total: Double(n))
-                    .accessibilityHidden(true)
+            Spacer(minLength: 8)
+            elapsed
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        if active {
+            ProgressView()
+                .controlSize(.small)
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var elapsed: some View {
+        if let endedAt {
+            Text(Self.format(endedAt.timeIntervalSince(step.startedAt)))
+                .monospacedDigit()
+                .foregroundStyle(.tertiary)
+        } else {
+            TimelineView(.periodic(from: step.startedAt, by: 1)) { context in
+                Text(Self.format(context.date.timeIntervalSince(step.startedAt)))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
             }
         }
     }
 
-    /// A finished search that found sources shows the sources symbol; everything else keeps the step's own.
-    private var symbol: String {
-        if step.kind == .searching, !active, let n = sourceCount, n > 0 { return Symbols.sources }
-        return step.symbol
+    private static func format(_ seconds: TimeInterval) -> String {
+        let s = max(0, seconds)
+        if s < 10 { return String(format: "%.1f s", s) }
+        if s < 60 { return "\(Int(s)) s" }
+        return "\(Int(s) / 60) min \(Int(s) % 60) s"
     }
 
     private var title: Text {
@@ -47,10 +80,10 @@ struct AnswerStepRow: View {
             if let n = laterCount { return Text("Split into ^[\(n) sub-question](inflect: true)") }
             return Text("Split your question")
         case .subQuestion:
-            if active { return Text("Sub-question \(step.index ?? 1) of \(step.count ?? 1)") }
-            return Text("Researched ^[\(step.count ?? 1) sub-question](inflect: true)")
+            if active { return Text("Researching part \(step.index ?? 1) of \(step.count ?? 1)…") }
+            return Text("Researched ^[\(step.count ?? 1) part](inflect: true)")
         case .writing:
-            return active ? Text("Writing…") : Text("Wrote the answer")
+            return active ? Text("Writing the answer…") : Text("Wrote the answer")
         }
     }
 }

@@ -10,8 +10,9 @@ enum AppScreen: String, Hashable, CaseIterable, Identifiable {
     case documents, models, settings, evaluation, about
     var id: String { rawValue }
 
-    /// The sidebar's Library rows: the benchmark is reached from Settings → Advanced.
-    static let sidebarCases: [AppScreen] = allCases.filter { $0 != .evaluation }
+    /// The sidebar's Library rows. Settings sits in the sidebar's bottom toolbar; About is inside Settings and the
+    /// benchmark in Settings → Advanced.
+    static let sidebarCases: [AppScreen] = [.documents, .models]
 
     var title: String {
         switch self {

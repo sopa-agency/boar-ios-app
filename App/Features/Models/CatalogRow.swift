@@ -28,6 +28,11 @@ struct CatalogRow: View {
                     VStack(alignment: .leading) {
                         Text(verbatim: asset.friendlyName)
                             .foregroundStyle(tooBig ? .secondary : .primary)
+                        if let name = asset.modelName {
+                            Text(verbatim: name)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                         subtitle
                     }
                 } icon: {

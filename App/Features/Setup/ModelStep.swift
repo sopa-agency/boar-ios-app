@@ -17,16 +17,15 @@ struct ModelStep: View {
 
     var body: some View {
         List {
+            SetupHeader(title: "Answer Model",
+                        message: "BOAR writes its answers with this model, right on your iPhone. You can change it later in Models.")
             Section {
                 ForEach(tiers) { m in
                     ModelChoiceRow(model: m, flow: flow)
                 }
             } footer: {
-                VStack(alignment: .leading) {
-                    Text("BOAR writes its answers with this model, right on your iPhone. You can change it later in Models.")
-                    if compactRecommended {
-                        Text("This iPhone has \(flow.totalRamBytes.formatted(.byteCount(style: .memory))) of memory, so Fast is recommended.")
-                    }
+                if compactRecommended {
+                    Text("This iPhone has \(flow.totalRamBytes.formatted(.byteCount(style: .memory))) of memory, so Fast is recommended.")
                 }
             }
             if !others.isEmpty {
@@ -40,7 +39,6 @@ struct ModelStep: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Answer Model")
         .safeAreaInset(edge: .bottom) {
             SetupBottomButton(title: "Continue", enabled: flow.chosenId != nil, action: next)
         }

@@ -7,7 +7,9 @@ struct SettingsSecuritySection: View {
     var body: some View {
         let canLock = lock.available || lock.enabled
         Section {
-            Toggle("Lock with \(lock.methodName)", isOn: $lock.enabledChoice)
+            Toggle(isOn: $lock.enabledChoice) {
+                SettingsLabel("Lock with \(lock.methodName)", symbol: "lock.fill", color: .green)
+            }
                 .disabled(lock.busy || !canLock)
         } header: {
             Text("Privacy")

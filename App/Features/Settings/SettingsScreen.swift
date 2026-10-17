@@ -30,7 +30,12 @@ struct SettingsScreen: View {
                 NavigationLink {
                     AdvancedSettingsScreen(services: services, bridge: bridge)
                 } label: {
-                    Label("Advanced", systemImage: Symbols.advanced)
+                    SettingsLabel("Advanced", symbol: "gearshape.2.fill", color: .gray)
+                }
+                NavigationLink {
+                    AboutScreen()
+                } label: {
+                    SettingsLabel("About BOAR", symbol: "info", color: .gray)
                 }
             }
             SettingsRecoverySection(services: services, bridge: bridge)

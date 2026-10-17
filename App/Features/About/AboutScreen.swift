@@ -16,7 +16,7 @@ struct AboutScreen: View {
                         .frame(width: 72, height: 72)
                     Text(verbatim: "BOAR")
                         .font(.largeTitle.bold())
-                    Text("Adaptive local intelligence")
+                    Text("Knowledge that travels with you")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     #if DEBUG
@@ -42,7 +42,7 @@ struct AboutScreen: View {
                 AboutFeatureRow(title: "Stays on Your iPhone", symbol: "lock.iphone",
                                 text: "Your questions, chats and documents never leave it.")
                 AboutFeatureRow(title: "Measure It Yourself", symbol: Symbols.benchmark,
-                                text: "Compare models on your iPhone in Settings, Advanced, Benchmark.")
+                                text: "Turn on Show Technical Details in Settings → Advanced to see timings and run the benchmark.")
             }
 
             Section {
@@ -60,10 +60,8 @@ struct AboutScreen: View {
             }
 
             Section {
-                ValueRow(label: "Engine", value: "llama.cpp b11010 · Metal")
+                ValueRow(label: "Engine", value: "llama.cpp b11010 · CPU")
                 ValueRow(label: "Retrieval", value: "SQLite \(sqliteVersion) · FTS5")
-                ValueRow(label: "Memory Budget", value: "Under 12 GB")
-                ValueRow(label: "Storage Budget", value: "50 GB")
             } header: {
                 Text("Engine")
             } footer: {

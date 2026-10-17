@@ -15,7 +15,7 @@ struct InstallStep: View {
             if flow.finished {
                 SetupDoneSection(flow: flow)
             } else {
-                InstallProgressSection(flow: flow)
+                InstallProgressSection(flow: flow, title: title)
                 Section {
                     ForEach(flow.downloads) { d in
                         DownloadRow(progress: d)
@@ -49,7 +49,6 @@ struct InstallStep: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(title)
         .safeAreaInset(edge: .bottom) {
             if flow.finished {
                 SetupBottomButton(title: "Open BOAR", action: model.finishSetup)

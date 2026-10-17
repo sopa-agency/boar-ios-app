@@ -2,7 +2,7 @@ import BoarModels
 import SwiftUI
 
 /// One model's facts behind the list row (progressive disclosure): what it is for, the fit on this iPhone, size and
-/// licence (plus its catalog name, speed and description with technical details on), its page, and delete.
+/// license, the model's name (plus its catalog label, speed and description with technical details on), its page, and delete.
 struct ModelDetailScreen: View {
     let asset: CatalogAsset
     let controller: ModelsController
@@ -39,19 +39,20 @@ struct ModelDetailScreen: View {
             Section {
                 if let label = fit.plainLabel, let symbol = fit.symbol {
                     // Inline symbol: a Label as LabeledContent's value lays the row out several hundred points tall.
-                    LabeledContent("On This iPhone") {
+                    LabeledContent("Memory") {
                         Text("\(Image(systemName: symbol)) \(Text(label))")
                             .foregroundStyle(fit.color)
                     }
                 }
+                LabeledContent("Model", value: asset.modelName ?? asset.label)
                 LabeledContent("Size", value: asset.sizeBytes.formatted(.byteCount(style: .file)))
                 if technicalDetails {
-                    LabeledContent("Name", value: asset.label)
+                    LabeledContent("File", value: asset.label)
                     if let speed = asset.capabilities?.estimatedTokensPerSecond, speed > 0 {
                         LabeledContent("Speed on Phones", value: String(localized: "About \(Int(speed.rounded())) tokens per second"))
                     }
                 }
-                LabeledContent("Licence", value: asset.license)
+                LabeledContent("License", value: asset.license)
             }
 
             Section {

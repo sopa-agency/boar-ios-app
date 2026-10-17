@@ -10,7 +10,9 @@ struct SettingsVoiceSection: View {
 
     var body: some View {
         Section {
-            Toggle("Dictation", isOn: bridge.binding({ $0.voiceInputEnabled && state != .unsupported }, { $0.voiceInputEnabled = $1 }))
+            Toggle(isOn: bridge.binding({ $0.voiceInputEnabled && state != .unsupported }, { $0.voiceInputEnabled = $1 })) {
+                SettingsLabel("Dictation", symbol: "mic.fill", color: .red)
+            }
                 .disabled(state == .unsupported)
             if state == .downloadable || state == .downloading {
                 HStack {

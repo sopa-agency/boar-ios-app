@@ -17,7 +17,7 @@ struct SettingsToneSection: View {
                     Label(p.label, systemImage: p.symbol).tag(p.id)
                 }
             } label: {
-                Text("Answer Style")
+                SettingsLabel("Answer Style", symbol: "text.bubble.fill", color: .blue)
             } currentValueLabel: {
                 Text(verbatim: personalities.get(id).label)
             }
@@ -26,7 +26,9 @@ struct SettingsToneSection: View {
                 TextField("Write your own instructions…", text: bridge.binding({ $0.customSystemPrompt ?? "" }, { $0.customSystemPrompt = $1 }), axis: .vertical)
                     .lineLimit(3...8)
             }
-            Toggle("Deep Research", isOn: bridge.binding({ $0.deepResearchMode }, { $0.deepResearchMode = $1 }))
+            Toggle(isOn: bridge.binding({ $0.deepResearchMode }, { $0.deepResearchMode = $1 })) {
+                SettingsLabel("Deep Research", symbol: "flask.fill", color: .indigo)
+            }
         } header: {
             Text("Answers")
         } footer: {

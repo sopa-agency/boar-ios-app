@@ -43,9 +43,17 @@ extension CatalogAsset {
         return shortName.replacing(/\s*\([^)]*\)\s*$/, with: "")
     }
 
+    /// The model's own name without the quantization ("Qwen2.5-1.5B-Instruct"), shown next to the plain name so people
+    /// know which model they get; nil for packs and when it would repeat the plain name.
+    var modelName: String? {
+        guard kind != .corpus else { return nil }
+        let name = shortModelLabel(label)
+        return name == friendlyName ? nil : name
+    }
+
     /// One short line on what it is for ("Quick answers, light on memory").
     var plainPurpose: String {
-        copy?.purpose ?? (kind == .corpus ? String(localized: "Topic pack") : String(localized: "Answer model"))
+        copy?.purpose ?? (kind == .corpus ? String(localized: "Library") : String(localized: "Answer model"))
     }
 
     /// The SF Symbol for its row.

@@ -10,6 +10,9 @@ struct EngineTweaksScreen: View {
     let services: BoarServices
     let bridge: SettingsBridge
 
+    /// The single knobs stay folded under the preset unless asked for (or already customized).
+    @State private var showsEverySetting = false
+
     private var tweaks: EngineTweaks { bridge.read { $0.engineTweaks } }
 
     private func save(_ next: EngineTweaks) {
@@ -48,87 +51,97 @@ struct EngineTweaksScreen: View {
                 Text(preset.map(Self.presetNote) ?? String(localized: "Custom: your own settings below. Pick a preset to start over from it."))
             }
 
-            Section {
-                Picker("Threads", selection: binding(\.threads)) {
-                    autoLabel(auto.threads).tag(Int?.none)
-                    ForEach(1...max(n, 1), id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
+            if preset != nil {
+                Section {
+                    Toggle("Show Every Setting", isOn: $showsEverySetting)
+                } footer: {
+                    Text("Threads, memory, loading and answer limits, one by one. The preset is enough for most people.")
                 }
-                Picker("Prompt Threads", selection: binding(\.threadsBatch)) {
-                    autoLabel(auto.threadsBatch).tag(Int?.none)
-                    ForEach(1...max(n, 1), id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
-                }
-            } header: {
-                Text("CPU")
-            } footer: {
-                Text("More threads than performance cores is usually slower. Answers are written on the GPU where possible.")
             }
 
-            Section {
-                Picker("Context Size", selection: binding(\.contextTokens)) {
-                    autoLabel(auto.nCtx).tag(Int?.none)
-                    ForEach([2048, 3072, 4096, 8192, 16384], id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
+            if showsEverySetting || preset == nil {
+                Section {
+                    Picker("Threads", selection: binding(\.threads)) {
+                        autoLabel(auto.threads).tag(Int?.none)
+                        ForEach(1...max(n, 1), id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
+                    }
+                    Picker("Prompt Threads", selection: binding(\.threadsBatch)) {
+                        autoLabel(auto.threadsBatch).tag(Int?.none)
+                        ForEach(1...max(n, 1), id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
+                    }
+                } header: {
+                    Text("CPU")
+                } footer: {
+                    Text("More threads than performance cores is usually slower. On iPhone, answers run on the CPU.")
                 }
-                Picker("Prompt Batch", selection: binding(\.batch)) {
-                    autoLabel(auto.nBatch).tag(Int?.none)
-                    ForEach([128, 256, 512, 1024, 2048], id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
-                }
-                Picker("Micro-Batch", selection: binding(\.microBatch)) {
-                    autoLabel(auto.nUbatch).tag(Int?.none)
-                    ForEach([64, 128, 256, 512], id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
-                }
-                Picker("KV Cache", selection: binding(\.kvCache)) {
-                    autoLabel(auto.typeK.rawValue).tag(KvType?.none)
-                    ForEach(KvType.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag(Optional($0)) }
-                }
-                Picker("Flash Attention", selection: binding(\.flashAttention)) {
-                    Text("Auto").tag(FlashAttn.auto)
-                    Text("On").tag(FlashAttn.on)
-                    Text("Off").tag(FlashAttn.off)
-                }
-            } header: {
-                Text("Memory")
-            } footer: {
-                Text("Q8_0 and Q4_0 use less memory for the KV cache; on some phones Q8_0 with flash attention generates slower.")
-            }
 
-            Section {
-                Picker("Weights", selection: binding(\.loadMode)) {
-                    Text("Auto (Mapped)").tag(LoadMode?.none)
-                    Text("Mapped + Locked").tag(Optional(LoadMode.mmapMlock))
-                    Text("In Memory").tag(Optional(LoadMode.readAll))
+                Section {
+                    Picker("Context Size", selection: binding(\.contextTokens)) {
+                        autoLabel(auto.nCtx).tag(Int?.none)
+                        ForEach([2048, 3072, 4096, 8192, 16384], id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
+                    }
+                    Picker("Prompt Batch", selection: binding(\.batch)) {
+                        autoLabel(auto.nBatch).tag(Int?.none)
+                        ForEach([128, 256, 512, 1024, 2048], id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
+                    }
+                    Picker("Micro-Batch", selection: binding(\.microBatch)) {
+                        autoLabel(auto.nUbatch).tag(Int?.none)
+                        ForEach([64, 128, 256, 512], id: \.self) { Text(verbatim: "\($0)").tag(Optional($0)) }
+                    }
+                    Picker("KV Cache", selection: binding(\.kvCache)) {
+                        autoLabel(auto.typeK.rawValue).tag(KvType?.none)
+                        ForEach(KvType.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag(Optional($0)) }
+                    }
+                    Picker("Flash Attention", selection: binding(\.flashAttention)) {
+                        Text("Auto").tag(FlashAttn.auto)
+                        Text("On").tag(FlashAttn.on)
+                        Text("Off").tag(FlashAttn.off)
+                    }
+                } header: {
+                    Text("Memory")
+                } footer: {
+                    Text("Q8_0 and Q4_0 use less memory for the KV cache; on some phones Q8_0 with flash attention generates slower.")
                 }
-                Picker("Repacking", selection: binding(\.weightRepack)) {
-                    Text("Auto (On)").tag(Bool?.none)
-                    Text("On").tag(Optional(true))
-                    Text("Off").tag(Optional(false))
-                }
-                Picker("Stream Experts", selection: binding(\.lazyExperts)) {
-                    Text("Auto (Off)").tag(LazyMode?.none)
-                    Text("Auto").tag(Optional(LazyMode.auto))
-                    Text("On").tag(Optional(LazyMode.on))
-                }
-            } header: {
-                Text("Loading")
-            } footer: {
-                Text("Auto maps the model from storage. Repacking reads prompts about 2× faster. After a load that ran out of memory, the next one keeps the weights mapped.")
-            }
 
-            Section {
-                Picker("Thinking", selection: binding(\.thinking)) {
-                    Text("Auto (Off)").tag(Bool?.none)
-                    Text("On").tag(Optional(true))
-                    Text("Off").tag(Optional(false))
+                Section {
+                    Picker("Weights", selection: binding(\.loadMode)) {
+                        Text("Auto (Mapped)").tag(LoadMode?.none)
+                        Text("Mapped + Locked").tag(Optional(LoadMode.mmapMlock))
+                        Text("In Memory").tag(Optional(LoadMode.readAll))
+                    }
+                    Picker("Repacking", selection: binding(\.weightRepack)) {
+                        Text("Auto (On)").tag(Bool?.none)
+                        Text("On").tag(Optional(true))
+                        Text("Off").tag(Optional(false))
+                    }
+                    Picker("Stream Experts", selection: binding(\.lazyExperts)) {
+                        Text("Auto (Off)").tag(LazyMode?.none)
+                        Text("Auto").tag(Optional(LazyMode.auto))
+                        Text("On").tag(Optional(LazyMode.on))
+                    }
+                } header: {
+                    Text("Loading")
+                } footer: {
+                    Text("Auto maps the model from storage. Repacking reads prompts about 2× faster. After a load that ran out of memory, the next one keeps the weights mapped.")
                 }
-                Picker("Time Limit", selection: binding(\.stageTimeoutSeconds)) {
-                    let autoMinutes = Int((Double(EngineTweaks.autoStageTimeoutMs(nPredict: services.settings.maxTokens)) / 60_000).rounded())
-                    Text("Auto (\(autoMinutes) min)").tag(Int?.none)
-                    ForEach([2, 5, 10, 20], id: \.self) { m in Text("\(m) min").tag(Optional(m * 60)) }
-                    Text("No Limit").tag(Optional(0))
+
+                Section {
+                    Picker("Thinking", selection: binding(\.thinking)) {
+                        Text("Auto (Off)").tag(Bool?.none)
+                        Text("On").tag(Optional(true))
+                        Text("Off").tag(Optional(false))
+                    }
+                    Picker("Time Limit", selection: binding(\.stageTimeoutSeconds)) {
+                        let autoMinutes = Int((Double(EngineTweaks.autoStageTimeoutMs(nPredict: services.settings.maxTokens)) / 60_000).rounded())
+                        Text("Auto (\(autoMinutes) min)").tag(Int?.none)
+                        ForEach([2, 5, 10, 20], id: \.self) { m in Text("\(m) min").tag(Optional(m * 60)) }
+                        Text("No Limit").tag(Optional(0))
+                    }
+                } header: {
+                    Text("Answers")
+                } footer: {
+                    Text("Thinking lets a reasoning model think before it answers; Auto keeps it off so the answer isn't cut short. The Auto time limit grows with the answer length; an answer that hits it keeps what it wrote.")
                 }
-            } header: {
-                Text("Answers")
-            } footer: {
-                Text("Thinking lets a reasoning model think before it answers; Auto keeps it off so the answer isn't cut short. The Auto time limit grows with the answer length; an answer that hits it keeps what it wrote.")
             }
 
             Section {

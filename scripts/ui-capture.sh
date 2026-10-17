@@ -2,7 +2,7 @@
 # UI audit capture: builds the app (DEBUG), installs it on the "BOAR Audit iPhone 13" simulator and saves one light and one
 # dark screenshot per screen, each launched straight onto the screen with -uiDemo -uiScreen (no taps, no model).
 #
-#   scripts/ui-capture.sh <out-dir> [--no-build] [--only name,name] [--wait seconds]
+#   [MODES=dark] scripts/ui-capture.sh <out-dir> [--no-build] [--only name,name] [--wait seconds]
 #
 # Output: <out-dir>/<screen>-light.png and -dark.png. DerivedData: the shared .build/DerivedData.
 # The simulator keeps existing afterwards (shut down), so reruns reuse it.
@@ -85,8 +85,11 @@ about-2|about|end
 lock|lock|
 "
 
-for MODE in light dark; do
+for MODE in ${MODES:-light dark}; do
   xcrun simctl ui "$UDID" appearance "$MODE" >/dev/null
+  # Switching the appearance can drop the status bar override: set it again for every mode.
+  xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
+    --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3 --operatorName "" >/dev/null 2>&1
   echo "$SCREENS" | while IFS='|' read -r FILE SCREEN SCROLL; do
     [ -n "$FILE" ] || continue
     if [ -n "$ONLY" ] && ! echo ",$ONLY," | grep -q ",$FILE,"; then continue; fi

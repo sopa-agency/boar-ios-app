@@ -2,8 +2,8 @@ import BoarAppleAI
 import BoarCore
 import SwiftUI
 
-/// Settings → Advanced: technical details, answer length, routing and memory, the answer engine, and the tools for
-/// people who want to look under the hood (engine tweaks, iPhone & storage, benchmark).
+/// Settings → Advanced: answer length, chat memory, the answer engine, this iPhone, and setup again. The tools for people
+/// who want to look under the hood (adaptive routing, engine tweaks, benchmark) appear with Show Technical Details on.
 struct AdvancedSettingsScreen: View {
     @Environment(AppModel.self) private var model
     let services: BoarServices
@@ -15,28 +15,39 @@ struct AdvancedSettingsScreen: View {
         let deep = bridge.read { $0.deepResearchMode }
         let summarize = bridge.read { $0.autoSummarize }
         let turns = bridge.read { $0.historyTurnThreshold }
+        let technical = bridge.read { $0.showLiveStats }
         let apple = model.appleModelAvailability
         Form {
             Section {
-                Toggle("Show Technical Details", isOn: bridge.binding({ $0.showLiveStats }, { $0.showLiveStats = $1 }))
-            } footer: {
-                Text("Shows timings and speed under each answer.")
-            }
-
-            Section {
-                Picker("Answer Length", selection: bridge.binding({ AnswerLength(tokens: $0.maxTokensChoice) }, { $0.maxTokensChoice = $1.tokens })) {
+                Picker(selection: bridge.binding({ AnswerLength(tokens: $0.maxTokensChoice) }, { $0.maxTokensChoice = $1.tokens })) {
                     ForEach(AnswerLength.allCases) { Text($0.title).tag($0) }
+                } label: {
+                    SettingsLabel("Answer Length", symbol: "text.alignleft", color: .blue)
                 }
                 .pickerStyle(.menu)
-                Toggle("Adaptive Routing", isOn: bridge.binding({ $0.adaptiveRoutingEnabled }, { $0.adaptiveRoutingEnabled = $1 }))
+                Picker(selection: $model.backendChoice) {
+                    Text("Downloaded Model").tag(ModelBackend.llama)
+                    Text("Apple Intelligence").tag(ModelBackend.apple)
+                        .selectionDisabled(!apple.isAvailable)
+                } label: {
+                    SettingsLabel("Engine", symbol: "cpu.fill", color: .indigo)
+                }
+                .pickerStyle(.navigationLink)
             } header: {
                 Text("Answers")
             } footer: {
-                Text("Auto fits the answer style (up to \(AppSettings.autoMaxTokens(personalityId: personalityId, deepResearch: deep)) tokens now). Shorter is faster. Adaptive Routing picks the best installed model for each question.")
+                VStack(alignment: .leading) {
+                    Text("Auto fits the answer style (up to \(AppSettings.autoMaxTokens(personalityId: personalityId, deepResearch: deep)) tokens now). Apple Intelligence answers with Apple's built-in model on iPhones that have it.")
+                    if !apple.isAvailable {
+                        Text(apple.userMessage)
+                    }
+                }
             }
 
             Section {
-                Toggle("Summarize Older Turns", isOn: bridge.binding({ $0.autoSummarize }, { $0.autoSummarize = $1 }))
+                Toggle(isOn: bridge.binding({ $0.autoSummarize }, { $0.autoSummarize = $1 })) {
+                    SettingsLabel("Summarize Older Turns", symbol: "text.append", color: .orange)
+                }
                 Stepper(value: bridge.binding({ $0.historyTurnThreshold }, { $0.historyTurnThreshold = $1 }), in: 2...12, step: 2) {
                     Text("Keep \(turns) Recent Turns")
                         .monospacedDigit()
@@ -49,49 +60,50 @@ struct AdvancedSettingsScreen: View {
             }
 
             Section {
-                Picker("Answer Engine", selection: $model.backendChoice) {
-                    Text("Downloaded Model").tag(ModelBackend.llama)
-                    Text("Apple Intelligence").tag(ModelBackend.apple)
-                        .selectionDisabled(!apple.isAvailable)
-                }
-                .pickerStyle(.navigationLink)
-            } footer: {
-                VStack(alignment: .leading) {
-                    Text("Downloaded Model answers with the model you chose in Models. Apple Intelligence uses Apple's built-in model on iPhones that have it.")
-                    if !apple.isAvailable {
-                        Text(apple.userMessage)
-                    }
-                }
-            }
-
-            Section {
-                NavigationLink {
-                    EngineTweaksScreen(services: services, bridge: bridge)
-                } label: {
-                    LabeledContent {
-                        Text(bridge.read { $0.engineTweaks.isAuto } ? "Auto" : "Custom")
-                    } label: {
-                        Label("Engine Tweaks", systemImage: "slider.horizontal.below.rectangle")
-                    }
-                }
                 NavigationLink {
                     DeviceInfoScreen(services: services)
                 } label: {
-                    Label("iPhone & Storage", systemImage: "iphone")
+                    SettingsLabel("iPhone & Storage", symbol: "iphone", color: .gray)
                 }
-                if let evaluation = model.evaluation {
-                    NavigationLink {
-                        EvaluationScreen(controller: evaluation, chatBusy: model.chat?.isAnswering ?? false)
-                    } label: {
-                        Label("Benchmark", systemImage: Symbols.benchmark)
-                    }
+                Button(action: model.reopenSetup) {
+                    SettingsLabel("Run Setup Again", symbol: "arrow.clockwise", color: .teal)
                 }
+                .tint(.primary)
+            } footer: {
+                Text("Run Setup Again checks your models and library.")
             }
 
             Section {
-                Button("Run Setup Again", systemImage: Symbols.retry) { model.reopenSetup() }
+                Toggle(isOn: bridge.binding({ $0.showLiveStats }, { $0.showLiveStats = $1 })) {
+                    SettingsLabel("Show Technical Details", symbol: "chevron.left.forwardslash.chevron.right", color: .mint)
+                }
+                if technical {
+                    Toggle(isOn: bridge.binding({ $0.adaptiveRoutingEnabled }, { $0.adaptiveRoutingEnabled = $1 })) {
+                        SettingsLabel("Adaptive Routing", symbol: "arrow.triangle.branch", color: .purple)
+                    }
+                    NavigationLink {
+                        EngineTweaksScreen(services: services, bridge: bridge)
+                    } label: {
+                        LabeledContent {
+                            Text(bridge.read { $0.engineTweaks.isAuto } ? "Auto" : "Custom")
+                        } label: {
+                            SettingsLabel("Engine Tweaks", symbol: "slider.horizontal.3", color: .gray)
+                        }
+                    }
+                    if let evaluation = model.evaluation {
+                        NavigationLink {
+                            EvaluationScreen(controller: evaluation, chatBusy: model.chat?.isAnswering ?? false)
+                        } label: {
+                            SettingsLabel("Benchmark", symbol: "gauge.with.dots.needle.67percent", color: .green)
+                        }
+                    }
+                }
+            } header: {
+                Text("For Developers")
             } footer: {
-                Text("Checks your models and library again.")
+                Text(technical
+                     ? "Timings and speed show under each answer. Adaptive Routing picks the best installed model for each question."
+                     : "Shows timings under each answer, plus the engine settings and the benchmark.")
             }
         }
         .navigationTitle("Advanced")

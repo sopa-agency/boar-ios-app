@@ -1,7 +1,7 @@
 import BoarModels
 import SwiftUI
 
-/// One topic pack: name, what it adds and its size (or the download progress), and one trailing accessory
+/// One part of the library: name, what it adds and its size (or the download progress), and one trailing accessory
 /// (download, progress with cancel, preparing, or the installed checkmark). Delete is a swipe.
 struct PackRow: View {
     let pack: CatalogAsset

@@ -68,7 +68,7 @@ struct BrowseScreen: View {
                 if !controller.hfResults.isEmpty { Text("Hugging Face") }
             } footer: {
                 if !controller.hfResults.isEmpty {
-                    Text("Not checked by BOAR. Look at the model's page for its licence before you use it.")
+                    Text("Not checked by BOAR. Look at the model's page for its license before you use it.")
                 }
             }
         }
