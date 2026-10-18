@@ -18,11 +18,11 @@ struct ChatView: View {
     /// The mic shows when voice input is on in Settings and this iPhone has the on-device transcriber.
     private var voiceOn: Bool { chat.services.settings.voiceInputEnabled && VoiceInputController.supported }
 
-    /// The model answering on this iPhone (the steps card under the question shows what an answer is doing).
+    /// The model answering and where it runs (the steps card under the question shows what an answer is doing).
     private var subtitle: String {
         if chat.loadingModel { return String(localized: "Loading the model…") }
         guard let name = chat.modelName, !chat.noModel else { return String(localized: "No answer model") }
-        return String(localized: "\(name) · on this iPhone")
+        return "\(name) · \(chat.modelPlace)"
     }
 
     /// The open chat's title; a new chat is just BOAR.
@@ -48,7 +48,7 @@ struct ChatView: View {
         }
         .navigationTitle(Text(verbatim: title))
         .navigationSubtitle(Text(subtitle))
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             ChatToolbar(chat: chat, onNewChat: model.newChat)
         }

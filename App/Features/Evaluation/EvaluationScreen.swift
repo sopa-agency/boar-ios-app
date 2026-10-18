@@ -40,9 +40,9 @@ struct EvaluationScreen: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .navigationTitle("Benchmark")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             if controller.runId != nil && !controller.running {
                 ToolbarItem(placement: .primaryAction) {

@@ -19,7 +19,7 @@ struct KnowledgeStep: View {
                 Text("Sizes are the whole download, answer model included.")
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         // The header is the first row: no extra list margin between it and the navigation bar.
         .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {

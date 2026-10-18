@@ -17,7 +17,7 @@ struct VoiceButton: View {
             }
         }
         .accessibilityLabel(voice.active ? Text("Stop Dictation") : Text("Dictate"))
-        .accessibilityHint(voice.active ? Text("Keeps the words heard so far") : Text("Speak your question; it's transcribed on this iPhone"))
+        .accessibilityHint(voice.active ? Text("Keeps the words heard so far") : Text("Speak your question; it's transcribed on this \(Platform.deviceNoun)"))
         .alert("Dictation", item: $voice.error) { _ in
         } message: { error in
             Text(error)

@@ -23,9 +23,9 @@ struct ToneSheet: View {
                     Text("Splits your question into parts and researches each one. Slower.")
                 }
             }
-            .listStyle(.insetGrouped)
+            .groupedListStyle()
             .navigationTitle("Answer Style")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close, action: close)

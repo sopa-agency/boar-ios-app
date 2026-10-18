@@ -21,7 +21,7 @@ struct SettingsToneSection: View {
             } currentValueLabel: {
                 Text(verbatim: personalities.get(id).label)
             }
-            .pickerStyle(.navigationLink)
+            .drillDownPickerStyle()
             if id == "custom" {
                 TextField("Write your own instructions…", text: bridge.binding({ $0.customSystemPrompt ?? "" }, { $0.customSystemPrompt = $1 }), axis: .vertical)
                     .lineLimit(3...8)
@@ -35,7 +35,7 @@ struct SettingsToneSection: View {
             VStack(alignment: .leading) {
                 Text("\(personalities.get(id).description) Deep Research splits your question into parts. Slower.")
                 if let missing = missingSearchModel {
-                    Label("The search model (\(missing)) isn't on this iPhone, so answers can't use your library. Run Setup Again in Advanced.", systemImage: Symbols.caution)
+                    Label("The search model (\(missing)) isn't on this \(Platform.deviceNoun), so answers can't use your library. Run Setup Again in Advanced.", systemImage: Symbols.caution)
                         .foregroundStyle(.orange)
                 }
             }

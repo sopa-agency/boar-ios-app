@@ -8,6 +8,10 @@ struct BoarApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 
+    #if DEBUG && os(macOS)
+    init() { DebugSnapshot.probeWindows() }
+    #endif
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -17,6 +21,11 @@ struct BoarApp: App {
                 // A chat tapped in Spotlight.
                 .onContinueUserActivity(CSSearchableItemActionType) { IntentInbox.shared.open($0) }
         }
+        #if os(macOS)
+        // The chat window opens at every launch, also one started in the background (UI capture).
+        .defaultLaunchBehavior(.presented)
+        .defaultSize(width: 1100, height: 760)
+        #endif
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background: model.didEnterBackground()

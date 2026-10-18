@@ -18,7 +18,7 @@ struct ModelStep: View {
     var body: some View {
         List {
             SetupHeader(title: "Answer Model",
-                        message: "BOAR writes its answers with this model, right on your iPhone. You can change it later in Models.")
+                        message: "BOAR writes its answers with this model, right on your \(Platform.deviceNoun). You can change it later in Models.")
             Section {
                 ForEach(tiers) { m in
                     ModelChoiceRow(model: m, flow: flow)
@@ -45,7 +45,7 @@ struct ModelStep: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         // The header is the first row: no extra list margin between it and the navigation bar.
         .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {

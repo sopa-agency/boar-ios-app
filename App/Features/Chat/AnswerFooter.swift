@@ -46,6 +46,6 @@ struct AnswerFooter: View {
     }
 
     private func copy() {
-        UIPasteboard.general.string = shown
+        Platform.copy(shown)
     }
 }

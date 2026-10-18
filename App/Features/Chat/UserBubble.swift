@@ -33,6 +33,6 @@ struct UserBubble: View {
     }
 
     private func copy() {
-        UIPasteboard.general.string = text
+        Platform.copy(text)
     }
 }

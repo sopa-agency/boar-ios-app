@@ -24,7 +24,7 @@ struct StorageSummary: View {
                 .accessibilityHidden(true)
             }
             Label {
-                Text("\(freeBytes.map(Self.format) ?? "—") free on this iPhone")
+                Text("\(freeBytes.map(Self.format) ?? "—") free on this \(Platform.deviceNoun)")
                     .monospacedDigit()
             } icon: {
                 Image(systemName: Symbols.storage)

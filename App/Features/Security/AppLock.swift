@@ -42,7 +42,7 @@ final class AppLock {
         locked = on
     }
 
-    /// "Face ID", "Touch ID", "Optic ID" or "Passcode", as this iPhone unlocks.
+    /// "Face ID", "Touch ID", "Optic ID" or "Passcode", as this \(Platform.deviceNoun) unlocks.
     var methodName: String {
         let c = LAContext()
         _ = c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
@@ -183,7 +183,7 @@ final class AppLock {
         if let la = error as? LAError {
             switch la.code {
             case .userCancel, .systemCancel, .appCancel: return nil
-            case .passcodeNotSet: return String(localized: "Set a passcode for this iPhone in Settings to use the lock.")
+            case .passcodeNotSet: return String(localized: "Set a passcode for this \(Platform.deviceNoun) in Settings to use the lock.")
             case .biometryLockout: return String(localized: "Too many failed attempts. Unlock with your passcode.")
             default: break
             }

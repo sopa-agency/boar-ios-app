@@ -13,9 +13,9 @@ struct LockScreen: View {
             Label("BOAR is locked", systemImage: "lock.fill")
         } description: {
             if lock.keyLost {
-                Text("The key that opens your chats is gone (this iPhone's passcode was turned off). The chats can't be read any more.")
+                Text("The key that opens your chats is gone (this \(Platform.deviceNoun)'s passcode was turned off). The chats can't be read any more.")
             } else {
-                Text("Your saved chats are encrypted on this iPhone.")
+                Text("Your saved chats are encrypted on this \(Platform.deviceNoun).")
             }
             if let error = lock.error {
                 Text(error).foregroundStyle(.red)

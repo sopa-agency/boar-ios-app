@@ -19,10 +19,10 @@ struct SetupView: View {
                 }
             }
             .navigationTitle(flow.step == .welcome ? Text(verbatim: "") : Text("Step \(flow.step.rawValue) of 4"))
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 if flow.step == .model || flow.step == .knowledge {
-                    ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItem(placement: .leadingBar) {
                         Button("Back", systemImage: "chevron.backward", action: back)
                     }
                 }
@@ -34,8 +34,8 @@ struct SetupView: View {
             }
         }
         // Downloads go fastest with BOAR open: keep the screen on while setup runs.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onAppear { Platform.keepAwake(true) }
+        .onDisappear { Platform.keepAwake(false) }
         .onChange(of: scenePhase) { _, phase in if phase == .active { flow.onForeground() } }
     }
 

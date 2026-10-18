@@ -26,6 +26,8 @@ final class ChatController {
     private(set) var modelLabel: String?
     /// The answering model's plain name ("Fast", "Accurate"), for the chat's subtitle.
     private(set) var modelName: String?
+    /// Where it runs: "on this \(Platform.deviceNoun)", "on this Mac", "on mac-mini.local:8080".
+    private(set) var modelPlace = String(localized: "on this \(Platform.deviceNoun)")
     private(set) var noModel = false
     private(set) var technicalDetails = false
     private(set) var loadingModel = false
@@ -104,8 +106,17 @@ final class ChatController {
         if services.backend == .apple && AppleModelAvailability.current.isAvailable {
             modelLabel = String(localized: "Apple on-device model")
             modelName = modelLabel
+            modelPlace = String(localized: "on this \(Platform.deviceNoun)")
+            noModel = false
+        } else if services.backend == .remote, let server = RemoteConfig.server(services.settings) {
+            modelLabel = services.host.current.map { $0.info.name } ?? server.displayName
+            // "Qwen2.5-1.5B-Instruct-Q4_K_M" → "Qwen2.5-1.5B-Instruct": the quantization says nothing to a reader.
+            modelName = services.host.current.map { shortModelLabel($0.info.name).replacing(/[-_.](I?Q\d\w*|BF16|F16|F32)$/, with: "") }
+                ?? String(localized: "Network model")
+            modelPlace = String(localized: "on \(server.displayName)")
             noModel = false
         } else {
+            modelPlace = String(localized: "on this \(Platform.deviceNoun)")
             modelLabel = m.map { shortModelLabel($0.label) }
             modelName = m?.friendlyName
             noModel = m == nil
@@ -116,7 +127,7 @@ final class ChatController {
 
     /// Loads the model when the chat opens, so the first answer doesn't wait for it.
     func preload() {
-        guard services.activeModel() != nil || services.backend == .apple, !loadingModel else { return }
+        guard services.activeModel() != nil || services.backend != .llama, !loadingModel else { return }
         loadingModel = true
         let services = services
         Task {
@@ -124,7 +135,7 @@ final class ChatController {
             let crash = services.loadGuard.consume()
             self.loadingModel = false
             self.loadCrash = crash
-            if crash != nil { self.refreshModel() }
+            if crash != nil || services.backend == .remote { self.refreshModel() }
         }
     }
 
@@ -319,6 +330,9 @@ final class ChatController {
         do {
             if services.host.current == nil { enter(.loadingModel, answerId: answerId) }
             guard let session = await services.activeSession() else {
+                if services.backend == .remote {
+                    throw ChatError.remoteUnreachable(services.host.lastRemoteError ?? String(localized: "Add the Mac's address in Settings → Advanced → Engine."))
+                }
                 noModel = true
                 throw ChatError.noModel
             }
@@ -514,11 +528,13 @@ final class ChatController {
 enum ChatError: LocalizedError {
     case noModel
     case adaptive(String)
+    case remoteUnreachable(String)
 
     var errorDescription: String? {
         switch self {
         case .noModel: String(localized: "No answer model is installed.")
         case .adaptive(let w): String(localized: "Adaptive routing produced no answer: \(w)")
+        case .remoteUnreachable(let why): why
         }
     }
 }

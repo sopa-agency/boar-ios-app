@@ -12,6 +12,8 @@ enum DebugLaunch {
     static let screen: String? = UserDefaults.standard.string(forKey: "uiScreen")
     /// `-uiDemo`.
     static let demo: Bool = ProcessInfo.processInfo.arguments.contains("-uiDemo")
+    /// `-uiRemote <address>`: answers come from llama-server at that address ("Mac on Your Network").
+    static let remote: String? = UserDefaults.standard.string(forKey: "uiRemote")
     /// `-uiScroll <points>` or `-uiScroll end`.
     static let scroll: String? = UserDefaults.standard.string(forKey: "uiScroll")
     /// iPhone 13 memory: the demo shows the owner's phone numbers, not the Mac's.

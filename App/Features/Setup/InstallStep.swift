@@ -26,7 +26,7 @@ struct InstallStep: View {
                     Section {
                         Button("Restart Downloads", systemImage: Symbols.retry, action: flow.restartDownloads)
                     } footer: {
-                        Text("Downloads not moving? Restarting keeps the bytes already on the iPhone.")
+                        Text("Downloads not moving? Restarting keeps the bytes already on the \(Platform.deviceNoun).")
                     }
                 }
                 if !flow.failed.isEmpty {
@@ -48,7 +48,7 @@ struct InstallStep: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         // The header is the first row: no extra list margin between it and the navigation bar.
         .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {

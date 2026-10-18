@@ -22,7 +22,7 @@ struct SettingsDisplaySection: View {
         } header: {
             Text("Display")
         } footer: {
-            Text("Text size follows your iPhone's Dynamic Type setting.")
+            Text("Text size follows your \(Platform.deviceNoun)'s Dynamic Type setting.")
         }
     }
 }

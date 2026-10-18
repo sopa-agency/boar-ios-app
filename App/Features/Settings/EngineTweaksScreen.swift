@@ -46,7 +46,7 @@ struct EngineTweaksScreen: View {
                 } currentValueLabel: {
                     Text(preset.map(Self.presetName) ?? String(localized: "Custom"))
                 }
-                .pickerStyle(.navigationLink)
+                .drillDownPickerStyle()
             } footer: {
                 Text(preset.map(Self.presetNote) ?? String(localized: "Custom: your own settings below. Pick a preset to start over from it."))
             }
@@ -150,14 +150,14 @@ struct EngineTweaksScreen: View {
             } footer: {
                 VStack(alignment: .leading) {
                     if !resolved.notes.isEmpty {
-                        Text("Adjusted for this iPhone: \(resolved.notes.joined(separator: "; ")).")
+                        Text("Adjusted for this \(Platform.deviceNoun): \(resolved.notes.joined(separator: "; ")).")
                     }
                     Text("Auto is what we measured best on real phones; anything you set wins. Changes apply from the next answer.")
                 }
             }
         }
         .navigationTitle("Engine Tweaks")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 
     static func presetName(_ p: TweakPreset) -> String {
@@ -174,7 +174,7 @@ struct EngineTweaksScreen: View {
         case .run: String(localized: "The fastest answers, with more heat and battery use.")
         case .path: String(localized: "What we measured best on real phones. Balanced.")
         case .forage: String(localized: "Cooler and easier on the battery. Slower answers.")
-        case .cool: String(localized: "For a hot iPhone. The slowest answers.")
+        case .cool: String(localized: "For a hot \(Platform.deviceNoun). The slowest answers.")
         }
     }
 }

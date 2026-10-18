@@ -50,7 +50,7 @@ struct SettingsRecoverySection: View {
         .confirmationDialog("Clear all chat history?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Clear Chat History", role: .destructive, action: clearChats)
         } message: {
-            Text("Every saved chat and message on this iPhone is deleted. Models, documents and settings stay.")
+            Text("Every saved chat and message on this \(Platform.deviceNoun) is deleted. Models, documents and settings stay.")
         }
         .confirmationDialog("Reset all settings?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Reset Settings", role: .destructive, action: resetSettings)

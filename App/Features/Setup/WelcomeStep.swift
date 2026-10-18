@@ -28,11 +28,11 @@ struct WelcomeStep: View {
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 SetupBottomButton(title: "Get Your Library", action: next)
-                Text("Downloads once, over Wi‑Fi. Nothing you ask leaves this iPhone.")
+                Text("Downloads once, over Wi‑Fi. Nothing you ask leaves this \(Platform.deviceNoun).")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -54,7 +54,7 @@ struct WelcomeStep: View {
                 .rotationEffect(.degrees(3))
                 .offset(x: 44, y: 72)
             LibraryCard(title: "Encyclopedia", detail: "50,000 article intros", symbol: "book.pages",
-                        fill: Color(.label), ink: Color(.systemBackground), width: 252, height: 158)
+                        fill: Color.labelColor, ink: Color.baseBackground, width: 252, height: 158)
                 .rotationEffect(.degrees(-1))
                 .offset(x: 14, y: 144)
         }

@@ -50,9 +50,11 @@ enum DebugRouter {
         if let scroll = DebugLaunch.scroll {
             // Lists fill in lazily: a second pass lands on the right offset once the rows are there.
             try? await Task.sleep(for: .seconds(2.2))
+            #if canImport(UIKit)
             DebugScroll.scroll(to: scroll)
             try? await Task.sleep(for: .milliseconds(500))
             DebugScroll.scroll(to: scroll)
+            #endif
         }
     }
 

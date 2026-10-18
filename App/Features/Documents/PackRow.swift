@@ -39,7 +39,7 @@ struct PackRow: View {
         .confirmationDialog("Delete \(pack.friendlyName)?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: remove)
         } message: {
-            Text("This frees \(FeatureFormat.megabytes(pack.sizeBytes)) on your iPhone. Its topics can't be searched until you download it again.")
+            Text("This frees \(FeatureFormat.megabytes(pack.sizeBytes)) on your \(Platform.deviceNoun). Its topics can't be searched until you download it again.")
         }
     }
 

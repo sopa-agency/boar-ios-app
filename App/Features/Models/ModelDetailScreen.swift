@@ -78,11 +78,11 @@ struct ModelDetailScreen: View {
             }
         }
         .navigationTitle(asset.friendlyName)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .confirmationDialog("Delete \(asset.friendlyName)?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: remove)
         } message: {
-            Text("This frees \(FeatureFormat.megabytes(asset.sizeBytes)) on your iPhone. You can download it again later.")
+            Text("This frees \(FeatureFormat.megabytes(asset.sizeBytes)) on your \(Platform.deviceNoun). You can download it again later.")
         }
     }
 

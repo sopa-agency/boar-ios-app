@@ -18,14 +18,14 @@ struct LoadCrashNotice: View {
         }
     }
 
-    /// "Accurate needed more memory than this iPhone had free, so BOAR closed while loading it. Answers now use Fast."
+    /// "Accurate needed more memory than this \(Platform.deviceNoun) had free, so BOAR closed while loading it. Answers now use Fast."
     private func message(_ crash: LoadGuard.Crash) -> String {
         let crashed = name(crash.crashedModelId, crash.crashedLabel)
         if crash.fallbackLabel.isEmpty {
-            return String(localized: "\(crashed) needed more memory than this iPhone had free, so BOAR closed while loading it. Pick a smaller model.")
+            return String(localized: "\(crashed) needed more memory than this \(Platform.deviceNoun) had free, so BOAR closed while loading it. Pick a smaller model.")
         }
         let fallback = name(crash.fallbackModelId, crash.fallbackLabel)
-        return String(localized: "\(crashed) needed more memory than this iPhone had free, so BOAR closed while loading it. Answers now use \(fallback).")
+        return String(localized: "\(crashed) needed more memory than this \(Platform.deviceNoun) had free, so BOAR closed while loading it. Answers now use \(fallback).")
     }
 
     /// The plain name the rest of the app uses ("Fast", "Accurate").

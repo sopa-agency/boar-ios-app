@@ -1,6 +1,5 @@
 import BoarCore
 import SwiftUI
-import UIKit
 
 /// Settings → Advanced → iPhone & Storage (android TelemetrySection / UsageStatsContent): this iPhone, what BOAR uses
 /// now, and the benchmarks it ran. Read only; nothing here leaves the phone.
@@ -21,7 +20,7 @@ struct DeviceInfoScreen: View {
                 if let name = DeviceName.current {
                     ValueRow(label: "Model", value: name)
                 }
-                ValueRow(label: "iOS Version", value: UIDevice.current.systemVersion)
+                ValueRow(label: "\(Platform.systemName) Version", value: Platform.systemVersion)
                 ValueRow(label: "Memory", value: DeviceStorage.physicalMemoryBytes.formatted(.byteCount(style: .memory)))
                 if !topology.cores.isEmpty {
                     ValueRow(label: "Processor Cores", value: String(localized: "\(topology.cores.count) (\(performance) performance)"))
@@ -48,11 +47,11 @@ struct DeviceInfoScreen: View {
             } header: {
                 Text("BOAR")
             } footer: {
-                Text("Nothing here leaves your iPhone.")
+                Text("Nothing here leaves your \(Platform.deviceNoun).")
             }
         }
-        .navigationTitle("iPhone & Storage")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("\(Platform.deviceNoun) & Storage")
+        .inlineNavigationTitle()
         .task {
             footprint = AppMemory.footprintBytes()
             free = (try? await services.background { _ in DeviceStorage.availableBytes() }) ?? nil

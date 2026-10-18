@@ -3,6 +3,7 @@ import BoarAppleAI
 import BoarCore
 import BoarLlama
 import BoarModels
+import BoarRemote
 import Foundation
 import os
 
@@ -28,6 +29,9 @@ actor SessionHost: ModelHost {
 
     private var llama: LlamaSession?
     private var apple: (any TextModelSession)?
+    private var remote: RemoteSession?
+    /// Why the last connection to the Mac on the network failed, for the chat's error row.
+    private let remoteError = OSAllocatedUnfairLock<String?>(initialState: nil)
     private var filename: String?
     private var residentId: String?
     private var residentRepacked = false
@@ -152,6 +156,30 @@ actor SessionHost: ModelHost {
         return model
     }
 
+    /// The model served by llama-server on another computer in the network; frees a local model. nil when it can't be
+    /// reached (`lastRemoteError` says why).
+    func loadRemote(_ server: RemoteServer) async -> (any TextModelSession)? {
+        if let remote, remote.server == server { return remote }
+        await closeAll()
+        do {
+            let session = try await RemoteSession.connect(server)
+            remote = session
+            remoteError.withLock { $0 = nil }
+            context.withLock { $0 = session.capabilities.contextTokens }
+            loadTime.withLock { $0 = nil }
+            resident.withLock { $0 = session }
+            return session
+        } catch {
+            let message = (error as? RemoteServerError)?.description ?? String(describing: error)
+            remoteError.withLock { $0 = message }
+            Self.log.error("remote server \(server.displayName, privacy: .public) unreachable: \(message, privacy: .public)")
+            return nil
+        }
+    }
+
+    /// The last failed connection to the Mac on the network, in plain words.
+    nonisolated var lastRemoteError: String? { remoteError.withLock { $0 } }
+
     /// Frees the model; the next answer loads it again (with changed Advanced tweaks, or another model).
     func unload() async {
         let previous = tail
@@ -165,8 +193,10 @@ actor SessionHost: ModelHost {
         context.withLock { $0 = nil }
         if let llama { await llama.close() }
         if let apple { await apple.close() }
+        if let remote { await remote.close() }
         llama = nil
         apple = nil
+        remote = nil
         filename = nil
         residentId = nil
     }

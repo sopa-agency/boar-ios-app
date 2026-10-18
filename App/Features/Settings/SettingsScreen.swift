@@ -41,7 +41,7 @@ struct SettingsScreen: View {
             SettingsRecoverySection(services: services, bridge: bridge)
         }
         .navigationTitle(AppScreen.settings.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .debugPush("settings-advanced") { AdvancedSettingsScreen(services: services, bridge: bridge) }
         .debugPush("settings-engine") { EngineTweaksScreen(services: services, bridge: bridge) }
         .debugPush("device-info") { DeviceInfoScreen(services: services) }

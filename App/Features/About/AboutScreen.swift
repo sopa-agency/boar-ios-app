@@ -38,7 +38,7 @@ struct AboutScreen: View {
 
             Section {
                 AboutFeatureRow(title: "Works Offline", symbol: Symbols.offline,
-                                text: "Answers come from models and a library on this iPhone. No internet needed.")
+                                text: "Answers come from models and a library on this \(Platform.deviceNoun). No internet needed.")
                 AboutFeatureRow(title: "Stays on Your iPhone", symbol: "lock.iphone",
                                 text: "Your questions, chats and documents never leave it.")
                 AboutFeatureRow(title: "Measure It Yourself", symbol: Symbols.benchmark,
@@ -65,11 +65,11 @@ struct AboutScreen: View {
             } header: {
                 Text("Engine")
             } footer: {
-                Text("Answers are AI-generated from the sources BOAR finds on this iPhone. They are not reviewed by clinicians or experts.")
+                Text("Answers are AI-generated from the sources BOAR finds on this \(Platform.deviceNoun). They are not reviewed by clinicians or experts.")
             }
         }
         .navigationTitle(AppScreen.about.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 
     private var sqliteVersion: String { SqliteDatabase.version }

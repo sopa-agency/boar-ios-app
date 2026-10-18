@@ -72,15 +72,15 @@ struct BrowseScreen: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .overlay {
             if noResults {
                 ContentUnavailableView.search
             }
         }
         .navigationTitle("Find More Models")
-        .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $controller.hfQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search models"))
+        .inlineNavigationTitle()
+        .searchable(text: $controller.hfQuery, placement: .alwaysVisible, prompt: Text("Search models"))
         .onSubmit(of: .search, browse)
         // Opening the page lists what's trending in the default bucket, without typing anything.
         .task { if !controller.hfSearched { controller.hfBrowse() } }

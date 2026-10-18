@@ -49,9 +49,9 @@ struct SessionsSidebar: View {
         .navigationTitle(Text(verbatim: "BOAR"))
         // One compact bar: Settings on the left, New Chat on the right, the title between them. No large title row
         // and no bottom bar holding a lone button.
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .leadingBar) {
                 Button("Settings", systemImage: AppScreen.settings.symbol, action: openSettings)
             }
             ToolbarItem(placement: .primaryAction) {
@@ -68,7 +68,7 @@ struct SessionsSidebar: View {
         .confirmationDialog("Delete this chat?", item: $deleting, titleVisibility: .visible) { session in
             Button("Delete", role: .destructive) { delete(session) }
         } message: { session in
-            Text("\"\(session.title)\" and its messages are deleted from this iPhone.")
+            Text("\"\(session.title)\" and its messages are deleted from this \(Platform.deviceNoun).")
         }
     }
 

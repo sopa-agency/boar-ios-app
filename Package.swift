@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "BoarAnswer", targets: ["BoarAnswer"]),
         .library(name: "BoarLlama", targets: ["BoarLlama"]),
         .library(name: "BoarAppleAI", targets: ["BoarAppleAI"]),
+        .library(name: "BoarRemote", targets: ["BoarRemote"]),
     ],
     dependencies: [
         .package(url: "https://github.com/facebook/zstd.git", exact: "1.5.7"),
@@ -25,6 +26,7 @@ let package = Package(
         .binaryTarget(name: "llama", path: "Vendor/llama.xcframework"),
         .target(name: "BoarLlama", dependencies: ["BoarCore", "llama"]),
         .target(name: "BoarAppleAI", dependencies: ["BoarCore"]),
+        .target(name: "BoarRemote", dependencies: ["BoarCore"]),
         .testTarget(name: "BoarCoreTests", dependencies: ["BoarCore"]),
         .testTarget(name: "BoarRoutingTests", dependencies: ["BoarRouting"]),
         .testTarget(name: "BoarRAGTests", dependencies: ["BoarRAG"]),
@@ -32,6 +34,7 @@ let package = Package(
         .testTarget(name: "BoarAnswerTests", dependencies: ["BoarAnswer"]),
         .testTarget(name: "BoarLlamaTests", dependencies: ["BoarLlama"]),
         .testTarget(name: "BoarAppleAITests", dependencies: ["BoarAppleAI"]),
+        .testTarget(name: "BoarRemoteTests", dependencies: ["BoarRemote"]),
     ],
     swiftLanguageModes: [.v6]
 )

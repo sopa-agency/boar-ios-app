@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG && canImport(UIKit)
 import UIKit
 
 /// `-uiScroll`: scrolls the screen's main list by moving its scroll view, so long screens can be captured in several

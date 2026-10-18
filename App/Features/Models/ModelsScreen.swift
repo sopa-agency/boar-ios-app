@@ -57,7 +57,7 @@ struct ModelsScreen: View {
 
             if !tooBig.isEmpty || !apple.isAvailable {
                 Section {
-                    DisclosureGroup("Needs a Bigger iPhone", isExpanded: $showBigger) {
+                    DisclosureGroup("Needs More Memory", isExpanded: $showBigger) {
                         if !apple.isAvailable { AppleModelRow(controller: controller, availability: apple) }
                         ForEach(tooBig) { row($0) }
                     }
@@ -70,9 +70,9 @@ struct ModelsScreen: View {
                 StorageSummary(usedBytes: usedBytes, freeBytes: freeBytes)
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .navigationTitle(AppScreen.models.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
@@ -97,7 +97,7 @@ struct ModelsScreen: View {
     }
 
     private var listFooter: some View {
-        Text("Models run on this iPhone. BOAR uses one at a time.")
+        Text("Models run on this \(Platform.deviceNoun). BOAR uses one at a time.")
     }
 
     private func row(_ asset: CatalogAsset) -> some View {

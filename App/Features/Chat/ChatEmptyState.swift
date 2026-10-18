@@ -1,13 +1,16 @@
 import BoarAnswer
 import SwiftUI
 
-/// The home screen: a few topic rows resting just above the question field (the keyboard opens with it), each listing
-/// questions the built-in library answers. The answer style lives in the composer's style button.
+/// The home screen: a few topic rows resting just above the question field (the keyboard opens with it). A tap on a topic
+/// shows its questions in their place, each answered by the built-in library. The answer style lives in the composer's
+/// style button.
 struct ChatEmptyState: View {
     let noModel: Bool
     let chat: ChatController
     let onAsk: (String) -> Void
     @Environment(AppModel.self) private var model
+    /// The topic whose questions are showing; nil shows the topics.
+    @State private var openTopic: String?
 
     var body: some View {
         // Sits on the composer when it fits; scrolls when it doesn't (a notice on top, large text sizes).
@@ -32,10 +35,17 @@ struct ChatEmptyState: View {
                         .buttonStyle(.borderedProminent)
                 }
             } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(HomeTopic.all) { topic in
-                        TopicRow(topic: topic, onAsk: onAsk)
+                let topics = HomeTopic.all
+                if let topic = topics.first(where: { $0.id == openTopic }) {
+                    TopicQuestions(topic: topic, onAsk: onAsk, onBack: { show(nil) })
+                        .transition(.opacity.combined(with: .move(edge: .trailing)))
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(topics) { topic in
+                            TopicRow(topic: topic, onOpen: { show(topic.id) })
+                        }
                     }
+                    .transition(.opacity.combined(with: .move(edge: .leading)))
                 }
             }
         }
@@ -43,6 +53,10 @@ struct ChatEmptyState: View {
         .padding(.vertical)
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
+    }
+
+    private func show(_ topic: String?) {
+        withAnimation(.snappy) { openTopic = topic }
     }
 
     private func openModels() {

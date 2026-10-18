@@ -17,11 +17,11 @@ extension CatalogAsset {
         case "qwen3-4b-instruct-2507-q4km":
             Copy(name: String(localized: "Accurate"), purpose: String(localized: "Better explanations, a little slower"), symbol: "graduationcap")
         case "qwen2.5-7b-instruct-q4km":
-            Copy(name: String(localized: "Qwen 7B"), purpose: String(localized: "Stronger reasoning, needs a big iPhone"), symbol: "cube")
+            Copy(name: String(localized: "Qwen 7B"), purpose: String(localized: "Stronger reasoning, needs more memory"), symbol: "cube")
         case "lfm2.5-8b-a1b-q4km":
-            Copy(name: String(localized: "LFM 8B"), purpose: String(localized: "Thinks before answering, needs a big iPhone"), symbol: "cube")
+            Copy(name: String(localized: "LFM 8B"), purpose: String(localized: "Thinks before answering, needs more memory"), symbol: "cube")
         case "gemma-4-e4b-it-q4_0":
-            Copy(name: String(localized: "Gemma 4"), purpose: String(localized: "Google's on-device model, needs a big iPhone"), symbol: "cube")
+            Copy(name: String(localized: "Gemma 4"), purpose: String(localized: "Google's on-device model, needs more memory"), symbol: "cube")
         case "phi-3.5-mini-instruct-q4km":
             Copy(name: String(localized: "Phi 3.5 Mini"), purpose: String(localized: "Compact general model"), symbol: "cube")
         case "bge-small-en-v1.5-q8":
@@ -69,9 +69,9 @@ extension Compatibility {
     /// The RAM-fit verdict in plain words; nil when unknown.
     var plainLabel: LocalizedStringKey? {
         switch self {
-        case .green: "Fits this iPhone"
-        case .yellow: "May be slow on this iPhone"
-        case .red: "Too big for this iPhone"
+        case .green: "Fits this \(Platform.deviceNoun)"
+        case .yellow: "May be slow on this \(Platform.deviceNoun)"
+        case .red: "Too big for this \(Platform.deviceNoun)"
         case .unknown: nil
         }
     }

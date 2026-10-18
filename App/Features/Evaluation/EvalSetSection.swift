@@ -36,9 +36,9 @@ extension EvalQuestionSet.Kind {
     func detail(count: Int, checked: Int) -> LocalizedStringKey {
         switch self {
         case .quick:
-            "^[\(count) question](inflect: true) from the public research bench, one or two per topic. Every answer is checked on this iPhone."
+            "^[\(count) question](inflect: true) from the public research bench, one or two per topic. Every answer is checked on this \(Platform.deviceNoun)."
         case .bench:
-            "All \(count) public questions of the BOAR research bench. \(checked) are checked on this iPhone; venue, first-aid and open-ended answers are judged on a computer."
+            "All \(count) public questions of the BOAR research bench. \(checked) are checked on this \(Platform.deviceNoun); venue, first-aid and open-ended answers are judged on a computer."
         case .smoke:
             "The app's original \(count) questions, for comparing with earlier and Android runs. No fact check."
         }

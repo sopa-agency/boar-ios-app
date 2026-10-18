@@ -2,7 +2,6 @@ import BoarAnswer
 import BoarCore
 import Foundation
 import Observation
-import UIKit
 
 /// The Evaluation screen's state (port of android `EvaluationViewModel`, extended with the public bench v0.1 sets,
 /// docs/BENCHMARK-SCREEN.md): a question set against the chosen models, graded offline as it runs, saved after each answer
@@ -105,7 +104,7 @@ final class EvaluationController {
         error = nil
         self.requestId = requestId
         // A long run with the phone on the desk: the screen stays on (keepScreenOn).
-        UIApplication.shared.isIdleTimerDisabled = true
+        Platform.keepAwake(true)
         let runner = runner
         let services = services
         Task {
@@ -133,7 +132,7 @@ final class EvaluationController {
             running = false
             stopping = false
             progress = nil
-            UIApplication.shared.isIdleTimerDisabled = false
+            Platform.keepAwake(false)
         }
     }
 

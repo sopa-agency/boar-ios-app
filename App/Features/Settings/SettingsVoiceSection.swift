@@ -42,9 +42,9 @@ struct SettingsVoiceSection: View {
         } footer: {
             VStack(alignment: .leading) {
                 if state == .unsupported {
-                    Text("Dictation isn't available on this iPhone.")
+                    Text("Dictation isn't available on this \(Platform.deviceNoun).")
                 } else {
-                    Text("Speech is recognized on your iPhone. The audio never leaves it.")
+                    Text("Speech is recognized on your \(Platform.deviceNoun). The audio never leaves it.")
                 }
                 if let error {
                     Text(error).foregroundStyle(.red)

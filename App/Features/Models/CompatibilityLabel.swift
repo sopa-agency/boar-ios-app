@@ -1,7 +1,7 @@
 import BoarModels
 import SwiftUI
 
-/// The RAM-fit verdict for this iPhone as one small line ("May be slow on this iPhone"), outline symbol in its status color.
+/// The RAM-fit verdict for this iPhone as one small line ("May be slow on this \(Platform.deviceNoun)"), outline symbol in its status color.
 struct CompatibilityLabel: View {
     let fit: Compatibility
 

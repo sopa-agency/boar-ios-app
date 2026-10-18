@@ -44,7 +44,7 @@ struct DocumentsScreen: View {
                     ContentUnavailableView {
                         Label("No Collections Yet", systemImage: Symbols.library)
                     } description: {
-                        Text("Add files or photos of pages. BOAR reads them on this iPhone and never uploads them.")
+                        Text("Add files or photos of pages. BOAR reads them on this \(Platform.deviceNoun) and never uploads them.")
                     } actions: {
                         addMenu
                             .buttonStyle(.bordered)
@@ -88,9 +88,9 @@ struct DocumentsScreen: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .navigationTitle(AppScreen.documents.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 addMenu

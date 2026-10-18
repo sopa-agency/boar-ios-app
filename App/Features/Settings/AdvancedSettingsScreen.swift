@@ -29,18 +29,25 @@ struct AdvancedSettingsScreen: View {
                     Text("Downloaded Model").tag(ModelBackend.llama)
                     Text("Apple Intelligence").tag(ModelBackend.apple)
                         .selectionDisabled(!apple.isAvailable)
+                    Text("Mac on Your Network").tag(ModelBackend.remote)
                 } label: {
                     SettingsLabel("Engine", symbol: "cpu.fill", color: .indigo)
                 }
-                .pickerStyle(.navigationLink)
+                .drillDownPickerStyle()
             } header: {
                 Text("Answers")
             } footer: {
                 VStack(alignment: .leading) {
-                    Text("Auto fits the answer style (up to \(AppSettings.autoMaxTokens(personalityId: personalityId, deepResearch: deep)) tokens now). Apple Intelligence answers with Apple's built-in model on iPhones that have it.")
+                    Text("Auto fits the answer style (up to \(AppSettings.autoMaxTokens(personalityId: personalityId, deepResearch: deep)) tokens now). Apple Intelligence answers with Apple's built-in model where available; Mac on Your Network sends the writing to llama-server on another Mac.")
                     if !apple.isAvailable {
                         Text(apple.userMessage)
                     }
+                }
+            }
+
+            if model.backend == .remote {
+                RemoteServerSection(settings: services.settings) {
+                    Task { await services.host.unload(); model.chat?.refreshModel() }
                 }
             }
 
@@ -63,7 +70,7 @@ struct AdvancedSettingsScreen: View {
                 NavigationLink {
                     DeviceInfoScreen(services: services)
                 } label: {
-                    SettingsLabel("iPhone & Storage", symbol: "iphone", color: .gray)
+                    SettingsLabel("\(Platform.deviceNoun) & Storage", symbol: "iphone", color: .gray)
                 }
                 Button(action: model.reopenSetup) {
                     SettingsLabel("Run Setup Again", symbol: "arrow.clockwise", color: .teal)
@@ -107,6 +114,6 @@ struct AdvancedSettingsScreen: View {
             }
         }
         .navigationTitle("Advanced")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 }

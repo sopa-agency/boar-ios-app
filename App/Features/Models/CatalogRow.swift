@@ -55,7 +55,7 @@ struct CatalogRow: View {
         .confirmationDialog("Delete \(asset.friendlyName)?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: remove)
         } message: {
-            Text("This frees \(FeatureFormat.megabytes(asset.sizeBytes)) on your iPhone. You can download it again later.")
+            Text("This frees \(FeatureFormat.megabytes(asset.sizeBytes)) on your \(Platform.deviceNoun). You can download it again later.")
         }
         .confirmationDialog("Remove from the list?", isPresented: $confirmUnlist, titleVisibility: .visible) {
             Button("Remove", role: .destructive, action: unlist)

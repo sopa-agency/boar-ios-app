@@ -3,6 +3,7 @@ import BoarCore
 import BoarLlama
 import BoarModels
 import BoarRAG
+import BoarRemote
 import Foundation
 import os
 
@@ -167,10 +168,15 @@ final class BoarServices: @unchecked Sendable {
         set { settings.setJSONValue(newValue == .llama ? nil : .string(newValue.rawValue), forKey: ModelBackend.settingsKey) }
     }
 
-    /// The session the default path answers with: Apple's model when chosen and available, else the active GGUF
-    /// loaded through the host; nil when no model is installed or it fails to load.
+    /// The session the default path answers with: Apple's model when chosen and available, the Mac on the network when
+    /// chosen (nil while it can't be reached, so the answer says why), else the active GGUF loaded through the host; nil
+    /// when no model is installed or it fails to load.
     func activeSession() async -> (any TextModelSession)? {
         if backend == .apple, let apple = await host.loadApple() { return apple }
+        if backend == .remote {
+            guard let server = RemoteConfig.server(settings) else { return nil }
+            return await host.loadRemote(server)
+        }
         guard let m = answerModel() else { return nil }
         return await host.loadSession(m.id)
     }
@@ -185,6 +191,8 @@ final class BoarServices: @unchecked Sendable {
 enum ModelBackend: String, Sendable, CaseIterable, Identifiable {
     case llama
     case apple
+    /// llama-server on another computer in the same network (a Mac mini); search and chats stay on this device.
+    case remote
     static let settingsKey = "iosModelBackend"
     var id: String { rawValue }
 }

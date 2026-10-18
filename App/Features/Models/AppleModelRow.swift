@@ -2,7 +2,7 @@ import BoarAppleAI
 import SwiftUI
 
 /// Apple's on-device model, in the same row shape as the catalog: tapping it switches to it when this iPhone has
-/// Apple Intelligence (iPhone 13: not eligible, so it sits under "Needs a Bigger iPhone").
+/// Apple Intelligence (iPhone 13: not eligible, so it sits under "Needs More Memory").
 struct AppleModelRow: View {
     let controller: ModelsController
     let availability: AppleModelAvailability
@@ -25,7 +25,7 @@ struct AppleModelRow: View {
                             } else if availability.isAvailable {
                                 Text("Built into iOS, nothing to download")
                             } else {
-                                Text("Needs an iPhone with Apple Intelligence")
+                                Text("Needs Apple Intelligence")
                             }
                         }
                         .font(.subheadline)

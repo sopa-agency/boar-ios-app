@@ -1,12 +1,11 @@
 import Foundation
-import UIKit
 
-/// The device line of an exported trace ("iPhone14,5 iOS 26.6"; the simulator reports the iPhone it simulates).
+/// The device line of an exported trace ("iPhone14,5 iOS 26.6"; the simulator reports the \(Platform.deviceNoun) it simulates).
 @MainActor
 enum EvalHost {
     static var description: String {
         let id = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine
-        return "\(id) iOS \(UIDevice.current.systemVersion)"
+        return "\(id) \(Platform.systemName) \(Platform.systemVersion)"
     }
 
     private static var machine: String {

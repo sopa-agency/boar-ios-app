@@ -30,7 +30,7 @@ struct LibraryCard: View {
         .frame(width: width, height: height, alignment: .leading)
         // Opaque: the tint sits on the system background so the covers behind never show through.
         .background {
-            RoundedRectangle(cornerRadius: 18).fill(Color(.systemBackground))
+            RoundedRectangle(cornerRadius: 18).fill(Color.baseBackground)
             RoundedRectangle(cornerRadius: 18).fill(fill)
         }
         .accessibilityElement(children: .combine)

@@ -7,6 +7,7 @@ struct RootView: View {
 
     var body: some View {
         content
+            .groupedFormStyle()
             .overlay {
                 if let lock = model.lock, lock.enabled {
                     if lock.locked {

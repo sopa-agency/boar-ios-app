@@ -35,10 +35,10 @@ struct SourceSheet: View {
                     }
                 }
             }
-            .listStyle(.insetGrouped)
+            .groupedListStyle()
             .navigationTitle(source.title)
             .navigationSubtitle(Text("Source \(source.number)"))
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close, action: close)

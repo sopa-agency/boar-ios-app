@@ -86,7 +86,7 @@ final class VoiceInputController {
     private static func message(_ error: Error) -> String {
         switch error as? VoiceTranscriberError {
         case .microphonePermissionDenied?: String(localized: "BOAR needs the microphone for dictation. Allow it in Settings → Privacy & Security → Microphone.")
-        case .speechUnavailable?, .unsupportedLocale?: String(localized: "On-device dictation isn't available on this iPhone.")
+        case .speechUnavailable?, .unsupportedLocale?: String(localized: "On-device dictation isn't available on this \(Platform.deviceNoun).")
         case .assetsUnavailable?: String(localized: "The English speech model couldn't be downloaded. Try again when online.")
         default: error.localizedDescription
         }

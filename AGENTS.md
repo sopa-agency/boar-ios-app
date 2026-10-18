@@ -7,6 +7,7 @@ export DEVELOPER_DIR=/Applications/Xcode-27.0.0.app/Contents/Developer   # alway
 bash scripts/fetch-llama.sh                                              # pinned llama.cpp b11010 XCFramework → Vendor/
 swift test --scratch-path .build/<your-name> --filter <Target>Tests      # engine tests on the Mac host
 xcodegen generate && xcodebuild -project Boar.xcodeproj -scheme Boar -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath .build/DerivedData build
+xcodebuild -project Boar.xcodeproj -scheme BoarMac -destination 'platform=macOS' -derivedDataPath .build/DerivedData CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build   # native Mac app (ad-hoc signed, sandboxed)
 ```
 
 ## Layout
@@ -20,7 +21,8 @@ xcodegen generate && xcodebuild -project Boar.xcodeproj -scheme Boar -destinatio
 | `Sources/BoarAnswer` | answer pipeline, deep research, follow-up, plan executor, chat store, suggestions, device eval, share results | `answer/`, `chat/`, `eval/` |
 | `Sources/BoarLlama` | llama.cpp session over the C API, conforms to the model seam | `Engine.kt`, `cpp/boar_jni.cpp` |
 | `Sources/BoarAppleAI` | Apple on-device model (Foundation Models) and iOS 27 extras behind the same seam | — |
-| `App/` | SwiftUI app (XcodeGen `project.yml`) | `app/src/main/java/.../` |
+| `Sources/BoarRemote` | "Mac on Your Network": llama-server on another computer (OpenAI-compatible streaming) behind the same seam; only generation goes there, search and chats stay on the device | — |
+| `App/` | SwiftUI app (XcodeGen `project.yml`): one source tree, two targets, `Boar` (iOS/iPadOS) and `BoarMac` (native macOS, `App/Mac/` holds its plist and entitlements) | `app/src/main/java/.../` |
 | `Fixtures/golden/` | golden fixtures copied from android-native at `Fixtures/SOURCE_SHA` | `engine/src/test/` |
 
 `.ref/` is a read-only copy of the Kotlin source (refresh with `scripts/sync-reference.sh`). Never edit it.
@@ -50,6 +52,19 @@ Any work in `App/` follows the `swiftui-pro` skill (Paul Hudson, MIT, installed 
 - Downloads: background `URLSession`; models live in Application Support, excluded from backup.
 - Voice: SpeechAnalyzer / SpeechTranscriber on device. OCR: Vision document recognition. Siri: App Intents + App Shortcuts ("Ask BOAR").
 - Bundle id `team.sopa.boar.native` (coexists with the Expo build on the test iPhone). Signing team comes from the git-ignored `Local.xcconfig`.
+
+## Mac app
+
+- `BoarMac` builds the same `App/` sources natively for macOS 26. iOS-only SwiftUI and UIKit calls go through `App/Sources/Platform/` (`.inlineNavigationTitle()`, `.groupedListStyle()`, `.drillDownPickerStyle()`, `.compactSectionSpacing()`, `.alwaysVisible`, `.leadingBar`, `Color.baseBackground`, `Platform.copy`, `Platform.keepAwake`, `Platform.deviceNoun`); new screens use those instead of the iOS-only API so both targets keep compiling. Copy says "this \(Platform.deviceNoun)", never "this iPhone".
+- Sandboxed (network client, user-selected files, microphone, photos); data lives in `~/Library/Containers/team.sopa.boar.native`. Never run a DEBUG `-uiDemo` build unsandboxed: the demo wipes `Application Support/BOAR`.
+- llama.cpp uses Metal on the Mac by default (`BOAR_METAL=0` turns it off).
+- UI capture without stealing focus: `scripts/mac-capture.sh <out> chat,settings-advanced [light|dark]` (launches in the background with `-uiDemo -uiScreen … -uiSnapshot 7`, captures only BOAR's window with `screencapture -l`).
+
+## Mac on Your Network (remote engine)
+
+- Settings → Advanced → Engine → "Mac on Your Network": an address (`mac-mini.local:8080`) and an optional API key (Keychain). Retrieval, the library and chats stay on the device; generation streams from llama-server.
+- On the serving Mac: `scripts/serve-remote.sh <model.gguf> [port] [api-key]` (binds 0.0.0.0, `--jinja`). Do not start it on the research Mac mini without r4to's OK: it competes with the running arms.
+- Tests: `swift test --filter BoarRemoteTests` (pure); `BOAR_REMOTE_URL=http://127.0.0.1:8199 swift test --filter RemoteSmokeTests` against a real server. DEBUG launch arg `-uiRemote <address>` selects the engine and checks the connection on launch.
 
 ## Devices
 

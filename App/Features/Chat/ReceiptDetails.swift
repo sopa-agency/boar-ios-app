@@ -23,9 +23,9 @@ struct ReceiptDetails: View {
                     ReceiptRow(label: "Words written", symbol: "pencil.line", value: tokenCount(receipt.tokens))
                 }
             }
-            .listStyle(.insetGrouped)
+            .groupedListStyle()
             .navigationTitle("Performance Details")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close, action: close)

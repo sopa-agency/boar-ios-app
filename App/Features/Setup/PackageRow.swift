@@ -9,7 +9,7 @@ struct PackageRow: View {
     private var selected: Bool { flow.package == plan.package }
 
     private var size: String {
-        if plan.downloadBytes == 0 { return String(localized: "Already on this iPhone") }
+        if plan.downloadBytes == 0 { return String(localized: "Already on this \(Platform.deviceNoun)") }
         if plan.downloadBytes == plan.installedBytes { return FeatureFormat.megabytes(plan.downloadBytes) }
         return String(localized: "\(FeatureFormat.megabytes(plan.downloadBytes)) to download")
     }

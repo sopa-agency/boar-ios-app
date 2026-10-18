@@ -81,6 +81,9 @@ final class AppModel {
         PerfMonitor.start()
         #if DEBUG
         DemoFiles.reset()
+        #if os(macOS)
+        DebugSnapshot.scheduleIfRequested()
+        #endif
         #endif
         do {
             let open = BoarPerf.begin("services.open")
@@ -90,6 +93,10 @@ final class AppModel {
             Self.migrateTechnicalDetails(services)
             #if DEBUG
             await DemoSeed.run(services: services)
+            if let remote = DebugLaunch.remote {
+                services.backend = .remote
+                RemoteConfig.setAddress(remote, services.settings)
+            }
             #endif
             appearance = AppAppearance(storedId: services.settings.themeId)
             let chat = ChatController(services: services)
@@ -104,7 +111,7 @@ final class AppModel {
                 // The demo's "installed" models are empty files: nothing may try to load them. The load starts 600 ms
                 // after the chat appears, past its first render: on the iPhone 13 (2 performance cores) loading
                 // alongside that render made a ~0.3 s launch microhang.
-                if !DebugLaunch.demo {
+                if !DebugLaunch.demo || services.backend == .remote {
                     Task {
                         try? await Task.sleep(for: .milliseconds(600))
                         chat.preload()
