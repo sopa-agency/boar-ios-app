@@ -20,6 +20,7 @@ struct ChatEmptyState: View {
         .defaultScrollAnchor(noModel ? .center : .bottom, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
+        .onAppear { BuiltinLibraryRefresh.run(services: chat.services) }
     }
 
     private var content: some View {
