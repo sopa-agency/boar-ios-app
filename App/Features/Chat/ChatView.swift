@@ -35,7 +35,7 @@ struct ChatView: View {
     var body: some View {
         Group {
             if chat.messages.isEmpty {
-                ChatEmptyState(suggestions: chat.suggestions, noModel: chat.noModel, chat: chat, onAsk: send, onFill: fill, onTones: showTones)
+                ChatEmptyState(suggestions: chat.suggestions, noModel: chat.noModel, chat: chat, onAsk: send, onFill: fill)
             } else {
                 ChatConversation(chat: chat, onReuse: reuse, onOpenSource: open)
             }
@@ -68,6 +68,16 @@ struct ChatView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { voice.cancel() }
         }
+        // A new chat opens ready to type, as Messages and ChatGPT do.
+        .onAppear(perform: focusIfEmpty)
+        .onChange(of: chat.messages.isEmpty) { _, empty in
+            if empty { focusIfEmpty() }
+        }
+    }
+
+    private func focusIfEmpty() {
+        guard chat.messages.isEmpty, !chat.noModel else { return }
+        composerFocused = true
     }
 
     private func showTones() {
