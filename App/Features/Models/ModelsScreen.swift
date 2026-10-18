@@ -23,54 +23,15 @@ struct ModelsScreen: View {
     private var tooBig: [CatalogAsset] { notOnPhone.filter { fit($0) == .red } }
 
     var body: some View {
-        List {
-            if appleActive || !inUse.isEmpty {
-                Section("In Use") {
-                    if appleActive { AppleModelRow(controller: controller, availability: apple) }
-                    ForEach(inUse) { row($0) }
-                }
-            }
-
-            if !onPhone.isEmpty || (apple.isAvailable && !appleActive) {
-                Section("On This iPhone") {
-                    if apple.isAvailable && !appleActive { AppleModelRow(controller: controller, availability: apple) }
-                    ForEach(onPhone) { row($0) }
-                }
-            }
-
-            if !available.isEmpty {
-                // The list footer goes under the last section; an empty footer would still leave a gap.
-                if tooBig.isEmpty && apple.isAvailable {
-                    Section {
-                        ForEach(available) { row($0) }
-                    } header: {
-                        Text("Available")
-                    } footer: {
-                        listFooter
-                    }
-                } else {
-                    Section("Available") {
-                        ForEach(available) { row($0) }
-                    }
-                }
-            }
-
-            if !tooBig.isEmpty || !apple.isAvailable {
-                Section {
-                    DisclosureGroup("Needs More Memory", isExpanded: $showBigger) {
-                        if !apple.isAvailable { AppleModelRow(controller: controller, availability: apple) }
-                        ForEach(tooBig) { row($0) }
-                    }
-                } footer: {
-                    listFooter
-                }
-            }
-
-            Section("Storage") {
-                StorageSummary(usedBytes: usedBytes, freeBytes: freeBytes)
-            }
+        Group {
+        #if os(macOS)
+        // A Mac window has room for both: the list on the left, the selected model's details on the right.
+        MasterDetail {
+            modelList
+        } detail: {
+            macDetail
         }
-        .groupedListStyle()
+        .onAppear { if detail == nil { detail = controller.activeLlm } }
         .navigationTitle(AppScreen.models.title)
         .inlineNavigationTitle()
         .toolbar {
@@ -82,10 +43,25 @@ struct ModelsScreen: View {
                 }
             }
         }
-        .navigationDestination(item: $detail) { id in
-            if let asset = controller.items.first(where: { $0.id == id }) {
-                ModelDetailScreen(asset: asset, controller: controller)
+        #else
+        modelList
+            .navigationTitle(AppScreen.models.title)
+            .inlineNavigationTitle()
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink {
+                        BrowseScreen(controller: controller)
+                    } label: {
+                        Label("Find More Models", systemImage: "plus")
+                    }
+                }
             }
+            .navigationDestination(item: $detail) { id in
+                if let asset = controller.items.first(where: { $0.id == id }) {
+                    ModelDetailScreen(asset: asset, controller: controller)
+                }
+            }
+        #endif
         }
         .onAppear(perform: controller.refresh)
         .task(id: controller.present) { await measureStorage() }
@@ -96,12 +72,82 @@ struct ModelsScreen: View {
         .modelsToast(controller)
     }
 
+    private var modelList: some View {
+        #if os(macOS)
+        List(selection: $detail) { listContent }
+        #else
+        List { listContent }
+            .groupedListStyle()
+        #endif
+    }
+
+    @ViewBuilder private var listContent: some View {
+        if appleActive || !inUse.isEmpty {
+            Section("In Use") {
+                if appleActive { AppleModelRow(controller: controller, availability: apple) }
+                ForEach(inUse) { row($0) }
+            }
+        }
+
+        if !onPhone.isEmpty || (apple.isAvailable && !appleActive) {
+            Section("On This \(Platform.deviceNoun)") {
+                if apple.isAvailable && !appleActive { AppleModelRow(controller: controller, availability: apple) }
+                ForEach(onPhone) { row($0) }
+            }
+        }
+
+        if !available.isEmpty {
+            // The list footer goes under the last section; an empty footer would still leave a gap.
+            if tooBig.isEmpty && apple.isAvailable {
+                Section {
+                    ForEach(available) { row($0) }
+                } header: {
+                    Text("Available")
+                } footer: {
+                    listFooter
+                }
+            } else {
+                Section("Available") {
+                    ForEach(available) { row($0) }
+                }
+            }
+        }
+
+        if !tooBig.isEmpty || !apple.isAvailable {
+            Section {
+                DisclosureGroup("Needs More Memory", isExpanded: $showBigger) {
+                    if !apple.isAvailable { AppleModelRow(controller: controller, availability: apple) }
+                    ForEach(tooBig) { row($0) }
+                }
+            } footer: {
+                listFooter
+            }
+        }
+
+        Section("Storage") {
+            StorageSummary(usedBytes: usedBytes, freeBytes: freeBytes)
+        }
+    }
+
+    #if os(macOS)
+    @ViewBuilder private var macDetail: some View {
+        if let id = detail, let asset = controller.items.first(where: { $0.id == id }) {
+            ModelDetailScreen(asset: asset, controller: controller, embedded: true)
+                .id(id)
+        } else {
+            ContentUnavailableView("Select a Model", systemImage: Symbols.model,
+                                   description: Text("Its details, and the button to use or download it, appear here."))
+        }
+    }
+    #endif
+
     private var listFooter: some View {
         Text("Models run on this \(Platform.deviceNoun). BOAR uses one at a time.")
     }
 
     private func row(_ asset: CatalogAsset) -> some View {
         CatalogRow(asset: asset, controller: controller) { detail = asset.id }
+            .tag(asset.id)
     }
 
     private func fit(_ asset: CatalogAsset) -> Compatibility {

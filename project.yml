@@ -136,6 +136,10 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.reference
         LSMinimumSystemVersion: "26.0"
+        # Selectable answer text hands its citation links to the system on the Mac; this brings them back to BOAR.
+        CFBundleURLTypes:
+          - CFBundleURLName: team.sopa.boar.source
+            CFBundleURLSchemes: [boar-source]
         NSMicrophoneUsageDescription: BOAR listens to your question on this Mac when you dictate. The audio never leaves the device.
         NSSpeechRecognitionUsageDescription: BOAR turns your dictated question into text on this Mac. Nothing is sent to a server.
         NSPhotoLibraryUsageDescription: BOAR reads the photos you choose to turn the text in them into searchable documents on this Mac.

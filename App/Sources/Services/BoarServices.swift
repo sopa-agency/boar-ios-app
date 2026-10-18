@@ -40,7 +40,7 @@ final class BoarServices: @unchecked Sendable {
 
     init(filesDir: URL = AppPaths.filesDir) throws {
         self.filesDir = filesDir
-        let settings = AppSettings(store: UserDefaultsKeyValueStore())
+        let settings = AppSettings(store: UserDefaultsKeyValueStore(defaults: AppPaths.defaults))
         self.settings = settings
         baseCatalog = try Catalog.bundled()
         var personalities = try Personalities.bundled()

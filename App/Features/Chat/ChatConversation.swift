@@ -30,6 +30,10 @@ struct ChatConversation: View {
             .frame(maxWidth: .infinity)
         }
         .scrollPosition($position)
+        #if os(macOS)
+        // A crisp edge under the title bar: the answer text doesn't blur into the window title.
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        #endif
         // Keeps the end of the streaming answer in view unless the reader scrolled up.
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
         .scrollDismissesKeyboard(.interactively)

@@ -4,6 +4,7 @@ import SwiftUI
 struct MarkdownBlockView: View {
     let block: MarkdownBlocks.Block
     let sourceCount: Int
+    var answerId: String? = nil
 
     var body: some View {
         switch block {
@@ -36,6 +37,6 @@ struct MarkdownBlockView: View {
     }
 
     private func inline(_ s: String) -> AttributedString {
-        MarkdownBlocks.inline(s, sourceCount: sourceCount)
+        MarkdownBlocks.inline(s, sourceCount: sourceCount, answerId: answerId)
     }
 }

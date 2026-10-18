@@ -29,7 +29,7 @@ struct DeviceInfoScreen: View {
                     ValueRow(label: "Free Storage", value: free.formatted(.byteCount(style: .file)))
                 }
             } header: {
-                Text("iPhone")
+                Text(verbatim: Platform.deviceNoun)
             }
 
             Section {

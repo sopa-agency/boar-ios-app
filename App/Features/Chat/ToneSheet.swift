@@ -32,6 +32,7 @@ struct ToneSheet: View {
                 }
             }
         }
+        .macSheetSize(width: 440, height: 520)
         .presentationDetents([.medium, .large])
     }
 

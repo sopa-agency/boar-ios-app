@@ -12,7 +12,7 @@ struct EvaluationScreen: View {
 
     var body: some View {
         let summary = controller.summary
-        List {
+        GroupedList {
             EvalSetSection(controller: controller)
             EvalConfigsSection(controller: controller)
             EvalRunSection(controller: controller, chatBusy: chatBusy)
@@ -40,7 +40,7 @@ struct EvaluationScreen: View {
                 }
             }
         }
-        .groupedListStyle()
+        .readableWidth(760)
         .navigationTitle("Benchmark")
         .inlineNavigationTitle()
         .toolbar {

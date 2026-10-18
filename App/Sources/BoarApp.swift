@@ -13,29 +13,63 @@ struct BoarApp: App {
     #endif
 
     var body: some Scene {
-        WindowGroup {
-            RootView()
-                .environment(model)
-                .preferredColorScheme(model.appearance.colorScheme)
-                .task { await model.start() }
-                // A chat tapped in Spotlight.
-                .onContinueUserActivity(CSSearchableItemActionType) { IntentInbox.shared.open($0) }
-        }
         #if os(macOS)
+        // One main window (the chat and its sidebar share one model), the Settings window (⌘,) and About in the app menu.
+        Window(Text(verbatim: "BOAR"), id: "main") {
+            root
+                .frame(minWidth: 900, minHeight: 560)
+                .onOpenURL { url in if url.scheme == "boar-source" { model.citationRequest = url } }
+        }
         // The chat window opens at every launch, also one started in the background (UI capture).
         .defaultLaunchBehavior(.presented)
-        .defaultSize(width: 1100, height: 760)
-        #endif
-        .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .background: model.didEnterBackground()
-            case .active: model.didBecomeActive()
-            default: break
-            }
+        .defaultSize(width: 1240, height: 800)
+        .windowResizability(.contentMinSize)
+        .commands { BoarCommands(model: model) }
+        .onChange(of: scenePhase, phaseChanged)
+        .backgroundTask(.urlSession(BackgroundDownloads.identifier)) {
+            await BackgroundDownloads.shared.handleEvents()
         }
+
+        Settings {
+            MacSettingsView()
+                .environment(model)
+                .preferredColorScheme(model.appearance.colorScheme)
+        }
+
+        Window("About BOAR", id: "about") {
+            AboutScreen()
+                .frame(width: 440, height: 600)
+                .preferredColorScheme(model.appearance.colorScheme)
+        }
+        .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+        #else
+        WindowGroup {
+            root
+        }
+        .onChange(of: scenePhase, phaseChanged)
         // Downloads that finished while BOAR was suspended or not running.
         .backgroundTask(.urlSession(BackgroundDownloads.identifier)) {
             await BackgroundDownloads.shared.handleEvents()
+        }
+        #endif
+    }
+
+    private var root: some View {
+        RootView()
+            .environment(model)
+            .preferredColorScheme(model.appearance.colorScheme)
+            .task { await model.start() }
+            // A chat tapped in Spotlight.
+            .onContinueUserActivity(CSSearchableItemActionType) { IntentInbox.shared.open($0) }
+    }
+
+    private func phaseChanged(_ old: ScenePhase, _ phase: ScenePhase) {
+        switch phase {
+        case .background: model.didEnterBackground()
+        case .active: model.didBecomeActive()
+        default: break
         }
     }
 }

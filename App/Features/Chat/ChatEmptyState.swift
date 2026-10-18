@@ -17,7 +17,12 @@ struct ChatEmptyState: View {
         ScrollView {
             content
         }
+        #if os(macOS)
+        // A Mac window has room: the topics sit in the middle as a grid, under a heading.
+        .defaultScrollAnchor(.center, for: .alignment)
+        #else
         .defaultScrollAnchor(noModel ? .center : .bottom, for: .alignment)
+        #endif
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .onAppear { BuiltinLibraryRefresh.run(services: chat.services) }
@@ -41,12 +46,17 @@ struct ChatEmptyState: View {
                     TopicQuestions(topic: topic, onAsk: onAsk, onBack: { show(nil) })
                         .transition(.opacity.combined(with: .move(edge: .trailing)))
                 } else {
+                    #if os(macOS)
+                    topicGrid(topics)
+                        .transition(.opacity.combined(with: .move(edge: .leading)))
+                    #else
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(topics) { topic in
                             TopicRow(topic: topic, onOpen: { show(topic.id) })
                         }
                     }
                     .transition(.opacity.combined(with: .move(edge: .leading)))
+                    #endif
                 }
             }
         }
@@ -55,6 +65,38 @@ struct ChatEmptyState: View {
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
     }
+
+    #if os(macOS)
+    private func topicGrid(_ topics: [HomeTopic]) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("What do you want to know?")
+                    .font(.largeTitle.bold())
+                Text("Pick a topic for ideas, or type your own question below.")
+                    .foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 10)], spacing: 10) {
+                ForEach(topics) { topic in
+                    Button {
+                        show(topic.id)
+                    } label: {
+                        Label {
+                            Text(topic.name)
+                                .foregroundStyle(.primary)
+                        } icon: {
+                            Image(systemName: topic.symbol)
+                                .foregroundStyle(topic.color)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .accessibilityHint(Text("Shows questions to ask"))
+                }
+            }
+        }
+    }
+    #endif
 
     private func show(_ topic: String?) {
         withAnimation(.snappy) { openTopic = topic }

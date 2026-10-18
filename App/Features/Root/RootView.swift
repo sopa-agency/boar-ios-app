@@ -6,19 +6,42 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        #if os(macOS)
+        // The Mac's sidebar sits in its own layer above an overlay: a locked BOAR shows only the lock screen.
+        if let lock = model.lock, lock.enabled, lock.locked {
+            LockScreen(lock: lock)
+        } else {
+            main
+        }
+        #else
+        main
+        #endif
+    }
+
+    private var main: some View {
         content
             .groupedFormStyle()
             .overlay {
                 if let lock = model.lock, lock.enabled {
                     if lock.locked {
                         LockScreen(lock: lock)
-                    } else if scenePhase != .active {
+                    } else if coversContent {
                         PrivacyCover()
                     }
                 }
             }
             .onChange(of: IntentInbox.shared.question) { _, _ in model.drainInbox() }
             .onChange(of: IntentInbox.shared.sessionId) { _, _ in model.drainInbox() }
+    }
+
+    /// The iPhone covers the chats in the app switcher; a Mac window behind another app stays readable, so the cover
+    /// shows only once it is hidden or minimized.
+    private var coversContent: Bool {
+        #if os(macOS)
+        scenePhase == .background
+        #else
+        scenePhase != .active
+        #endif
     }
 
     @ViewBuilder private var content: some View {

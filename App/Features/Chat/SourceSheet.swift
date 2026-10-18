@@ -31,7 +31,7 @@ struct SourceSheet: View {
                             Label("Open Full Article", systemImage: "safari")
                         }
                     } footer: {
-                        Text("Opens in Safari. Needs internet.")
+                        Text("Opens in your browser. Needs internet.")
                     }
                 }
             }
@@ -48,6 +48,7 @@ struct SourceSheet: View {
                 }
             }
         }
+        .macSheetSize(width: 520, height: 560)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

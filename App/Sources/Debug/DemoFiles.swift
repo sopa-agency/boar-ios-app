@@ -12,8 +12,8 @@ enum DemoFiles {
     static func reset() {
         guard DebugLaunch.demo else { return }
         let fm = FileManager.default
-        let bundleId = Bundle.main.bundleIdentifier ?? "team.sopa.boar.native"
-        UserDefaults.standard.removePersistentDomain(forName: bundleId)
+        // The demo's own settings suite (AppPaths.defaults), never the app's real preferences.
+        UserDefaults.standard.removePersistentDomain(forName: "team.sopa.boar.native.demo")
         try? fm.removeItem(at: AppPaths.filesDir)
         try? fm.createDirectory(at: AppPaths.filesDir, withIntermediateDirectories: true)
         // The setup screens need an empty phone; every other screen needs a ready one.

@@ -6,6 +6,8 @@ import SwiftUI
 struct ModelDetailScreen: View {
     let asset: CatalogAsset
     let controller: ModelsController
+    /// Shown beside the list (Mac): a header instead of the navigation title, and the download button here too.
+    var embedded = false
     @Environment(\.dismiss) private var dismiss
     @State private var confirmRemove = false
 
@@ -25,6 +27,9 @@ struct ModelDetailScreen: View {
 
     var body: some View {
         Form {
+            if embedded {
+                header
+            }
             Section {
                 Label {
                     Text(verbatim: asset.plainPurpose)
@@ -56,6 +61,9 @@ struct ModelDetailScreen: View {
             }
 
             Section {
+                if embedded && !present {
+                    downloadRow
+                }
                 if present && !active && asset.kind == .llm {
                     Button("Use This Model", systemImage: Symbols.active, action: use)
                         .disabled(controller.activating != nil)
@@ -77,7 +85,7 @@ struct ModelDetailScreen: View {
                 }
             }
         }
-        .navigationTitle(asset.friendlyName)
+        .navigationTitle(embedded ? AppScreen.models.title : asset.friendlyName)
         .inlineNavigationTitle()
         .confirmationDialog("Delete \(asset.friendlyName)?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: remove)
@@ -86,11 +94,44 @@ struct ModelDetailScreen: View {
         }
     }
 
+    /// The model's name above its facts, when the details sit beside the list.
+    private var header: some View {
+        Section {
+            HStack(spacing: 14) {
+                ModelIconTile(symbol: asset.symbol, dimmed: fit == .red)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: asset.friendlyName)
+                        .font(.title2.bold())
+                    Text(active ? "In use" : present ? "On this \(Platform.deviceNoun)" : "Not downloaded")
+                        .foregroundStyle(active ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private var row: ModelsController.Row { controller.rows[asset.id] ?? .init() }
+
+    @ViewBuilder private var downloadRow: some View {
+        if row.downloading {
+            HStack {
+                CatalogDownloadProgress(asset: asset, row: row, showSpeed: technicalDetails)
+                Spacer()
+                Button("Cancel", role: .cancel) { controller.cancelDownload(asset) }
+            }
+        } else {
+            Button("Download (\(FeatureFormat.megabytes(asset.sizeBytes)))", systemImage: Symbols.download) {
+                controller.download(asset)
+            }
+            .disabled(fit == .red)
+        }
+    }
+
     private func use() { controller.use(asset) }
     private func askRemove() { confirmRemove = true }
 
     private func remove() {
         controller.remove(asset)
-        dismiss()
+        if !embedded { dismiss() }
     }
 }

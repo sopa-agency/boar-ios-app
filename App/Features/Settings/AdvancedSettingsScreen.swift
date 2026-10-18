@@ -67,15 +67,21 @@ struct AdvancedSettingsScreen: View {
             }
 
             Section {
+                #if !os(macOS)
+                // The Mac's Settings window has a Storage tab for it.
                 NavigationLink {
                     DeviceInfoScreen(services: services)
                 } label: {
                     SettingsLabel("\(Platform.deviceNoun) & Storage", symbol: "iphone", color: .gray)
                 }
+                #endif
                 Button(action: model.reopenSetup) {
                     SettingsLabel("Run Setup Again", symbol: "arrow.clockwise", color: .teal)
                 }
                 .tint(.primary)
+                #if os(macOS)
+                .buttonStyle(.plain)
+                #endif
             } footer: {
                 Text("Run Setup Again checks your models and library.")
             }
@@ -88,6 +94,13 @@ struct AdvancedSettingsScreen: View {
                     Toggle(isOn: bridge.binding({ $0.adaptiveRoutingEnabled }, { $0.adaptiveRoutingEnabled = $1 })) {
                         SettingsLabel("Adaptive Routing", symbol: "arrow.triangle.branch", color: .purple)
                     }
+                    #if os(macOS)
+                    // The Mac's Settings window shows Engine Tweaks as a tab; the benchmark runs in the main window.
+                    Button(action: openBenchmark) {
+                        SettingsLabel("Open Benchmark", symbol: "gauge.with.dots.needle.67percent", color: .green)
+                    }
+                    .buttonStyle(.plain)
+                    #else
                     NavigationLink {
                         EngineTweaksScreen(services: services, bridge: bridge)
                     } label: {
@@ -104,6 +117,7 @@ struct AdvancedSettingsScreen: View {
                             SettingsLabel("Benchmark", symbol: "gauge.with.dots.needle.67percent", color: .green)
                         }
                     }
+                    #endif
                 }
             } header: {
                 Text("For Developers")
@@ -116,4 +130,13 @@ struct AdvancedSettingsScreen: View {
         .navigationTitle("Advanced")
         .inlineNavigationTitle()
     }
+
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+
+    private func openBenchmark() {
+        model.selection = .screen(.evaluation)
+        openWindow(id: "main")
+    }
+    #endif
 }

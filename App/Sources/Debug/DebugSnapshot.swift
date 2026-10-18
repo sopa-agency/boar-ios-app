@@ -10,17 +10,30 @@ enum DebugSnapshot {
     static func probeWindows() {
         guard UserDefaults.standard.string(forKey: "uiSnapshot") != nil else { return }
         Task {
+            // `-uiAppearance light|dark`: the capture's look, whatever the Mac is set to.
+            switch UserDefaults.standard.string(forKey: "uiAppearance") {
+            case "light": NSApp.appearance = NSAppearance(named: .aqua)
+            case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+            default: break
+            }
             try? await Task.sleep(for: .seconds(1))
             // Launched in the background, SwiftUI waits for activation before it opens the first window: open it the way
             // File → New Window does, without bringing the app to the front.
-            if NSApp.windows.filter({ $0.frame.width > 200 }).isEmpty, let item = newWindowItem(NSApp.mainMenu) {
+            if NSApp.windows.filter({ $0.frame.width > 200 }).isEmpty, let item = newWindowItem(NSApp.mainMenu) ?? mainWindowItem() {
                 _ = item.target.map { NSApp.sendAction(item.action!, to: $0, from: item) } ?? NSApp.sendAction(item.action!, to: nil, from: item)
             }
             try? await Task.sleep(for: .seconds(3))
+            let menu = (NSApp.mainMenu?.items ?? []).map { m in "\(m.title): " + (m.submenu?.items.map(\.title).joined(separator: "|") ?? "") }.joined(separator: "\n")
             let all = NSApp.windows.map { "\($0.className) visible=\($0.isVisible) w=\(Int($0.frame.width))" }.joined(separator: "\n")
             let url = URL(filePath: NSTemporaryDirectory()).appending(path: "ui-windows.txt")
-            try? "active=\(NSApp.isActive) count=\(NSApp.windows.count)\n\(all)".write(to: url, atomically: true, encoding: .utf8)
+            try? "active=\(NSApp.isActive) count=\(NSApp.windows.count)\n\(all)\n\(menu)".write(to: url, atomically: true, encoding: .utf8)
         }
+    }
+
+    /// The single-window Mac app has no New Window item: its Window menu lists the main window ("BOAR") instead.
+    private static func mainWindowItem() -> NSMenuItem? {
+        let items = NSApp.windowsMenu?.items ?? NSApp.mainMenu?.items.last(where: { $0.submenu?.title == "Window" })?.submenu?.items ?? []
+        return items.first { $0.title == "BOAR" && $0.action != nil }
     }
 
     private static func newWindowItem(_ menu: NSMenu?) -> NSMenuItem? {

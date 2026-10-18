@@ -11,7 +11,11 @@ struct MainSplitView: View {
         @Bindable var model = model
         NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
             SessionsSidebar(chat: chat)
+                #if os(macOS)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 340)
+                #else
                 .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 360)
+                #endif
         } detail: {
             NavigationStack {
                 switch model.selection {

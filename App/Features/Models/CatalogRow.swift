@@ -22,6 +22,12 @@ struct CatalogRow: View {
 
     var body: some View {
         HStack {
+            #if os(macOS)
+            // A click selects the row (its details open beside the list); Use This Model is there and in the menu.
+            ModelRowContent(asset: asset, fit: fit) {
+                status
+            }
+            #else
             Button(action: primary) {
                 ModelRowContent(asset: asset, fit: fit) {
                     status
@@ -31,6 +37,7 @@ struct CatalogRow: View {
             .buttonStyle(.plain)
             .disabled(switches && controller.activating != nil)
             .accessibilityHint(switches ? "Answers with this model from now on" : "Shows the model's details")
+            #endif
 
             accessory
         }
@@ -42,7 +49,9 @@ struct CatalogRow: View {
             }
         }
         .contextMenu {
+            #if !os(macOS)
             Button("Details", systemImage: "info.circle", action: onDetails)
+            #endif
             if switches {
                 Button("Use This Model", systemImage: Symbols.active, action: use)
             }

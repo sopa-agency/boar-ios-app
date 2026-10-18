@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 /// added from Files or from photos of pages with the toolbar's Add menu, then the library BOAR searches (Essentials, Extended,
 /// Wikipedia).
 struct DocumentsScreen: View {
+    @Environment(AppModel.self) private var model
     let documents: DocumentsController
     let models: ModelsController
 
@@ -22,73 +23,48 @@ struct DocumentsScreen: View {
     @State private var naming = false
     @State private var name = ""
     @State private var removing: KnowledgeBase.Collection?
+    #if os(macOS)
+    @State private var selection: DocumentsSelection?
+    #endif
 
     private static let importTypes: [UTType] = [.plainText, .text, .commaSeparatedText, .json, .pdf] + [UTType(filenameExtension: "md")].compactMap { $0 }
 
     var body: some View {
-        List {
-            if let stage = documents.stage {
-                Section {
-                    ImportProgress(stage: stage, onCancel: documents.cancelImport)
+        Group {
+            #if os(macOS)
+            // The list on the left, the selected collection or library part on the right.
+            MasterDetail {
+                List(selection: $selection) { listContent }
+            } detail: {
+                macDetail
+            }
+            .onAppear(perform: selectFirst)
+            .onChange(of: documents.collections.map(\.id)) { old, new in
+                // A collection just imported opens beside the list; a deleted one hands over to the first.
+                if let added = new.first(where: { !old.contains($0) }) {
+                    selection = .collection(added)
+                } else {
+                    selectFirst()
                 }
             }
-            if let error = documents.error {
-                Section {
-                    Label("Import failed: \(error)", systemImage: Symbols.error)
-                        .foregroundStyle(.red)
-                }
+            // Files dragged from the Finder, and File → Import Documents….
+            .dropDestination(for: URL.self) { urls, _ in
+                let files = urls.filter(\.isFileURL)
+                guard let first = files.first, !documents.busy else { return false }
+                pending = .files(files)
+                askName(first.deletingPathExtension().lastPathComponent)
+                return true
             }
-
-            Section {
-                if documents.collections.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Collections Yet", systemImage: Symbols.library)
-                    } description: {
-                        Text("Add files or photos of pages. BOAR reads them on this \(Platform.deviceNoun) and never uploads them.")
-                    } actions: {
-                        addMenu
-                            .buttonStyle(.bordered)
-                    }
-                }
-                ForEach(documents.collections, id: \.id) { c in
-                    CollectionRow(collection: c, documents: documents)
-                        .swipeActions(edge: .trailing) {
-                            Button("Delete", systemImage: Symbols.delete, role: .destructive) { removing = c }
-                        }
-                        .swipeActions(edge: .leading) {
-                            ShareLink(item: documents.exportFile(c), preview: SharePreview(c.name)) {
-                                Label("Export", systemImage: "square.and.arrow.up")
-                            }
-                            .tint(.accentColor)
-                        }
-                        .contextMenu {
-                            ShareLink(item: documents.exportFile(c), preview: SharePreview(c.name)) {
-                                Label("Export", systemImage: "square.and.arrow.up")
-                            }
-                            Button("Delete", systemImage: Symbols.delete, role: .destructive) { removing = c }
-                        }
-                }
-            } header: {
-                Text("Your Collections")
-            } footer: {
-                if !documents.collections.isEmpty {
-                    Text("Turned-off collections are not used in answers.")
-                }
+            .onChange(of: model.importRequest, initial: true) { _, wanted in
+                guard wanted else { return }
+                model.importRequest = false
+                pickFiles()
             }
-
-            if !models.knowledgePacks.isEmpty {
-                Section {
-                    ForEach(models.knowledgePacks) { pack in
-                        PackRow(pack: pack, controller: models)
-                    }
-                } header: {
-                    Text("Library")
-                } footer: {
-                    Text("What BOAR searches offline, besides your collections. Wikipedia text is CC BY-SA 4.0.")
-                }
-            }
+            #else
+            List { listContent }
+                .groupedListStyle()
+            #endif
         }
-        .groupedListStyle()
         .navigationTitle(AppScreen.documents.title)
         .inlineNavigationTitle()
         .toolbar {
@@ -117,6 +93,115 @@ struct DocumentsScreen: View {
         }
         .modelsToast(models)
     }
+
+    @ViewBuilder private var listContent: some View {
+        if let stage = documents.stage {
+            Section {
+                ImportProgress(stage: stage, onCancel: documents.cancelImport)
+            }
+        }
+        if let error = documents.error {
+            Section {
+                Label("Import failed: \(error)", systemImage: Symbols.error)
+                    .foregroundStyle(.red)
+            }
+        }
+
+        Section {
+            if documents.collections.isEmpty {
+                ContentUnavailableView {
+                    Label("No Collections Yet", systemImage: Symbols.library)
+                } description: {
+                    Text("Add files or photos of pages. BOAR reads them on this \(Platform.deviceNoun) and never uploads them.")
+                } actions: {
+                    addMenu
+                        .buttonStyle(.bordered)
+                }
+            }
+            ForEach(documents.collections, id: \.id) { c in
+                CollectionRow(collection: c, documents: documents)
+                    #if os(macOS)
+                    .tag(DocumentsSelection.collection(c.id))
+                    #endif
+                    .swipeActions(edge: .trailing) {
+                        Button("Delete", systemImage: Symbols.delete, role: .destructive) { removing = c }
+                    }
+                    .swipeActions(edge: .leading) {
+                        ShareLink(item: documents.exportFile(c), preview: SharePreview(c.name)) {
+                            Label("Export", systemImage: "square.and.arrow.up")
+                        }
+                        .tint(.accentColor)
+                    }
+                    .contextMenu {
+                        ShareLink(item: documents.exportFile(c), preview: SharePreview(c.name)) {
+                            Label("Export", systemImage: "square.and.arrow.up")
+                        }
+                        Button("Delete", systemImage: Symbols.delete, role: .destructive) { removing = c }
+                    }
+            }
+        } header: {
+            Text("Your Collections")
+        } footer: {
+            if !documents.collections.isEmpty {
+                Text("Turned-off collections are not used in answers.")
+            }
+        }
+
+        if !models.knowledgePacks.isEmpty {
+            Section {
+                ForEach(models.knowledgePacks) { pack in
+                    PackRow(pack: pack, controller: models)
+                        #if os(macOS)
+                        .tag(DocumentsSelection.pack(pack.id))
+                        #endif
+                }
+            } header: {
+                Text("Library")
+            } footer: {
+                Text("What BOAR searches offline, besides your collections. Wikipedia text is CC BY-SA 4.0.")
+            }
+        }
+        }
+
+    #if os(macOS)
+    @ViewBuilder private var macDetail: some View {
+        switch selection {
+        case .collection(let id):
+            if let c = documents.collections.first(where: { $0.id == id }) {
+                CollectionDetail(collection: c, documents: documents) { removing = c }
+            } else {
+                emptyDetail
+            }
+        case .pack(let id):
+            if let pack = models.knowledgePacks.first(where: { $0.id == id }) {
+                PackDetail(pack: pack, controller: models)
+            } else {
+                emptyDetail
+            }
+        case nil:
+            emptyDetail
+        }
+    }
+
+    private var emptyDetail: some View {
+        ContentUnavailableView("Nothing Selected", systemImage: Symbols.library,
+                               description: Text("Select a collection or a part of the library to see what's in it."))
+    }
+
+    /// A gone selection (deleted) moves to the first collection, else the first part of the library.
+    private func selectFirst() {
+        switch selection {
+        case .collection(let id) where documents.collections.contains(where: { $0.id == id }): return
+        case .pack: return
+        default: break
+        }
+        if let c = documents.collections.first {
+            selection = .collection(c.id)
+        } else if let pack = models.knowledgePacks.first {
+            selection = .pack(pack.id)
+        }
+    }
+    #endif
 
     private var addMenu: some View {
         Menu("Add Documents", systemImage: "plus") {

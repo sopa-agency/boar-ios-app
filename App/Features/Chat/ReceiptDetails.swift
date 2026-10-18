@@ -32,6 +32,7 @@ struct ReceiptDetails: View {
                 }
             }
         }
+        .macSheetSize(width: 460, height: 400)
         .presentationDetents([.medium, .large])
     }
 

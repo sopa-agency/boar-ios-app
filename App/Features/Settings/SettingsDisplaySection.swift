@@ -16,13 +16,17 @@ struct SettingsDisplaySection: View {
                 SettingsLabel("Theme", symbol: "circle.lefthalf.filled", color: .gray)
             }
             .pickerStyle(.menu)
+            #if !os(macOS)
             Toggle(isOn: bridge.binding({ $0.hapticsEnabled }, { $0.hapticsEnabled = $1 })) {
                 SettingsLabel("Haptics", symbol: "hand.tap.fill", color: .pink)
             }
+            #endif
         } header: {
             Text("Display")
         } footer: {
+            #if !os(macOS)
             Text("Text size follows your \(Platform.deviceNoun)'s Dynamic Type setting.")
+            #endif
         }
     }
 }

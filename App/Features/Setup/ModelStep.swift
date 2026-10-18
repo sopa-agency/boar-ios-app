@@ -25,7 +25,7 @@ struct ModelStep: View {
                 }
             } footer: {
                 if compactRecommended {
-                    Text("This iPhone has \(flow.totalRamBytes.formatted(.byteCount(style: .memory))) of memory, so Fast is recommended.")
+                    Text("This \(Platform.deviceNoun) has \(flow.totalRamBytes.formatted(.byteCount(style: .memory))) of memory, so Fast is recommended.")
                 }
             }
             if !others.isEmpty {
@@ -46,6 +46,7 @@ struct ModelStep: View {
             }
         }
         .groupedListStyle()
+        .readableWidth()
         // The header is the first row: no extra list margin between it and the navigation bar.
         .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {

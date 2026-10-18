@@ -42,6 +42,13 @@ enum SidebarItem: Hashable {
     case screen(AppScreen)
 }
 
+/// A menu command (Mac) that the sidebar carries out: focus its search, or ask to rename or delete a chat.
+enum SidebarRequest: Equatable {
+    case find
+    case rename(String)
+    case delete(String)
+}
+
 /// The app's root state (iOS counterpart of android `BoarServices` + MainActivity's screen switch): opens the engine
 /// services off the main actor, decides between setup and the chat, and owns the controllers the screens observe.
 @MainActor
@@ -71,6 +78,12 @@ final class AppModel {
         didSet { services?.settings.themeId = appearance.rawValue }
     }
     let connectivity = Connectivity()
+    /// Set by a menu command, cleared by the sidebar once it acts on it.
+    var sidebarRequest: SidebarRequest?
+    /// A citation link the system handed back (Mac): `boar-source://<n>/<answer id>`; the chat opens that source.
+    var citationRequest: URL?
+    /// File → Import Documents… (Mac): the Documents screen opens its file picker.
+    var importRequest = false
     /// Setup was opened from the app (Settings → Recovery): it offers the way back.
     private(set) var setupFromApp = false
 
@@ -135,7 +148,7 @@ final class AppModel {
     /// answers; Settings → Advanced → Show Technical Details turns them back on. The engine's default is untouched.
     private static func migrateTechnicalDetails(_ services: BoarServices) {
         let key = "ui.techDetailsOff.v1"
-        let defaults = UserDefaults.standard
+        let defaults = AppPaths.defaults
         guard !defaults.bool(forKey: key) else { return }
         services.settings.showLiveStats = false
         defaults.set(true, forKey: key)
@@ -275,9 +288,17 @@ final class AppModel {
 
     // MARK: lifecycle
 
-    /// The app went to the background: Metal work is not allowed there, so a running answer stops (its text is kept).
+    /// The open chat's id, when a saved chat is selected.
+    var selectedSessionId: String? {
+        if case .session(let id) = selection { id } else { nil }
+    }
+
+    /// The app went to the background: Metal work is not allowed there on iPhone, so a running answer stops (its text is
+    /// kept). A Mac keeps answering behind other windows and while minimized.
     func didEnterBackground() {
+        #if !os(macOS)
         chat?.stop()
+        #endif
         lock?.lockOnBackground()
     }
 

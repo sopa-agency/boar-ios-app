@@ -9,10 +9,15 @@ enum AppPaths {
     static let filesDir: URL = {
         let base = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? URL(filePath: NSTemporaryDirectory())
-        let dir = base.appending(path: "BOAR", directoryHint: .isDirectory)
+        // The UI demo wipes what it finds: it gets its own folder, so the real models and chats survive a capture run.
+        let dir = base.appending(path: DebugLaunch.demo ? "BOAR-demo" : "BOAR", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
+
+    /// Where the settings live: the app's defaults, or a separate suite for the UI demo (it resets them every launch).
+    nonisolated(unsafe) static let defaults: UserDefaults =
+        DebugLaunch.demo ? UserDefaults(suiteName: "team.sopa.boar.native.demo") ?? .standard : .standard
 
     static var knowledgeBase: URL { directory("SQLite").appending(path: "aoair_knowledge.db") }
     static var corpusDir: URL { directory("corpus", excludedFromBackup: true) }

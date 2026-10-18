@@ -19,6 +19,11 @@ struct RepoRow: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        // The files open beside the list (RepoDetail).
+        label
+            .tag(repo.id)
+        #else
         DisclosureGroup(isExpanded: open) {
             if controller.hfOpenRepo == repo.id {
                 if controller.hfBusy {
@@ -37,13 +42,18 @@ struct RepoRow: View {
                 }
             }
         } label: {
-            VStack(alignment: .leading) {
-                Text(verbatim: name)
-                Text("\(owner) · \((repo.downloads ?? 0).formatted(.number.notation(.compactName))) downloads")
-                    .font(.footnote)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
+            label
+        }
+        #endif
+    }
+
+    private var label: some View {
+        VStack(alignment: .leading) {
+            Text(verbatim: name)
+            Text("\(owner) · \((repo.downloads ?? 0).formatted(.number.notation(.compactName))) downloads")
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
         }
     }
 }

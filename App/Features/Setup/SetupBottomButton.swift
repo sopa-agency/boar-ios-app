@@ -7,6 +7,24 @@ struct SetupBottomButton: View {
     let action: () -> Void
 
     var body: some View {
+        #if os(macOS)
+        // A Mac assistant's button: its own width, at the trailing edge, Return presses it.
+        HStack {
+            Spacer()
+            Button(action: action) {
+                Text(title)
+                    .frame(minWidth: 120)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+            .disabled(!enabled)
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
+        .frame(maxWidth: 720)
+        .frame(maxWidth: .infinity)
+        #else
         Button(action: action) {
             Text(title)
                 .frame(maxWidth: .infinity)
@@ -15,5 +33,6 @@ struct SetupBottomButton: View {
         .controlSize(.large)
         .disabled(!enabled)
         .padding()
+        #endif
     }
 }

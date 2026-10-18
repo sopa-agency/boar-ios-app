@@ -9,6 +9,10 @@ import SwiftUI
 @MainActor
 enum DebugRouter {
     static func apply(_ model: AppModel) async {
+        if let file = DebugLaunch.importFile, await waitReady(model) {
+            model.selection = .screen(.documents)
+            model.documents?.importFiles([URL(filePath: file)], name: "Test Import")
+        }
         guard let screen = DebugLaunch.screen else { return }
         if screen.hasPrefix("setup") {
             await setup(screen, model)

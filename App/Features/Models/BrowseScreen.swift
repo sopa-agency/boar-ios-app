@@ -13,70 +13,20 @@ struct BrowseScreen: View {
     }
 
     var body: some View {
-        List {
-            if !model.connectivity.online {
-                Section {
-                    Label("You're offline. Connect to the internet to search for models.", systemImage: Symbols.offline)
-                        .foregroundStyle(.orange)
-                }
+        Group {
+            #if os(macOS)
+            // Results on the left, the selected model's files on the right.
+            MasterDetail {
+                List(selection: openRepo) { listContent }
+                    .overlay { if noResults { ContentUnavailableView.search } }
+            } detail: {
+                RepoDetail(repo: controller.hfResults.first { $0.id == controller.hfOpenRepo }, controller: controller)
             }
-
-            if let added = controller.hfAdded {
-                Section {
-                    Label("\(added) was added to Models. Download it from there.", systemImage: Symbols.active)
-                        .foregroundStyle(.tint)
-                }
-            }
-
-            if let error = controller.hfError {
-                Section {
-                    Label(error, systemImage: Symbols.error)
-                        .foregroundStyle(.red)
-                }
-            }
-
-            Section {
-                Picker("Size", selection: $controller.hfSizeChoice) {
-                    ForEach(HfQuery.Size.allCases, id: \.self) { size in
-                        Text(Self.label(size)).tag(size)
-                    }
-                }
-                Picker("Sort", selection: $controller.hfSortChoice) {
-                    Text("Trending").tag(HfQuery.Sort.trending)
-                    Text("Most Downloaded").tag(HfQuery.Sort.downloads)
-                    Text("Most Liked").tag(HfQuery.Sort.likes)
-                    Text("Newest").tag(HfQuery.Sort.newest)
-                }
-            } footer: {
-                Text("Bigger models can answer better but need more memory.")
-            }
-
-            Section {
-                ForEach(controller.hfResults) { repo in
-                    RepoRow(repo: repo, controller: controller)
-                        .onAppear {
-                            if repo.id == controller.hfResults.last?.id { controller.hfMore() }
-                        }
-                }
-                if controller.hfSearching {
-                    ProgressView(controller.hfResults.isEmpty ? "Searching…" : "Loading more…")
-                        .frame(maxWidth: .infinity)
-                } else if controller.hfNext != nil {
-                    Button("Load More", action: controller.hfMore)
-                }
-            } header: {
-                if !controller.hfResults.isEmpty { Text("Hugging Face") }
-            } footer: {
-                if !controller.hfResults.isEmpty {
-                    Text("Not checked by BOAR. Look at the model's page for its license before you use it.")
-                }
-            }
-        }
-        .groupedListStyle()
-        .overlay {
-            if noResults {
-                ContentUnavailableView.search
-            }
+            #else
+            List { listContent }
+                .groupedListStyle()
+                .overlay { if noResults { ContentUnavailableView.search } }
+            #endif
         }
         .navigationTitle("Find More Models")
         .inlineNavigationTitle()
@@ -85,6 +35,75 @@ struct BrowseScreen: View {
         // Opening the page lists what's trending in the default bucket, without typing anything.
         .task { if !controller.hfSearched { controller.hfBrowse() } }
     }
+
+    @ViewBuilder private var listContent: some View {
+        if !model.connectivity.online {
+            Section {
+                Label("You're offline. Connect to the internet to search for models.", systemImage: Symbols.offline)
+                    .foregroundStyle(.orange)
+            }
+        }
+
+        if let added = controller.hfAdded {
+            Section {
+                Label("\(added) was added to Models. Download it from there.", systemImage: Symbols.active)
+                    .foregroundStyle(.tint)
+            }
+        }
+
+        if let error = controller.hfError {
+            Section {
+                Label(error, systemImage: Symbols.error)
+                    .foregroundStyle(.red)
+            }
+        }
+
+        Section {
+            Picker("Size", selection: $controller.hfSizeChoice) {
+                ForEach(HfQuery.Size.allCases, id: \.self) { size in
+                    Text(Self.label(size)).tag(size)
+                }
+            }
+            Picker("Sort", selection: $controller.hfSortChoice) {
+                Text("Trending").tag(HfQuery.Sort.trending)
+                Text("Most Downloaded").tag(HfQuery.Sort.downloads)
+                Text("Most Liked").tag(HfQuery.Sort.likes)
+                Text("Newest").tag(HfQuery.Sort.newest)
+            }
+        } footer: {
+            Text("Bigger models can answer better but need more memory.")
+        }
+
+        Section {
+            ForEach(controller.hfResults) { repo in
+                RepoRow(repo: repo, controller: controller)
+                    .onAppear {
+                        if repo.id == controller.hfResults.last?.id { controller.hfMore() }
+                    }
+            }
+            if controller.hfSearching {
+                ProgressView(controller.hfResults.isEmpty ? "Searching…" : "Loading more…")
+                    .frame(maxWidth: .infinity)
+            } else if controller.hfNext != nil {
+                Button("Load More", action: controller.hfMore)
+            }
+        } header: {
+            if !controller.hfResults.isEmpty { Text("Hugging Face") }
+        } footer: {
+            if !controller.hfResults.isEmpty {
+                Text("Not checked by BOAR. Look at the model's page for its license before you use it.")
+            }
+        }
+        }
+
+    #if os(macOS)
+    /// The list selection is the open repo: selecting one loads its files beside the list.
+    private var openRepo: Binding<String?> {
+        Binding(get: { controller.hfOpenRepo }, set: { id in
+            if let id, id != controller.hfOpenRepo { controller.hfOpen(id) }
+        })
+    }
+    #endif
 
     private func browse() {
         controller.hfBrowse()

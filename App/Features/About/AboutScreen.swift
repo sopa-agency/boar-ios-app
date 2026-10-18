@@ -7,7 +7,7 @@ struct AboutScreen: View {
     private var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—" }
 
     var body: some View {
-        List {
+        GroupedList {
             Section {
                 VStack {
                     Image(decorative: "Brand/mascot")
@@ -39,7 +39,7 @@ struct AboutScreen: View {
             Section {
                 AboutFeatureRow(title: "Works Offline", symbol: Symbols.offline,
                                 text: "Answers come from models and a library on this \(Platform.deviceNoun). No internet needed.")
-                AboutFeatureRow(title: "Stays on Your iPhone", symbol: "lock.iphone",
+                AboutFeatureRow(title: "Stays on Your \(Platform.deviceNoun)", symbol: Self.lockSymbol,
                                 text: "Your questions, chats and documents never leave it.")
                 AboutFeatureRow(title: "Measure It Yourself", symbol: Symbols.benchmark,
                                 text: "Turn on Show Technical Details in Settings → Advanced to see timings and run the benchmark.")
@@ -60,7 +60,7 @@ struct AboutScreen: View {
             }
 
             Section {
-                ValueRow(label: "Engine", value: "llama.cpp b11010 · CPU")
+                ValueRow(label: "Engine", value: Self.engine)
                 ValueRow(label: "Retrieval", value: "SQLite \(sqliteVersion) · FTS5")
             } header: {
                 Text("Engine")
@@ -73,6 +73,23 @@ struct AboutScreen: View {
     }
 
     private var sqliteVersion: String { SqliteDatabase.version }
+
+    private static var lockSymbol: String {
+        #if os(macOS)
+        "lock.laptopcomputer"
+        #else
+        "lock.iphone"
+        #endif
+    }
+
+    /// llama.cpp runs on the CPU on iPhone and on the GPU (Metal) on the Mac.
+    private static var engine: String {
+        #if os(macOS)
+        "llama.cpp b11010 · Metal"
+        #else
+        "llama.cpp b11010 · CPU"
+        #endif
+    }
 
     // A constant, valid URL literal.
     private static let sourceURL = URL(string: "https://github.com/r4topunk/boar-ios-app") ?? URL.homeDirectory

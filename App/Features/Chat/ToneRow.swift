@@ -8,7 +8,9 @@ struct ToneRow: View {
     let onSelect: (String) -> Void
 
     /// The native app's wording where it differs from the shared catalog.
-    private var detail: String {
+    private var detail: String { Self.detail(for: tone) }
+
+    static func detail(for tone: Personality) -> String {
         tone.id == "succinct" ? String(localized: "Fastest. A few short paragraphs, straight to the point.") : tone.description
     }
 

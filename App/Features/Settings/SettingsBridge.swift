@@ -7,7 +7,8 @@ import SwiftUI
 @MainActor
 @Observable
 final class SettingsBridge {
-    private var version = 0
+    /// Bumped on every write (the Mac Settings window refreshes the chat from it).
+    private(set) var version = 0
     @ObservationIgnored let settings: AppSettings
 
     init(settings: AppSettings) { self.settings = settings }

@@ -36,6 +36,7 @@ struct LockScreen: View {
                     .disabled(lock.busy)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
         .task(id: scenePhase) {
             // Asks right away when BOAR comes to the front, as other locked apps do.

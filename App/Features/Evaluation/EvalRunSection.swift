@@ -41,8 +41,19 @@ struct EvalRunSection: View {
             if chatBusy {
                 Text("Wait for the current answer to finish before running the benchmark.")
             } else {
-                Text("^[\(n) question](inflect: true) × ^[\(c) model](inflect: true) = ^[\(n * c) answer](inflect: true). The screen stays on while it runs.")
+                Text("^[\(n) question](inflect: true) × ^[\(c) model](inflect: true) = ^[\(n * c) answer](inflect: true). \(Self.awakeNote)")
             }
         }
+    }
+}
+
+extension EvalRunSection {
+    /// What keeps running during the benchmark: the iPhone's screen, the Mac itself.
+    static var awakeNote: String {
+        #if os(macOS)
+        String(localized: "Your Mac stays awake while it runs.")
+        #else
+        String(localized: "The screen stays on while it runs.")
+        #endif
     }
 }

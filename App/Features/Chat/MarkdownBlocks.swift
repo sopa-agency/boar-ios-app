@@ -54,13 +54,15 @@ enum MarkdownBlocks {
         return out
     }
 
-    /// Inline markdown, with "[n]" (1…sourceCount) turned into source links.
-    static func inline(_ s: String, sourceCount: Int) -> AttributedString {
+    /// Inline markdown, with "[n]" (1…sourceCount) turned into source links: `boar-source://n`, plus `/<answer id>` when
+    /// given (the Mac routes the link back through the system and needs to know which answer it came from).
+    static func inline(_ s: String, sourceCount: Int, answerId: String? = nil) -> AttributedString {
+        let suffix = answerId.flatMap { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) }.map { "/\($0)" } ?? ""
         let ns = s as NSString
         let linked = NSMutableString(string: s)
         for m in citation.matches(in: s, range: NSRange(location: 0, length: ns.length)).reversed() {
             guard let n = Int(ns.substring(with: m.range(at: 1))), n >= 1, n <= sourceCount else { continue }
-            linked.replaceCharacters(in: m.range, with: "[\\[\(n)\\]](boar-source://\(n))")
+            linked.replaceCharacters(in: m.range, with: "[\\[\(n)\\]](boar-source://\(n)\(suffix))")
         }
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
         var out = (try? AttributedString(markdown: linked as String, options: options)) ?? AttributedString(s)

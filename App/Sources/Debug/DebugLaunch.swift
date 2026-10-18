@@ -14,6 +14,9 @@ enum DebugLaunch {
     static let demo: Bool = ProcessInfo.processInfo.arguments.contains("-uiDemo")
     /// `-uiRemote <address>`: answers come from llama-server at that address ("Mac on Your Network").
     static let remote: String? = UserDefaults.standard.string(forKey: "uiRemote")
+    /// `-uiImport <file>`: imports that file into a "Test Import" collection on launch (Mac test of the import path
+    /// without the system's file panel, which runs in another process).
+    static let importFile: String? = UserDefaults.standard.string(forKey: "uiImport")
     /// `-uiScroll <points>` or `-uiScroll end`.
     static let scroll: String? = UserDefaults.standard.string(forKey: "uiScroll")
     /// iPhone 13 memory: the demo shows the owner's phone numbers, not the Mac's.

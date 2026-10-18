@@ -11,6 +11,11 @@ struct ChatView: View {
     @State private var input = ""
     @State private var showingTones = false
     @State private var openSource: ChatSource?
+    #if os(macOS)
+    /// The Mac shows sources in a trailing inspector beside the answer instead of a sheet.
+    @State private var showingSources = false
+    @State private var inspectedSource: ChatSource?
+    #endif
     @State private var voice = VoiceInputController()
     @FocusState private var composerFocused: Bool
     @Environment(\.scenePhase) private var scenePhase
@@ -44,18 +49,47 @@ struct ChatView: View {
         .safeAreaBar(edge: .bottom) {
             Composer(text: $input, focused: $composerFocused, toneSymbol: chat.currentTone.symbol, toneLabel: chat.currentTone.label,
                      deepResearch: chat.deepResearch, answering: chat.isAnswering, stopping: chat.stopping,
-                     onSend: sendInput, onStop: chat.stop, onTones: showTones, voice: voiceOn ? voice : nil)
+                     onSend: sendInput, onStop: chat.stop, onTones: showTones, voice: voiceOn ? voice : nil, chat: chat)
         }
         .navigationTitle(Text(verbatim: title))
         .navigationSubtitle(Text(subtitle))
         .inlineNavigationTitle()
         .toolbar {
+            #if os(macOS)
+            // New Chat sits at the top of the sidebar (⌘N); the chat's own toolbar holds the sources inspector.
+            ToolbarItem(placement: .primaryAction) {
+                Toggle(isOn: $showingSources) {
+                    Label("Sources", systemImage: "sidebar.trailing")
+                }
+                .help(showingSources ? "Hide Sources" : "Show Sources")
+            }
+            #else
             ChatToolbar(chat: chat, onNewChat: model.newChat)
+            #endif
         }
         .sheet(isPresented: $showingTones) { ToneSheet(chat: chat) }
+        #if os(macOS)
+        .inspector(isPresented: $showingSources) {
+            SourceInspector(sources: inspectedSources, selected: $inspectedSource, technicalDetails: chat.technicalDetails)
+                .inspectorColumnWidth(min: 280, ideal: 360, max: 520)
+        }
+        .onChange(of: openSource) { _, source in
+            guard let source else { return }
+            inspectedSource = source
+            showingSources = true
+            openSource = nil
+        }
+        .onChange(of: chat.sessionId) { inspectedSource = nil }
+        .onChange(of: model.citationRequest) { _, url in
+            guard let url else { return }
+            model.citationRequest = nil
+            openCitation(url)
+        }
+        #else
         .sheet(item: $openSource) { source in
             SourceSheet(source: source, technicalDetails: chat.technicalDetails)
         }
+        #endif
         .debugChatSheets(source: $openSource, tones: $showingTones, chat: chat)
         .overlay(alignment: .top) { ToastView(message: $chat.toast) }
         // Haptic feedback (Settings → Display): a tap on send, a success when the answer is done.
@@ -74,6 +108,25 @@ struct ChatView: View {
             if empty { focusIfEmpty() }
         }
     }
+
+    #if os(macOS)
+    /// `boar-source://<n>/<answer id>`: source n of that answer (of the latest answer when the id is missing).
+    private func openCitation(_ url: URL) {
+        guard let n = Int(url.host() ?? ""), n >= 1 else { return }
+        let id = url.path().split(separator: "/").first.map(String.init)?.removingPercentEncoding
+        let answer = chat.messages.last { $0.id == id } ?? chat.messages.last { !$0.isUser && !$0.sources.isEmpty }
+        guard let answer, n <= answer.sources.count else { return }
+        open(answer.sources[n - 1])
+    }
+
+    /// The sources of the answer the inspected source belongs to; with none picked, the latest answer's sources.
+    private var inspectedSources: [ChatSource] {
+        if let picked = inspectedSource, let owner = chat.messages.last(where: { $0.sources.contains(picked) }) {
+            return owner.sources
+        }
+        return chat.messages.last(where: { !$0.isUser && !$0.sources.isEmpty })?.sources ?? []
+    }
+    #endif
 
     private func focusIfEmpty() {
         guard chat.messages.isEmpty, !chat.noModel else { return }

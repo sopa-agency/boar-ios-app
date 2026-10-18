@@ -7,11 +7,13 @@ struct MarkdownText: View {
     let text: String
     /// Citations past this count stay plain text (cleanCitations already dropped invented ones once the answer ended).
     let sourceCount: Int
+    /// The answer the citations belong to (their links carry it).
+    var answerId: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(MarkdownBlocks.parse(text).enumerated(), id: \.offset) { _, block in
-                MarkdownBlockView(block: block, sourceCount: sourceCount)
+                MarkdownBlockView(block: block, sourceCount: sourceCount, answerId: answerId)
             }
         }
         .textSelection(.enabled)

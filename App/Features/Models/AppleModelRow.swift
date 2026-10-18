@@ -23,7 +23,7 @@ struct AppleModelRow: View {
                             if loading {
                                 Text("Loading…")
                             } else if availability.isAvailable {
-                                Text("Built into iOS, nothing to download")
+                                Text("Built into \(Platform.systemName), nothing to download")
                             } else {
                                 Text("Needs Apple Intelligence")
                             }

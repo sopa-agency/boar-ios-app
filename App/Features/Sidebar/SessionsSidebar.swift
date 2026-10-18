@@ -9,6 +9,15 @@ struct SessionsSidebar: View {
     @State private var renaming: ChatSession?
     @State private var deleting: ChatSession?
     @State private var newTitle = ""
+    @State private var query = ""
+    @FocusState private var searching: Bool
+
+    /// The chats whose title matches the sidebar search (all of them with no search).
+    private var shownSessions: [ChatSession] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return model.sessions }
+        return model.sessions.filter { $0.title.localizedStandardContains(q) }
+    }
 
     var body: some View {
         @Bindable var model = model
@@ -24,8 +33,11 @@ struct SessionsSidebar: View {
                 if model.sessions.isEmpty {
                     Text("Your chats appear here.")
                         .foregroundStyle(.secondary)
+                } else if shownSessions.isEmpty {
+                    Text("No chats match.")
+                        .foregroundStyle(.secondary)
                 }
-                ForEach(model.sessions) { session in
+                ForEach(shownSessions) { session in
                     SessionRow(session: session)
                         .tag(SidebarItem.session(session.id))
                         .swipeActions(edge: .trailing) {
@@ -51,15 +63,29 @@ struct SessionsSidebar: View {
         // and no bottom bar holding a lone button.
         .inlineNavigationTitle()
         .toolbar {
+            #if !os(macOS)
+            // The Mac has Settings in the app menu (⌘,).
             ToolbarItem(placement: .leadingBar) {
                 Button("Settings", systemImage: AppScreen.settings.symbol, action: openSettings)
             }
+            #endif
             ToolbarItem(placement: .primaryAction) {
                 Button("New Chat", systemImage: Symbols.newChat, action: model.newChat)
                     .disabled(chat.isAnswering)
+                    .help("New Chat (⌘N)")
             }
         }
         .refreshable { model.reloadSessions() }
+        #if os(macOS)
+        .searchable(text: $query, placement: .sidebar, prompt: Text("Search Chats"))
+        .searchFocused($searching)
+        // The Delete key on a selected chat, and the Chat menu's Rename / Delete / Find commands.
+        .onDeleteCommand {
+            if let id = model.selectedSessionId, let session = model.sessions.first(where: { $0.id == id }),
+               !isAnswering(in: session) { deleting = session }
+        }
+        .onChange(of: model.sidebarRequest) { _, request in handle(request) }
+        #endif
         .alert("Rename Chat", item: $renaming) { session in
             TextField("Title", text: $newTitle)
             Button("Cancel", role: .cancel) {}
@@ -71,6 +97,18 @@ struct SessionsSidebar: View {
             Text("\"\(session.title)\" and its messages are deleted from this \(Platform.deviceNoun).")
         }
     }
+
+    #if os(macOS)
+    private func handle(_ request: SidebarRequest?) {
+        guard let request else { return }
+        model.sidebarRequest = nil
+        switch request {
+        case .find: searching = true
+        case .rename(let id): if let s = model.sessions.first(where: { $0.id == id }) { startRename(s) }
+        case .delete(let id): if let s = model.sessions.first(where: { $0.id == id }) { deleting = s }
+        }
+    }
+    #endif
 
     private func openSettings() {
         model.selection = .screen(.settings)

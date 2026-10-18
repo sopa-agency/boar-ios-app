@@ -33,7 +33,7 @@ struct AnswerView: View {
                                        unfinished: !streaming && split.thinkingInProgress, seconds: message.thinkingSeconds)
                 }
                 if !shown.isEmpty {
-                    MarkdownText(text: shown, sourceCount: message.sources.count)
+                    MarkdownText(text: shown, sourceCount: message.sources.count, answerId: message.id)
                 }
                 if let failure = message.failure {
                     failureRow(failure)
