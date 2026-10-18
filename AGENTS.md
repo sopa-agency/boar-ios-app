@@ -61,7 +61,7 @@ Any work in `App/` follows the `swiftui-pro` skill (Paul Hudson, MIT, installed 
 - Selectable answer text hands citation links (`boar-source://<n>/<answer id>`) to the system on the Mac: the Mac target registers the scheme and `onOpenURL` routes it back to the inspector. Keep `.textSelection` on the answers.
 - Sandboxed (network client, user-selected files, microphone, photos); data lives in `~/Library/Containers/team.sopa.boar.native`. A DEBUG `-uiDemo` run keeps its files in `Application Support/BOAR-demo` and its settings in the `team.sopa.boar.native.demo` defaults suite, so it never touches the real models, chats or preferences; still never run it unsandboxed. DEBUG `-uiImport <file>` imports a file on launch (tests the import path without the system file panel).
 - llama.cpp uses Metal on the Mac by default (`BOAR_METAL=0` turns it off).
-- UI capture without stealing focus: `scripts/mac-capture.sh <out> chat,models [light|dark]` (launches a second, demo instance in the background with `-uiDemo -uiScreen … -uiSnapshot 7 -uiAppearance <mode>`, captures only its window with `screencapture -l`, and quits only demo instances). The Settings and About windows are separate scenes: capture them live.
+- UI capture without stealing focus: `scripts/mac-capture.sh <out> chat,models [light|dark]` (launches a second, demo instance in the background with `-uiDemo -uiScreen … -uiSnapshot 7 -uiAppearance <mode>` at 1240×800, or `EXTRA="-uiSize 1040x600"`), captures only its window with `screencapture -l`, and quits only demo instances). The Settings and About windows are separate scenes: capture them live.
 
 ## Mac on Your Network (remote engine)
 

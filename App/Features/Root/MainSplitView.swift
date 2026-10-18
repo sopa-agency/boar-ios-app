@@ -12,7 +12,7 @@ struct MainSplitView: View {
         NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
             SessionsSidebar(chat: chat)
                 #if os(macOS)
-                .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 340)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 320)
                 #else
                 .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 360)
                 #endif

@@ -71,7 +71,7 @@ struct ChatView: View {
         #if os(macOS)
         .inspector(isPresented: $showingSources) {
             SourceInspector(sources: inspectedSources, selected: $inspectedSource, technicalDetails: chat.technicalDetails)
-                .inspectorColumnWidth(min: 280, ideal: 360, max: 520)
+                .inspectorColumnWidth(min: 260, ideal: 300, max: 520)
         }
         .onChange(of: openSource) { _, source in
             guard let source else { return }

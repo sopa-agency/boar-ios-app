@@ -17,7 +17,7 @@ struct BoarApp: App {
         // One main window (the chat and its sidebar share one model), the Settings window (⌘,) and About in the app menu.
         Window(Text(verbatim: "BOAR"), id: "main") {
             root
-                .frame(minWidth: 900, minHeight: 560)
+                .frame(minWidth: 1040, minHeight: 560)
                 .onOpenURL { url in if url.scheme == "boar-source" { model.citationRequest = url } }
         }
         // The chat window opens at every launch, also one started in the background (UI capture).

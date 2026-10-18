@@ -49,6 +49,10 @@ enum DebugSnapshot {
         Task {
             try? await Task.sleep(for: .seconds(seconds))
             if let window = NSApp.windows.first(where: { $0.isVisible && $0.frame.width > 200 }) {
+                // Captures share the real app's saved window frame: give them the default size (or `-uiSize 1000x600`).
+                let size = (UserDefaults.standard.string(forKey: "uiSize") ?? "1240x800").split(separator: "x").compactMap { Double($0) }
+                window.setContentSize(NSSize(width: size.first ?? 1240, height: size.last ?? 800))
+                try? await Task.sleep(for: .milliseconds(800))
                 let url = URL(filePath: NSTemporaryDirectory()).appending(path: "ui-window.txt")
                 try? "\(window.windowNumber)".write(to: url, atomically: true, encoding: .utf8)
             }
