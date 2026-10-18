@@ -35,7 +35,7 @@ struct ChatView: View {
     var body: some View {
         Group {
             if chat.messages.isEmpty {
-                ChatEmptyState(suggestions: chat.suggestions, noModel: chat.noModel, chat: chat, onAsk: send, onFill: fill)
+                ChatEmptyState(noModel: chat.noModel, chat: chat, onAsk: send)
             } else {
                 ChatConversation(chat: chat, onReuse: reuse, onOpenSource: open)
             }

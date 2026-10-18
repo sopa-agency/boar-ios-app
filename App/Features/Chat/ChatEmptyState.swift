@@ -2,13 +2,11 @@ import BoarAnswer
 import SwiftUI
 
 /// The home screen: a few topic rows resting just above the question field (the keyboard opens with it), each listing
-/// validated questions to ask. The answer style lives in the composer's style button.
+/// questions the built-in library answers. The answer style lives in the composer's style button.
 struct ChatEmptyState: View {
-    let suggestions: [String]
     let noModel: Bool
     let chat: ChatController
     let onAsk: (String) -> Void
-    let onFill: (String) -> Void
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -35,8 +33,8 @@ struct ChatEmptyState: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(HomeTopic.topics(for: suggestions)) { topic in
-                        TopicRow(topic: topic, onAsk: onAsk, onFill: onFill)
+                    ForEach(HomeTopic.all) { topic in
+                        TopicRow(topic: topic, onAsk: onAsk)
                     }
                 }
             }

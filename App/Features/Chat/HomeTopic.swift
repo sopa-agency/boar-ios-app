@@ -1,6 +1,10 @@
 import SwiftUI
 
-/// A topic row on the home screen: an outline symbol, a short name, and the validated questions it groups.
+/// A topic row on the home screen: an outline symbol, a short name, and the questions it offers.
+///
+/// Every question is answered by an article in the built-in library (App/Resources/Data/corpus.json, on every iPhone):
+/// checked 2026-10-17 that the article ranks first for the question in a BM25 search over that library and that its
+/// intro holds the facts the answer needs. The models' answers to them are not yet checked.
 struct HomeTopic: Identifiable {
     let name: LocalizedStringKey
     let symbol: String
@@ -8,17 +12,36 @@ struct HomeTopic: Identifiable {
     let questions: [String]
     let id: String
 
-    /// The validated suggestion keys grouped into topics, in a fixed order; a topic with no question for the installed
-    /// model and library is left out.
-    static func topics(for keys: [String]) -> [HomeTopic] {
-        let questions = keys.compactMap { key in SuggestionText.questions[key].map { (key, $0.question) } }
-        func pick(_ wanted: [String]) -> [String] { questions.filter { wanted.contains($0.0) }.map(\.1) }
-        let all = [
-            HomeTopic(name: "Health and the body", symbol: "heart", color: .red, questions: pick(["q2"]), id: "health"),
-            HomeTopic(name: "Nature and climate", symbol: "leaf", color: .green, questions: pick(["q7", "q8"]), id: "nature"),
-            HomeTopic(name: "Science and numbers", symbol: "atom", color: .indigo, questions: pick(["q1", "q9", "q3"]), id: "science"),
-            HomeTopic(name: "First aid", symbol: "cross.case", color: .orange, questions: pick(["q4"]), id: "firstaid"),
-        ]
-        return all.filter { !$0.questions.isEmpty }
-    }
+    static var all: [HomeTopic] { [
+        HomeTopic(name: "Space and physics", symbol: "sparkles", color: .indigo, questions: [
+            "Could anything escape from a black hole?",
+            "What are Lagrange points, and why do telescopes park there?",
+            "How does fusion power the stars?",
+            "What is quantum entanglement, in plain words?",
+        ], id: "space"),
+        HomeTopic(name: "Life and health", symbol: "heart", color: .red, questions: [
+            "How do the bacteria in your gut affect your health?",
+            "How do bacteria use CRISPR to fight viruses?",
+            "How do neurons send signals?",
+            "What are superbugs, and why do they appear?",
+        ], id: "life"),
+        HomeTopic(name: "Earth and nature", symbol: "leaf", color: .green, questions: [
+            "Can you really see the Great Barrier Reef from space?",
+            "How big is the Amazon rainforest, and who shares it?",
+            "How long have Earth's tectonic plates been moving?",
+            "What is driving today's climate change?",
+        ], id: "earth"),
+        HomeTopic(name: "History", symbol: "building.columns", color: .brown, questions: [
+            "What travelled along the Silk Road?",
+            "How far did the Mongol Empire stretch?",
+            "Why did Rome lose control of its western provinces?",
+            "What sparked the Renaissance?",
+            "Why was the Cold War called cold?",
+        ], id: "history"),
+        HomeTopic(name: "Ideas and money", symbol: "lightbulb", color: .orange, questions: [
+            "What is game theory used for?",
+            "What causes inflation?",
+            "How does public-key cryptography keep a message secret?",
+        ], id: "ideas"),
+    ] }
 }
