@@ -29,9 +29,11 @@ public struct DocumentTextRecognizer: Sendable {
 
     /// Text of one image.
     public func recognize(_ image: CGImage, orientation: CGImagePropertyOrientation? = nil) async throws -> String {
-        let structured = try await documentRequest().perform(on: image, orientation: orientation)
-        let text = Self.text(of: structured)
-        if !text.isEmpty { return text }
+        // iOS 26 reads paragraphs; before it (and when that finds nothing), lines in reading order.
+        if #available(iOS 26.0, macOS 26.0, *) {
+            let text = Self.text(of: try await documentRequest().perform(on: image, orientation: orientation))
+            if !text.isEmpty { return text }
+        }
         return ReadingOrder.arrange(try await lineRequest().perform(on: image, orientation: orientation).map(TextLineBox.init))
     }
 
@@ -47,14 +49,16 @@ public struct DocumentTextRecognizer: Sendable {
             }
             return pages.joined(separator: "\n\n")
         }
-        let structured = try await documentRequest().perform(on: url, orientation: nil)
-        let text = Self.text(of: structured)
-        if !text.isEmpty { return text }
+        if #available(iOS 26.0, macOS 26.0, *) {
+            let text = Self.text(of: try await documentRequest().perform(on: url, orientation: nil))
+            if !text.isEmpty { return text }
+        }
         return ReadingOrder.arrange(try await lineRequest().perform(on: url, orientation: nil).map(TextLineBox.init))
     }
 
     // MARK: Internals
 
+    @available(iOS 26.0, macOS 26.0, *)
     private func documentRequest() -> RecognizeDocumentsRequest {
         var request = RecognizeDocumentsRequest()
         request.textRecognitionOptions.recognitionLanguages = languages
@@ -73,6 +77,7 @@ public struct DocumentTextRecognizer: Sendable {
     }
 
     /// Paragraphs in Vision's reading order (the title first when Vision found one separately).
+    @available(iOS 26.0, macOS 26.0, *)
     static func text(of observations: [DocumentObservation]) -> String {
         observations.map { observation -> String in
             let doc = observation.document

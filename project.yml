@@ -2,7 +2,7 @@ name: Boar
 options:
   bundleIdPrefix: team.sopa.boar
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "18.0"
   createIntermediateGroups: true
   developmentLanguage: en
   defaultConfig: Debug
@@ -27,7 +27,7 @@ targets:
   Boar:
     type: application
     platform: iOS
-    deploymentTarget: "26.0"
+    deploymentTarget: "18.0"
     sources:
       - path: App
         excludes:

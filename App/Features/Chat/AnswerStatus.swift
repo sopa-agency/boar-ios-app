@@ -8,7 +8,7 @@ struct AnswerStatus: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(message.steps.enumerated(), id: \.offset) { i, step in
+            ForEach(Array(message.steps.enumerated()), id: \.offset) { i, step in
                 AnswerStepRow(step: step, active: i == message.steps.count - 1, stopping: stopping,
                               sourceCount: message.sourceCount, laterCount: laterCount(after: i), endedAt: endedAt(i))
             }

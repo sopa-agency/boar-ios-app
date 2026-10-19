@@ -46,13 +46,13 @@ struct ChatView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaBar(edge: .bottom) {
+        .bottomBar {
             Composer(text: $input, focused: $composerFocused, toneSymbol: chat.currentTone.symbol, toneLabel: chat.currentTone.label,
                      deepResearch: chat.deepResearch, answering: chat.isAnswering, stopping: chat.stopping,
                      onSend: sendInput, onStop: chat.stop, onTones: showTones, voice: voiceOn ? voice : nil, chat: chat)
         }
         .navigationTitle(Text(verbatim: title))
-        .navigationSubtitle(Text(subtitle))
+        .navigationSubtitleIfAvailable(Text(subtitle))
         .inlineNavigationTitle()
         .toolbar {
             #if os(macOS)

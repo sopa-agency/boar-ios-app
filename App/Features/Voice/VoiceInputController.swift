@@ -20,12 +20,13 @@ final class VoiceInputController {
     private(set) var state: State = .idle
     var error: String?
 
-    @ObservationIgnored private let voice = VoiceTranscriber()
+    /// A `VoiceTranscriber` once dictation starts (iOS 26 and later only).
+    @ObservationIgnored private var transcriber: AnyObject?
     @ObservationIgnored private var task: Task<Void, Never>?
     private static let log = BoarLog.logger("voice")
 
     /// This iPhone has the on-device transcriber (iOS 26 SpeechTranscriber).
-    static var supported: Bool { VoiceTranscriber.isAvailable }
+    static var supported: Bool { Dictation.isAvailable }
 
     var active: Bool { state != .idle }
 
@@ -34,8 +35,14 @@ final class VoiceInputController {
         guard state == .idle else { return }
         error = nil
         state = .preparing
-        let voice = voice
         let base = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard #available(iOS 26.0, macOS 26.0, *) else {
+            error = Self.message(VoiceTranscriberError.speechUnavailable)
+            state = .idle
+            return
+        }
+        let voice = (transcriber as? VoiceTranscriber) ?? VoiceTranscriber()
+        transcriber = voice
         task = Task {
             do {
                 switch await VoiceTranscriber.assetState() {
@@ -70,16 +77,17 @@ final class VoiceInputController {
             return
         }
         state = .finishing
-        let voice = voice
+        guard #available(iOS 26.0, macOS 26.0, *), let voice = transcriber as? VoiceTranscriber else { state = .idle; return }
         Task { await voice.stop() }
     }
 
     /// Stops at once (the message is being sent, or the app left the foreground).
     func cancel() {
         guard active else { return }
-        let voice = voice
         task?.cancel()
-        Task { await voice.cancel() }
+        if #available(iOS 26.0, macOS 26.0, *), let voice = transcriber as? VoiceTranscriber {
+            Task { await voice.cancel() }
+        }
         state = .idle
     }
 

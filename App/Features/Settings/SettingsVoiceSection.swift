@@ -4,7 +4,7 @@ import SwiftUI
 /// Voice: dictation in the chat, and the one-time English speech model download when iOS needs it.
 struct SettingsVoiceSection: View {
     let bridge: SettingsBridge
-    @State private var state: VoiceTranscriber.AssetState?
+    @State private var state: VoiceAssetState?
     @State private var installing: Double?
     @State private var error: String?
 
@@ -51,7 +51,7 @@ struct SettingsVoiceSection: View {
                 }
             }
         }
-        .task { state = await VoiceTranscriber.assetState() }
+        .task { state = await Dictation.assetState() }
     }
 
     private func install() {
@@ -59,12 +59,12 @@ struct SettingsVoiceSection: View {
         error = nil
         Task {
             do {
-                try await VoiceTranscriber.installAssets { p in Task { @MainActor in installing = p } }
+                try await Dictation.installAssets { p in Task { @MainActor in installing = p } }
             } catch {
                 self.error = error.localizedDescription
             }
             installing = nil
-            state = await VoiceTranscriber.assetState()
+            state = await Dictation.assetState()
         }
     }
 }

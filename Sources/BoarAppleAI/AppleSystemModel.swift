@@ -12,6 +12,7 @@ import os
 ///   topK / minP / repeatPenalty / thinking are ignored. `Sampling.stops` are enforced with `StopSequenceFilter`.
 /// - Failures are thrown as `ModelSeamError`; `AppleAIFailure.of(error)` tells a guardrail violation or refusal apart.
 /// - Calls are serialized; `cancel()` ends the running generation with `.done(stopReason: "cancelled")`.
+@available(iOS 26.0, macOS 26.0, *)
 public final class AppleSystemModel: TextModelSession, @unchecked Sendable {
     public static let backend = "apple-foundation-models"
     public static let displayName = "Apple on-device model"
@@ -232,6 +233,7 @@ public final class AppleSystemModel: TextModelSession, @unchecked Sendable {
 
 // MARK: - Helpers
 
+@available(iOS 26.0, macOS 26.0, *)
 extension AppleOptionsPlan {
     /// The Foundation Models options for this plan.
     public var generationOptions: GenerationOptions {

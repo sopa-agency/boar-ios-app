@@ -146,6 +146,7 @@ actor SessionHost: ModelHost {
     /// Apple's on-device model when the phone has it (Apple Intelligence on and the model downloaded); frees a GGUF.
     func loadApple() async -> (any TextModelSession)? {
         if let apple { return apple }
+        guard #available(iOS 26.0, macOS 26.0, *) else { return nil }
         let model = AppleSystemModel()
         guard model.availability.isAvailable else { return nil }
         await closeAll()

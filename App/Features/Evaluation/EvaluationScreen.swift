@@ -32,7 +32,7 @@ struct EvaluationScreen: View {
                 EvalComparisonSection(controller: controller, summary: summary)
                 EvalCategorySection(controller: controller, summary: summary)
                 Section("Answers") {
-                    ForEach(controller.rows.enumerated(), id: \.offset) { _, row in
+                    ForEach(Array(controller.rows.enumerated()), id: \.offset) { _, row in
                         EvalResultRow(row: row, modelName: controller.name(configId: row["configId"]?.stringValue ?? "",
                                                                            label: row["configLabel"]?.stringValue ?? "").plain,
                                       expanded: $expanded)

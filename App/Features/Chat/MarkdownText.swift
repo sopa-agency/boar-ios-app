@@ -12,7 +12,7 @@ struct MarkdownText: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(MarkdownBlocks.parse(text).enumerated(), id: \.offset) { _, block in
+            ForEach(Array(MarkdownBlocks.parse(text).enumerated()), id: \.offset) { _, block in
                 MarkdownBlockView(block: block, sourceCount: sourceCount, answerId: answerId)
             }
         }

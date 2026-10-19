@@ -28,7 +28,7 @@ struct ToneSheet: View {
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close, action: close)
+                    SheetCloseButton(action: close)
                 }
             }
         }

@@ -8,7 +8,7 @@ extension View {
                 Text(message)
                     .font(.subheadline)
                     .padding()
-                    .glassEffect(.regular, in: .capsule)
+                    .glassOrMaterial(in: .capsule)
                     .padding(.bottom)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .task(id: message) {

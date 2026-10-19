@@ -37,11 +37,11 @@ struct SourceSheet: View {
             }
             .groupedListStyle()
             .navigationTitle(source.title)
-            .navigationSubtitle(Text("Source \(source.number)"))
+            .navigationSubtitleIfAvailable(Text("Source \(source.number)"))
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close, action: close)
+                    SheetCloseButton(action: close)
                 }
                 ToolbarItem(placement: .primaryAction) {
                     ShareLink(item: "\(source.title)\n\n\(source.body)")

@@ -17,8 +17,8 @@ actor LlamaWorker {
     private let queue = DispatchSerialQueue(label: "team.sopa.boar.llama", qos: .userInitiated)
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
-    private var model: OpaquePointer?
-    private var ctx: OpaquePointer?
+    nonisolated(unsafe) private var model: OpaquePointer?
+    nonisolated(unsafe) private var ctx: OpaquePointer?
     private var vocab: OpaquePointer?
     private var template: LlamaChatTemplate?
     /// Tokens currently in the KV cache (sequence 0).
@@ -87,7 +87,7 @@ actor LlamaWorker {
         ctx = nil; model = nil; vocab = nil; template = nil; cached = []; control = nil
     }
 
-    isolated deinit {
+    deinit {
         if let ctx { llama_free(ctx) }
         if let model { llama_model_free(model) }
     }

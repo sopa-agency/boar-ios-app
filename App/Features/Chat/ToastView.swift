@@ -9,7 +9,7 @@ struct ToastView: View {
             Text(message)
                 .font(.subheadline)
                 .padding()
-                .glassEffect(.regular, in: .capsule)
+                .glassOrMaterial(in: .capsule)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: message) {
                     AccessibilityNotification.Announcement(message).post()

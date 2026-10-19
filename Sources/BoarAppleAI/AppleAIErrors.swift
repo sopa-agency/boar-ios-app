@@ -48,6 +48,7 @@ public enum AppleModelAvailability: Sendable, Equatable, Hashable {
         }
     }
 
+    @available(iOS 26.0, macOS 26.0, *)
     public init(_ availability: SystemLanguageModel.Availability) {
         switch availability {
         case .available: self = .available
@@ -55,6 +56,7 @@ public enum AppleModelAvailability: Sendable, Equatable, Hashable {
         }
     }
 
+    @available(iOS 26.0, macOS 26.0, *)
     public init(_ reason: SystemLanguageModel.Availability.UnavailableReason) {
         switch reason {
         case .deviceNotEligible: self = .deviceNotEligible
@@ -65,7 +67,11 @@ public enum AppleModelAvailability: Sendable, Equatable, Hashable {
     }
 
     /// The system model's state now.
-    public static var current: AppleModelAvailability { AppleModelAvailability(SystemLanguageModel.default.availability) }
+    /// Before iOS 26 there is no system model: the device counts as not eligible.
+    public static var current: AppleModelAvailability {
+        guard #available(iOS 26.0, macOS 26.0, *) else { return .deviceNotEligible }
+        return AppleModelAvailability(SystemLanguageModel.default.availability)
+    }
 }
 
 // MARK: - Failures
@@ -143,15 +149,15 @@ public enum AppleAIErrorMapping {
                 }
             }
         }
-        if let e = error as? LanguageModelSession.GenerationError {
+        if #available(iOS 26.0, macOS 26.0, *), let e = error as? LanguageModelSession.GenerationError {
             return legacyKind(e)
         }
         return nil
     }
 
     // The iOS 26 error enum (deprecated in 27, still thrown by the 26 runtime).
-    @available(iOS, deprecated: 27.0)
-    @available(macOS, deprecated: 27.0)
+    @available(iOS, introduced: 26.0, deprecated: 27.0)
+    @available(macOS, introduced: 26.0, deprecated: 27.0)
     private static func legacyKind(_ e: LanguageModelSession.GenerationError) -> AppleAIFailure {
         switch e {
         case .exceededContextWindowSize: .contextWindowExceeded

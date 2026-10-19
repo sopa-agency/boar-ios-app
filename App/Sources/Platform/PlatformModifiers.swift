@@ -119,3 +119,56 @@ extension Color {
         #endif
     }
 }
+
+// MARK: - iOS 26 design APIs with iOS 18 fallbacks
+
+extension View {
+    /// Liquid Glass on iOS 26 and later; the regular material (the iOS 18 look) before.
+    @ViewBuilder func glassOrMaterial<S: Shape>(in shape: S, interactive: Bool = false) -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+        } else {
+            background(.regularMaterial, in: shape)
+        }
+    }
+
+    /// The prominent glass button on iOS 26; the bordered prominent button before.
+    @ViewBuilder func prominentGlassButtonStyle() -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            buttonStyle(.glassProminent)
+        } else {
+            buttonStyle(.borderedProminent)
+        }
+    }
+
+    /// A bar pinned to the bottom edge: `safeAreaBar` on iOS 26 (the content scrolls under it), `safeAreaInset` before.
+    @ViewBuilder func bottomBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            safeAreaBar(edge: .bottom, content: bar)
+        } else {
+            safeAreaInset(edge: .bottom, content: bar)
+        }
+    }
+
+    /// The navigation subtitle (iOS 26); before iOS 26 the bar has a title only.
+    @ViewBuilder func navigationSubtitleIfAvailable(_ subtitle: Text) -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            navigationSubtitle(subtitle)
+        } else {
+            self
+        }
+    }
+}
+
+/// The sheet's close button: the system close role on iOS 26, an "xmark" button before.
+struct SheetCloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            Button(role: .close, action: action)
+        } else {
+            Button("Close", systemImage: "xmark", action: action)
+        }
+    }
+}

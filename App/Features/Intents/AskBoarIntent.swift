@@ -35,7 +35,10 @@ final class IntentInbox {
 struct AskBoarIntent: AppIntent {
     static let title: LocalizedStringResource = "Ask BOAR"
     static let description = IntentDescription("Opens BOAR on a new chat and starts answering your question with the models and library on this iPhone.")
-    static let supportedModes: IntentModes = .foreground
+    @available(iOS 26.0, macOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground }
+    /// Before iOS 26 the intent opens the app the old way.
+    static let openAppWhenRun = true
 
     @Parameter(title: "Question", requestValueDialog: IntentDialog("What do you want to ask BOAR?"))
     var question: String

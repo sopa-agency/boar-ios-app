@@ -51,7 +51,7 @@ struct Composer: View {
         .font(.body)
         .padding(.leading)
         .padding(4)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
+        .glassOrMaterial(in: .rect(cornerRadius: 22), interactive: true)
         .padding(.horizontal)
         #if os(macOS)
         // No home indicator on a Mac: the bar keeps a margin above the window's bottom edge.
@@ -86,7 +86,7 @@ struct Composer: View {
                     .fontWeight(.semibold)
                     .contentTransition(.symbolEffect(.replace))
             }
-            .buttonStyle(.glassProminent)
+            .prominentGlassButtonStyle()
             .buttonBorderShape(.circle)
             #if os(macOS)
             .controlSize(.large)

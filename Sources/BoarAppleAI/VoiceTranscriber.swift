@@ -63,14 +63,37 @@ public enum VoiceTranscriberError: Error, Equatable {
 /// for try await update in try await voice.startMicrophone() { composer.text = update.text }
 /// // the send button: await voice.stop()  → the stream ends after a last `.final`
 /// ```
-public actor VoiceTranscriber {
-    public enum AssetState: Sendable, Equatable {
-        case installed
-        /// Supported; the model must be downloaded first (`installAssets`).
-        case downloadable
-        case downloading
-        case unsupported
+/// Whether the English speech model is on the device.
+public enum VoiceAssetState: Sendable, Equatable {
+    case installed
+    /// Supported; the model must be downloaded first (`installAssets`).
+    case downloadable
+    case downloading
+    case unsupported
+}
+
+/// Dictation entry points that are safe to call on any OS version: before iOS 26 / macOS 26 (no SpeechAnalyzer) dictation
+/// is unsupported.
+public enum Dictation {
+    public static var isAvailable: Bool {
+        guard #available(iOS 26.0, macOS 26.0, *) else { return false }
+        return VoiceTranscriber.isAvailable
     }
+
+    public static func assetState() async -> VoiceAssetState {
+        guard #available(iOS 26.0, macOS 26.0, *) else { return .unsupported }
+        return await VoiceTranscriber.assetState()
+    }
+
+    public static func installAssets(progress: (@Sendable (Double) -> Void)? = nil) async throws {
+        guard #available(iOS 26.0, macOS 26.0, *) else { throw VoiceTranscriberError.speechUnavailable }
+        try await VoiceTranscriber.installAssets(progress: progress)
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, *)
+public actor VoiceTranscriber {
+    public typealias AssetState = VoiceAssetState
 
     public static let locale = Locale(identifier: "en-US")
     private static let log = BoarLog.logger("Voice")
@@ -247,6 +270,7 @@ public actor VoiceTranscriber {
 }
 
 /// Microphone buffers → the analyzer's format (runs on the audio thread; AVAudioConverter is used from that thread only).
+@available(iOS 26.0, macOS 26.0, *)
 final class BufferConverter: @unchecked Sendable {
     private let converter: AVAudioConverter?
     private let target: AVAudioFormat
