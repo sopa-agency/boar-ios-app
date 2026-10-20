@@ -45,6 +45,21 @@ import Testing
     @Test func suggestsQ4KMAndPrintsParameterCounts() {
         #expect(HfQuery.recommended(["m-Q8_0.gguf", "m-Q4_K_M.gguf"]) == "m-Q4_K_M.gguf")
         #expect(HfQuery.recommended(["m-Q8_0.gguf"]) == nil)
+    }
+
+    @Test func theQuantTagAndItsLevelTellVersionsApart() {
+        #expect(HfQuery.quant("Qwen3-1.7B-Q4_K_M.gguf") == "Q4_K_M")
+        #expect(HfQuery.quant("qwen3-1.7b-q8_0.gguf") == "Q8_0")
+        #expect(HfQuery.quant("Qwen3-1.7B-UD-IQ2_XXS.gguf") == "IQ2_XXS")
+        #expect(HfQuery.quant("sub/Qwen3-1.7B-BF16.gguf") == "BF16")
+        #expect(HfQuery.quant("Qwen3-1.7B.gguf") == nil)
+        #expect(HfQuery.quantLevel("Q2_K") == .smallest)
+        #expect(HfQuery.quantLevel("IQ3_M") == .small)
+        #expect(HfQuery.quantLevel("Q4_K_M") == .balanced)
+        #expect(HfQuery.quantLevel("Q5_K_S") == .better)
+        #expect(HfQuery.quantLevel("Q8_0") == .high)
+        #expect(HfQuery.quantLevel("F16") == .full)
+        #expect(HfQuery.quantLevel("TQ1_0") == nil)
         #expect(HfQuery.formatParams(2_697_198_592) == "2.7B")
         #expect(HfQuery.formatParams(4_000_000_000) == "4B")
         #expect(HfQuery.formatParams(500_000_000) == "500M")

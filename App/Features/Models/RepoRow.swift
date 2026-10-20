@@ -34,12 +34,7 @@ struct RepoRow: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                let recommended = HfQuery.recommended(controller.hfFiles.map(\.filename))
-                ForEach(controller.hfFiles) { file in
-                    GgufFileRow(file: file, recommended: file.filename == recommended, ramBytes: controller.totalRamBytes) {
-                        controller.hfAdd(repo.id, file)
-                    }
-                }
+                GgufFileList(repo: repo.id, controller: controller)
             }
         } label: {
             label

@@ -54,16 +54,12 @@ struct RepoDetail: View {
                         Text("No files BOAR can use in this model.")
                             .foregroundStyle(.secondary)
                     }
-                    let recommended = HfQuery.recommended(controller.hfFiles.map(\.filename))
-                    ForEach(controller.hfFiles) { file in
-                        GgufFileRow(file: file, recommended: file.filename == recommended, ramBytes: controller.totalRamBytes) {
-                            controller.hfAdd(repo.id, file)
-                        }
-                    }
+                    GgufFileList(repo: repo.id, controller: controller)
+                        .id(repo.id)
                 } header: {
-                    Text("Files")
+                    Text("Versions")
                 } footer: {
-                    Text("Add puts the file in Models, where you download it.")
+                    Text("The same model at different sizes: smaller versions are faster and lighter, larger ones answer a little better. Downloads also appear in Models.")
                 }
             }
         } else {

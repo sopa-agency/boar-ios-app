@@ -127,6 +127,34 @@ public enum HfQuery {
         names.first { $0.lowercased().contains("q4_k_m") }
     }
 
+    /// How much a file's quantization keeps of the model, from its bits per weight: what tells versions of one model apart.
+    public enum QuantLevel: Sendable, Equatable {
+        case smallest, small, balanced, better, high, full
+    }
+
+    /// The quant tag in a file name, upper-cased: "Q4_K_M" for "Qwen3-1.7B-Q4_K_M.gguf", "IQ2_XS", "BF16".
+    /// Nil when the name has none.
+    public static func quant(_ filename: String) -> String? {
+        let base = filename.split(separator: "/").last.map(String.init) ?? filename
+        let stem = base.replacing(/\.gguf$/.ignoresCase(), with: "")
+        let tag = /(?i)(?:^|[-_.])((?:I?Q[1-8](?:_[A-Z0-9]+)*)|BF16|F16|F32)$/
+        return stem.firstMatch(of: tag).map { String($0.1).uppercased() }
+    }
+
+    /// The level of a quant tag: 1-2 bit smallest, 3 small, 4 balanced, 5 better, 6-8 high, 16-32 bit full.
+    public static func quantLevel(_ quant: String) -> QuantLevel? {
+        let q = quant.uppercased()
+        if ["F16", "BF16", "F32"].contains(q) { return .full }
+        guard let bits = q.firstMatch(of: /^I?Q([1-8])/).flatMap({ Int($0.1) }) else { return nil }
+        switch bits {
+        case 1, 2: return .smallest
+        case 3: return .small
+        case 4: return .balanced
+        case 5: return .better
+        default: return .high
+        }
+    }
+
     /// "2.7B", "500M".
     public static func formatParams(_ n: Int64) -> String {
         if n >= 1_000_000_000 {

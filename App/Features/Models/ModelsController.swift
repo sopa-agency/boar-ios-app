@@ -326,6 +326,23 @@ final class ModelsController {
             hfError = error.localizedDescription
         }
     }
+
+    /// The catalog entry a file becomes once added (same id as `hfAdd` gives it), to show its download state in the search.
+    func hfAsset(_ repo: String, _ file: HfBrowser.GgufFile) -> CatalogAsset? {
+        try? HfBrowser.toAsset(repoId: repo, file: file)
+    }
+
+    /// Download from the search: adds the file to Models and starts its download right there.
+    func hfDownload(_ repo: String, _ file: HfBrowser.GgufFile) {
+        hfAdd(repo, file)
+        if let asset = hfAsset(repo, file) { download(asset) }
+    }
+
+    /// Cancel from the search: stops the download and takes the model off the list again, so nothing half-added stays.
+    func hfCancel(_ asset: CatalogAsset) {
+        if hfAdded == asset.label { hfAdded = nil }
+        removeFromList(asset)
+    }
 }
 
 /// Download speed (smoothed, sampled once a second) and time left, from any thread (ModelsViewModel's EMA).

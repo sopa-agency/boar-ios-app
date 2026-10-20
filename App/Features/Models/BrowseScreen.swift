@@ -46,7 +46,7 @@ struct BrowseScreen: View {
 
         if let added = controller.hfAdded {
             Section {
-                Label("\(added) was added to Models. Download it from there.", systemImage: Symbols.active)
+                Label("Added \(added) to Models.", systemImage: Symbols.active)
                     .foregroundStyle(.tint)
             }
         }
