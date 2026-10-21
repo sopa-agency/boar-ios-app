@@ -107,14 +107,6 @@ struct ChatView: View {
             openSource = nil
             composerFocused = false
         }
-        .onChange(of: model.lock?.locked) { _, locked in
-            if locked == false { focusIfEmpty() }
-        }
-        // A new chat opens ready to type, as Messages and ChatGPT do.
-        .onAppear(perform: focusIfEmpty)
-        .onChange(of: chat.messages.isEmpty) { _, empty in
-            if empty { focusIfEmpty() }
-        }
     }
 
     #if os(macOS)
@@ -135,12 +127,6 @@ struct ChatView: View {
         return chat.messages.last(where: { !$0.isUser && !$0.sources.isEmpty })?.sources ?? []
     }
     #endif
-
-    private func focusIfEmpty() {
-        // Behind the lock screen the keyboard would come up over it, and Return would send.
-        guard chat.messages.isEmpty, !chat.noModel, !model.shieldsChats(scenePhase: scenePhase) else { return }
-        composerFocused = true
-    }
 
     private func showTones() {
         showingTones = true

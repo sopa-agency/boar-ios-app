@@ -9,7 +9,7 @@ BOAR_DEVICE=<udid> bash scripts/perf.sh record <name> 35   # cold launch trace (
 
 ## Ledger
 
-Fix commits: #1–#6 `2ea4e9d` (chat), #7–#10 `d887c47` (lock), #11–#12 `330a488` (data). Built from `9f54d9b`.
+Fix commits: #1–#6 `2ea4e9d` (chat), #7–#10 `d887c47` (lock), #11–#12 `330a488` (data); no auto-keyboard at launch: see the commit after `d33801c`. Built from `9f54d9b`.
 
 | # | Bug (review ids) | Repro | Fix | Verified |
 |---|---|---|---|---|
@@ -35,14 +35,14 @@ Setup flow (`App/Features/Setup/*`, `SetupFlow.swift`): no confirmed bug there; 
 | Metric | Before (9f54d9b) | After |
 |---|---|---|
 | Cold launch → first frame | 0.99 s | 0.80 s |
-| Microhangs at launch | 1 × 277 ms | 1 × 365 ms (same cause: keyboard opening on launch, see PERF.md; mostly off-CPU, varies run to run) |
+| Microhangs at launch | 1 × 277–365 ms on every launch (keyboard opening with the home) | none on 2 of 3 launches once the home stopped opening the keyboard; 325 ms on the first launch after install (cold caches) |
 | model.load | 1.5–2.1 s, 22 → 289 MB | 1.1–1.9 s, 23 → 289 MB |
 | TTFT ("greenhouse effect in detail", 3 sources) | 4.8–5.0 s (prefill 4.4–4.6 s) | 5.0–5.1 s (prefill 4.6–4.7 s) |
 | Decode | 10.8–11.1 tok/s | 11.2 tok/s (9.0 on a back-to-back second run: thermal) |
 | Peak footprint while answering | 414–416 MB (headroom 1.68 GB) | 405–419 MB |
 | main.stall during the answer | none | none |
 
-No change here touches decoding or loading; the differences are run-to-run noise (1–2 runs per build, phone charging, back-to-back runs heat it). The one microhang over the 250 ms bar is the launch keyboard (open, a design choice).
+No change here touches decoding or loading; the differences are run-to-run noise (1–2 runs per build, phone charging, back-to-back runs heat it). The launch microhang came from the keyboard opening with the home; r4to chose to drop the auto-focus.
 
 ## Tooling changes
 
@@ -52,6 +52,5 @@ No change here touches decoding or loading; the differences are run-to-run noise
 
 ## Open
 
-- Launch microhang (~280–370 ms) from the keyboard opening with the home: keep or defer the focus (r4to's call).
 - Model-written chat titles can come out clipped at the start ("n how the greenhouse effect works in detail", seen in the sidebar on the device): not investigated.
 - Lock-screen fixes (#7, #8) are checked by build and code only: testing them needs Face ID / the passcode on the phone.
