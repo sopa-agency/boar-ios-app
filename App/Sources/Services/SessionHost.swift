@@ -122,6 +122,14 @@ actor SessionHost: ModelHost {
             return nil
         }
         loadGuard.end(meta, loaded: true)
+        // `BOAR_PPBENCH=64,256,512` in the launch environment: prompt speed at each size right after the load (docs/PERF-LOOP.md).
+        if let sizes = ProcessInfo.processInfo.environment["BOAR_PPBENCH"] {
+            for n in sizes.split(separator: ",").compactMap({ Int($0) }) {
+                let t0 = ContinuousClock.now
+                let r = try? await loaded.bench(nPp: n, nTg: 0, reps: 2)
+                Self.log.notice("ppbench \(n) tokens: \(r?.pp.map { String(format: "%.1f tok/s (sd %.1f)", $0.mean, $0.sd) } ?? "failed", privacy: .public), wall \(t0.duration(to: .now), privacy: .public), thermal \(BoarPerf.thermal, privacy: .public)")
+            }
+        }
         let elapsed = start.duration(to: .now)
         loadTime.withLock { $0 = Double(elapsed.components.seconds) * 1000 + Double(elapsed.components.attoseconds) / 1e15 }
 
