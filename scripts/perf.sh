@@ -42,51 +42,21 @@ build)
   echo "installed $(git rev-parse --short HEAD 2>/dev/null) (Release)"
   ;;
 record)
-  # Cold launch, suspended before main(); xctrace attaches, then the app resumes. With `xctrace --launch` the
-  # os_signpost stream reached the new process only ~4 s in, so launch intervals (services.open, model.load) were lost.
+  # Cold launch with `xctrace --launch`: Xcode 27's xctrace can't attach to an app launched suspended ("Cannot find
+  # process") and an all-process recording takes many minutes to save. The BOAR signposts come through from the start.
   NAME=${2:?name}; SECS=${3:-60}; ENVARGS=()
-  [ "${4:-}" = "--metal" ] && ENVARGS=(--environment-variables '{"BOAR_METAL":"1"}')
-  [ -n "$(app_path)" ] || { echo "BOAR is not installed" >&2; exit 1; }
+  [ "${4:-}" = "--metal" ] && ENVARGS=(--env BOAR_METAL=1)
+  APP=$(app_path)
+  [ -n "$APP" ] || { echo "BOAR is not installed" >&2; exit 1; }
   wait_online
   rm -rf "$OUT/$NAME.trace"
-  xcrun devicectl device process launch --device "$DEVICE" --terminate-existing --start-stopped \
-    ${ENVARGS[@]+"${ENVARGS[@]}"} --json-output "$OUT/launch.json" "$BUNDLE" > /dev/null
-  PID=$(python3 -c 'import json,sys
-def find(o):
-    if isinstance(o, dict):
-        if "processIdentifier" in o: return o["processIdentifier"]
-        o = list(o.values())
-    for v in o if isinstance(o, list) else []:
-        p = find(v)
-        if p: return p
-print(find(json.load(open(sys.argv[1]))) or "")' "$OUT/launch.json")
-  [ -n "$PID" ] || { echo "no pid in $OUT/launch.json" >&2; exit 1; }
-  # The device log is the second witness: every BoarPerf mark also logs a `perf` line with its duration.
-  idevicesyslog -u "$DEVICE" -p Boar > "$OUT/$NAME.syslog.txt" 2>/dev/null &
-  SL=$!
-  # xctrace's view of the device's processes lags a fresh launch by a few seconds: retry the attach.
-  for try in 1 2 3 4 5 6 7 8 9 10; do
-    xcrun xctrace record --template 'Time Profiler' --device "$DEVICE" --time-limit "${SECS}s" \
-      --output "$OUT/$NAME.trace" --attach "$PID" > "$OUT/$NAME.xctrace.log" 2>&1 &
-    XT=$!
-    n=0
-    until grep -q 'Ctrl-C to stop' "$OUT/$NAME.xctrace.log" || ! kill -0 $XT 2>/dev/null; do
-      n=$((n + 1)); [ $n -gt 120 ] && { echo "xctrace didn't start" >&2; kill $XT; exit 1; }
-      sleep 0.5
-    done
-    grep -q 'Ctrl-C to stop' "$OUT/$NAME.xctrace.log" && break
-    grep -q 'Cannot find process' "$OUT/$NAME.xctrace.log" || { cat "$OUT/$NAME.xctrace.log" >&2; exit 1; }
-    sleep 1
-  done
-  grep -q 'Ctrl-C to stop' "$OUT/$NAME.xctrace.log" || { cat "$OUT/$NAME.xctrace.log" >&2; exit 1; }
-  sleep 1
-  xcrun devicectl device process resume --device "$DEVICE" --pid "$PID" > /dev/null
-  wait $XT || true
-  kill $SL 2>/dev/null || true
+  # A cold launch: a running BOAR is ended first.
+  xcrun devicectl device process terminate --device "$DEVICE" --pid "$(xcrun devicectl device info processes --device "$DEVICE" 2>/dev/null \
+    | awk '/Boar.app\/Boar$/ {print $1; exit}')" > /dev/null 2>&1 || true
+  xcrun xctrace record --template 'Time Profiler' --device "$DEVICE" --time-limit "${SECS}s" \
+    --output "$OUT/$NAME.trace" ${ENVARGS[@]+"${ENVARGS[@]}"} --launch -- "$APP" > "$OUT/$NAME.xctrace.log" 2>&1 || true
   tail -2 "$OUT/$NAME.xctrace.log"
   python3 "$ROOT/scripts/perf_report.py" "$OUT/$NAME.trace"
-  echo; echo "## Device log (perf lines)"
-  grep -E ' ms, footprint|main\.stall|firstToken' "$OUT/$NAME.syslog.txt" | sed 's/^.*<Notice>: /  /' || echo "  (none)"
   ;;
 report)
   python3 "$ROOT/scripts/perf_report.py" "$OUT/${2:?name}.trace"
@@ -98,7 +68,10 @@ jetsam)
   python3 "$ROOT/scripts/perf_report.py" --jetsam "$D"
   ;;
 log)
-  idevicesyslog -u "$DEVICE" -p Boar | grep --line-buffered -E ' ms, footprint|main\.stall|firstToken|MetricKit'
+  # Relaunches BOAR with its console attached (idevicesyslog drops on this cable) and keeps the perf lines.
+  xcrun devicectl device process launch --device "$DEVICE" --terminate-existing --console \
+    --environment-variables '{"OS_ACTIVITY_DT_MODE":"YES"}' "$BUNDLE" 2>&1 \
+    | grep --line-buffered -E ' ms, footprint|main\.stall|firstToken|MetricKit|prompt tokens'
   ;;
 metrickit)
   D=$OUT/metrickit; mkdir -p "$D"

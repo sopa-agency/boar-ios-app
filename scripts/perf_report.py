@@ -58,12 +58,23 @@ def frames(bt):
     return [f.get("name") or "?" for f in bt.iter("frame")]
 
 
+def is_boar(r):
+    """A row of BOAR's own (or of a table without a process column)."""
+    p = r.get("process")
+    return p is None or fmt(p).lower().startswith("boar")
+
+
 def report(trace):
     print(f"# {os.path.basename(trace)}")
-    hangs = [(num(r.get("start")), num(r.get("duration")), fmt(r.get("hang-type"))) for r in export(trace, "potential-hangs")]
+    hangs = [(num(r.get("start")), num(r.get("duration")), fmt(r.get("hang-type"))) for r in export(trace, "potential-hangs") if is_boar(r)]
     print(f"\n## Hangs ({len(hangs)}, total {sum(h[1] or 0 for h in hangs):.2f} s)")
     for s, d, t in hangs:
         print(f"  {s:7.2f} s  {d * 1000:7.0f} ms  {t}")
+
+    print("\n## Launch (app lifecycle)")
+    for r in export(trace, "life-cycle-period"):
+        if is_boar(r):
+            print(f"  {num(r.get('start')):7.2f} s  {(num(r.get('duration')) or 0) * 1000:8.0f} ms  {fmt(r.get('period'))}")
 
     print("\n## BOAR signposts")
     open_, seen = {}, set()
@@ -90,6 +101,8 @@ def report(trace):
 
     samples = []
     for r in export(trace, "time-profile"):
+        if not is_boar(r):
+            continue
         t = num(r.get("time"))
         th = fmt(r.get("thread")).split(" (")[0]
         samples.append((t, th, frames(next((r[k] for k in ("stack", "backtrace", "tagged-backtrace") if r.get(k) is not None), None))))
