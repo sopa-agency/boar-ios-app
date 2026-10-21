@@ -46,6 +46,7 @@ record)
   # process") and an all-process recording takes many minutes to save. The BOAR signposts come through from the start.
   NAME=${2:?name}; SECS=${3:-60}; ENVARGS=()
   [ "${4:-}" = "--metal" ] && ENVARGS=(--env BOAR_METAL=1)
+  for kv in ${PERF_ENV:-}; do ENVARGS+=(--env "$kv"); done   # PERF_ENV="BOAR_PPBENCH=1,64 BOAR_PREWARM=0"
   APP=$(app_path)
   [ -n "$APP" ] || { echo "BOAR is not installed" >&2; exit 1; }
   wait_online

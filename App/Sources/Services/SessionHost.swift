@@ -87,7 +87,8 @@ actor SessionHost: ModelHost {
     private func doLoad(_ modelId: String) async -> (any TextModelSession)? {
         let cat = catalog()
         guard let asset = cat.byId(modelId), exists(asset) else { return nil }
-        let tweaks = settings.engineTweaks
+        // `BOAR_TWEAKS=<EngineTweaks JSON>` in the launch environment replaces the saved tweaks (device A/B, docs/PERF-LOOP.md).
+        let tweaks = ProcessInfo.processInfo.environment["BOAR_TWEAKS"].map { EngineTweaks.fromJSON($0) } ?? settings.engineTweaks
         let mapped = keepMapped.withLock { $0.contains(asset.id) }
         // A stall while repacked: reload as the mapped file before the next generation.
         let reloadMapped = filename == asset.filename && residentRepacked && mapped && tweaks.weightRepack != true
@@ -110,10 +111,12 @@ actor SessionHost: ModelHost {
             if parts.count > 1, parts[1] > 0 { params.threadsBatch = parts[1] }
         }
         let start = ContinuousClock.now
-        let mark = BoarPerf.begin("model.load", "\(asset.id) \(LlamaSession.metalEnabled ? "metal" : "cpu") repack=\(repack) threads=\(params.threads)")
+        let mark = BoarPerf.begin("model.load", "\(asset.id) \(LlamaSession.metalEnabled ? "metal" : "cpu") repack=\(repack) threads=\(params.threads) fa=\(params.flashAttn.rawValue) ub=\(params.nUbatch)")
         let loaded: LlamaSession
         do {
-            loaded = try await LlamaSession.load(path: filesDir.appending(path: asset.filename).path(percentEncoded: false), params: params)
+            // `BOAR_MODEL_FILE=<file in the models folder>` loads another GGUF in the active model's place (quantization A/B).
+            let file = ProcessInfo.processInfo.environment["BOAR_MODEL_FILE"] ?? asset.filename
+            loaded = try await LlamaSession.load(path: filesDir.appending(path: file).path(percentEncoded: false), params: params)
             mark.end("ok")
         } catch {
             mark.end("failed")
