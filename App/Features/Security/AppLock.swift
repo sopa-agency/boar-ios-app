@@ -32,6 +32,8 @@ final class AppLock {
     @ObservationIgnored private let keychain = ChatKeyStore()
     /// After a successful unlock: the sidebar reloads its titles, a pending Siri question runs.
     @ObservationIgnored var onUnlocked: (@MainActor () -> Void)?
+    /// The lock was turned on or off: Spotlight drops (or gets back) the chat titles.
+    @ObservationIgnored var onLockChanged: (@MainActor () -> Void)?
     /// The data key was read in this process (re-locking after the background keeps it in memory).
     @ObservationIgnored private var keyLoaded = false
 
@@ -114,15 +116,15 @@ final class AppLock {
             try keychain.save(key)
             let cipher = AesTextCipher(key: key)
             do {
-                try await services.background { try $0.chats.reseal(from: PlainCipher(), to: cipher) }
+                try await services.background { try $0.chats.switchCipher(from: PlainCipher(), to: cipher) }
             } catch {
                 keychain.delete()
                 throw error
             }
-            services.chats.cipher = cipher
             keyLoaded = true
             setFlag(true)
             error = nil
+            onLockChanged?()
         } catch {
             self.error = Self.message(error)
         }
@@ -140,12 +142,12 @@ final class AppLock {
                 return
             }
             let sealed = AesTextCipher(key: key)
-            try await services.background { try $0.chats.reseal(from: sealed, to: PlainCipher()) }
-            services.chats.cipher = PlainCipher()
+            try await services.background { try $0.chats.switchCipher(from: sealed, to: PlainCipher()) }
             keychain.delete()
             keyLoaded = false
             setFlag(false)
             error = nil
+            onLockChanged?()
         } catch {
             self.error = Self.message(error)
         }

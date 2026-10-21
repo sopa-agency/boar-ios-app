@@ -102,6 +102,14 @@ struct ChatView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { voice.cancel() }
         }
+        .closesWhenShielded {
+            showingTones = false
+            openSource = nil
+            composerFocused = false
+        }
+        .onChange(of: model.lock?.locked) { _, locked in
+            if locked == false { focusIfEmpty() }
+        }
         // A new chat opens ready to type, as Messages and ChatGPT do.
         .onAppear(perform: focusIfEmpty)
         .onChange(of: chat.messages.isEmpty) { _, empty in
@@ -129,7 +137,8 @@ struct ChatView: View {
     #endif
 
     private func focusIfEmpty() {
-        guard chat.messages.isEmpty, !chat.noModel else { return }
+        // Behind the lock screen the keyboard would come up over it, and Return would send.
+        guard chat.messages.isEmpty, !chat.noModel, !model.shieldsChats(scenePhase: scenePhase) else { return }
         composerFocused = true
     }
 

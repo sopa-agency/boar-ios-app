@@ -36,6 +36,23 @@ struct ChatStoreTests {
         #expect(s.newId().wholeMatch(of: /\d+-[0-9a-z]{6}/) != nil)
     }
 
+    @Test func switchCipherResealsAndSwapsTogetherAndDeleteMessageRemovesOneAnswer() throws {
+        let s = try store()
+        let a = try s.createSession(title: "Seasons")
+        try s.addMessage(sessionId: a.id, role: "user", text: "Why seasons?", id: "u1")
+        try s.upsertMessage(sessionId: a.id, role: "assistant", text: "Partial", id: "a1")
+        try s.setMessageMeta(messageId: "a1", meta: "{}")
+        let aes = AesTextCipher(key: PinKeys.newDataKey())
+        try s.switchCipher(from: PlainCipher(), to: aes)
+        #expect(s.cipher is AesTextCipher)
+        try s.setTitle(sessionId: a.id, title: "Earth's tilt")
+        #expect(try s.listSessions().first?.title == "Earth's tilt")
+        try s.switchCipher(from: aes, to: PlainCipher())
+        #expect(try s.listSessions().first?.title == "Earth's tilt")
+        try s.deleteMessage(id: "a1")
+        #expect(try s.messages(sessionId: a.id).map(\.id) == ["u1"])
+    }
+
     @Test func deleteAndPruneRemoveMessagesRatingsAndMeta() throws {
         let s = try store()
         var ids: [String] = []

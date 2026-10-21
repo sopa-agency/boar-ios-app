@@ -169,6 +169,7 @@ final class AppModel {
             self.reloadSessions()
             self.drainInbox()
         }
+        lock.onLockChanged = { [weak self] in self?.reloadSessions() }
         self.models = models
         self.evaluation = evaluation
         self.documents = DocumentsController(services: services)

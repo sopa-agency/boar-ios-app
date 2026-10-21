@@ -23,6 +23,7 @@ struct AnswerFooter: View {
         .sheet(isPresented: $showingReceipt) {
             if let receipt = message.receipt { ReceiptDetails(receipt: receipt) }
         }
+        .closesWhenShielded { showingReceipt = false }
         .debugReceipt($showingReceipt)
     }
 

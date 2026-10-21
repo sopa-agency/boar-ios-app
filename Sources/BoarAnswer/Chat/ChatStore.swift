@@ -38,7 +38,9 @@ public struct ChatMessageRecord: Sendable, Equatable, Identifiable {
 public final class ChatStore: @unchecked Sendable {
     private let db: any SqlDatabase
     private let now: @Sendable () -> Int64
-    private let lock = NSLock()
+    /// Held across every seal or open and its SQL, so a write can't land between `reseal(to:)`'s rewrite and its cipher
+    /// swap (a row sealed with a key that is then deleted, or left plain under the lock). Recursive: prune → deleteSession.
+    private let lock = NSRecursiveLock()
     private var _cipher: any TextCipher = PlainCipher()
 
     public var cipher: any TextCipher {
@@ -46,8 +48,8 @@ public final class ChatStore: @unchecked Sendable {
         set { lock.withLock { _cipher = newValue } }
     }
 
-    private func seal(_ s: String) -> String { cipher.seal(s) }
-    private func open(_ s: String) -> String { cipher.open(s) }
+    private func seal(_ s: String) -> String { _cipher.seal(s) }
+    private func open(_ s: String) -> String { _cipher.open(s) }
 
     public init(db: any SqlDatabase, now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) throws {
         self.db = db; self.now = now
@@ -69,47 +71,68 @@ public final class ChatStore: @unchecked Sendable {
     }
 
     public func listSessions() throws -> [ChatSession] {
-        try db.query("SELECT id, title, summary, created_at, updated_at FROM chat_sessions ORDER BY updated_at DESC", args: []) { r in
-            ChatSession(id: r.string(0)!, title: self.open(r.string(1)!), summary: r.string(2).map(self.open), createdAt: r.long(3), updatedAt: r.long(4))
+        try lock.withLock {
+            try db.query("SELECT id, title, summary, created_at, updated_at FROM chat_sessions ORDER BY updated_at DESC", args: []) { r in
+                ChatSession(id: r.string(0)!, title: self.open(r.string(1)!), summary: r.string(2).map(self.open), createdAt: r.long(3), updatedAt: r.long(4))
+            }
         }
     }
 
     public func messages(sessionId: String) throws -> [ChatMessageRecord] {
-        try db.query(
-            """
-            SELECT m.id, m.session_id, m.role, m.text, m.created_at, f.rating, x.meta
-            FROM chat_messages m
-            LEFT JOIN answer_feedback f ON f.message_id = m.id
-            LEFT JOIN chat_message_meta x ON x.message_id = m.id
-            WHERE m.session_id = ? ORDER BY m.created_at ASC
-            """,
-            args: [.text(sessionId)]
-        ) { r in
-            ChatMessageRecord(id: r.string(0)!, sessionId: r.string(1)!, role: r.string(2)!, text: self.open(r.string(3)!), createdAt: r.long(4), feedback: r.string(5), meta: r.string(6).map(self.open))
+        try lock.withLock {
+            try db.query(
+                """
+                SELECT m.id, m.session_id, m.role, m.text, m.created_at, f.rating, x.meta
+                FROM chat_messages m
+                LEFT JOIN answer_feedback f ON f.message_id = m.id
+                LEFT JOIN chat_message_meta x ON x.message_id = m.id
+                WHERE m.session_id = ? ORDER BY m.created_at ASC
+                """,
+                args: [.text(sessionId)]
+            ) { r in
+                ChatMessageRecord(id: r.string(0)!, sessionId: r.string(1)!, role: r.string(2)!, text: self.open(r.string(3)!), createdAt: r.long(4), feedback: r.string(5), meta: r.string(6).map(self.open))
+            }
         }
     }
 
     public func setMessageMeta(messageId: String, meta: String) throws {
-        try db.execute("INSERT OR REPLACE INTO chat_message_meta (message_id, meta) VALUES (?, ?)", args: [.text(messageId), .text(seal(meta))])
+        try lock.withLock {
+            try db.execute("INSERT OR REPLACE INTO chat_message_meta (message_id, meta) VALUES (?, ?)", args: [.text(messageId), .text(seal(meta))])
+        }
     }
 
     public func addMessage(sessionId: String, role: String, text: String, id: String? = nil) throws {
-        let t = now()
-        try db.execute("INSERT INTO chat_messages (id, session_id, role, text, created_at) VALUES (?, ?, ?, ?, ?)", args: [.text(id ?? newId()), .text(sessionId), .text(role), .text(seal(text)), .integer(t)])
-        try db.execute("UPDATE chat_sessions SET updated_at = ? WHERE id = ?", args: [.integer(t), .text(sessionId)])
+        try lock.withLock {
+            let t = now()
+            try db.execute("INSERT INTO chat_messages (id, session_id, role, text, created_at) VALUES (?, ?, ?, ?, ?)", args: [.text(id ?? newId()), .text(sessionId), .text(role), .text(seal(text)), .integer(t)])
+            try db.execute("UPDATE chat_sessions SET updated_at = ? WHERE id = ?", args: [.integer(t), .text(sessionId)])
+        }
     }
 
     /// Inserts, or replaces the text of an existing message (a streamed answer saved as it grows).
     public func upsertMessage(sessionId: String, role: String, text: String, id: String) throws {
-        let t = now()
-        try db.execute(
-            """
-            INSERT INTO chat_messages (id, session_id, role, text, created_at) VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET text = excluded.text
-            """,
-            args: [.text(id), .text(sessionId), .text(role), .text(seal(text)), .integer(t)]
-        )
-        try db.execute("UPDATE chat_sessions SET updated_at = ? WHERE id = ?", args: [.integer(t), .text(sessionId)])
+        try lock.withLock {
+            let t = now()
+            try db.execute(
+                """
+                INSERT INTO chat_messages (id, session_id, role, text, created_at) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET text = excluded.text
+                """,
+                args: [.text(id), .text(sessionId), .text(role), .text(seal(text)), .integer(t)]
+            )
+            try db.execute("UPDATE chat_sessions SET updated_at = ? WHERE id = ?", args: [.integer(t), .text(sessionId)])
+        }
+    }
+
+    /// One message and its meta and rating (a failed answer replaced by Try Again).
+    public func deleteMessage(id: String) throws {
+        try lock.withLock {
+            try db.transaction {
+                try db.execute("DELETE FROM chat_message_meta WHERE message_id = ?", args: [.text(id)])
+                try db.execute("DELETE FROM answer_feedback WHERE message_id = ?", args: [.text(id)])
+                try db.execute("DELETE FROM chat_messages WHERE id = ?", args: [.text(id)])
+            }
+        }
     }
 
     /// `rating` "up" or "down"; nil removes the rating.
@@ -122,26 +145,34 @@ public final class ChatStore: @unchecked Sendable {
     }
 
     public func setTitle(sessionId: String, title: String) throws {
-        try db.execute("UPDATE chat_sessions SET title = ? WHERE id = ?", args: [.text(seal(title)), .text(sessionId)])
+        try lock.withLock {
+            try db.execute("UPDATE chat_sessions SET title = ? WHERE id = ?", args: [.text(seal(title)), .text(sessionId)])
+        }
     }
 
     public func setSummary(sessionId: String, summary: String) throws {
-        try db.execute("UPDATE chat_sessions SET summary = ? WHERE id = ?", args: [.text(seal(summary)), .text(sessionId)])
+        try lock.withLock {
+            try db.execute("UPDATE chat_sessions SET summary = ? WHERE id = ?", args: [.text(seal(summary)), .text(sessionId)])
+        }
     }
 
     public func deleteSession(sessionId: String) throws {
-        try db.transaction {
-            let inSession = "SELECT id FROM chat_messages WHERE session_id = ?"
-            try db.execute("DELETE FROM chat_message_meta WHERE message_id IN (\(inSession))", args: [.text(sessionId)])
-            try db.execute("DELETE FROM answer_feedback WHERE message_id IN (\(inSession))", args: [.text(sessionId)])
-            try db.execute("DELETE FROM chat_messages WHERE session_id = ?", args: [.text(sessionId)])
-            try db.execute("DELETE FROM chat_sessions WHERE id = ?", args: [.text(sessionId)])
+        try lock.withLock {
+            try db.transaction {
+                let inSession = "SELECT id FROM chat_messages WHERE session_id = ?"
+                try db.execute("DELETE FROM chat_message_meta WHERE message_id IN (\(inSession))", args: [.text(sessionId)])
+                try db.execute("DELETE FROM answer_feedback WHERE message_id IN (\(inSession))", args: [.text(sessionId)])
+                try db.execute("DELETE FROM chat_messages WHERE session_id = ?", args: [.text(sessionId)])
+                try db.execute("DELETE FROM chat_sessions WHERE id = ?", args: [.text(sessionId)])
+            }
         }
     }
 
     public func clearAll() throws {
-        try db.transaction {
-            for t in ["chat_message_meta", "answer_feedback", "chat_messages", "chat_sessions"] { try db.execute("DELETE FROM \(t)") }
+        try lock.withLock {
+            try db.transaction {
+                for t in ["chat_message_meta", "answer_feedback", "chat_messages", "chat_sessions"] { try db.execute("DELETE FROM \(t)") }
+            }
         }
     }
 
@@ -167,10 +198,21 @@ public final class ChatStore: @unchecked Sendable {
         }
     }
 
+    /// `reseal(from:to:)`, then `to` becomes the cipher, both under the store's lock: a write in flight lands entirely
+    /// before (and is rewritten) or after (and is sealed with `to`).
+    public func switchCipher(from: any TextCipher, to: any TextCipher) throws {
+        try lock.withLock {
+            try reseal(from: from, to: to)
+            _cipher = to
+        }
+    }
+
     /// Keeps the `maxSessions` most recently used sessions.
     public func prune(maxSessions: Int) throws {
-        if maxSessions <= 0 { return }
-        let ids = try db.query("SELECT id FROM chat_sessions ORDER BY updated_at DESC LIMIT -1 OFFSET ?", args: [.integer(Int64(maxSessions))]) { $0.string(0)! }
-        for id in ids { try deleteSession(sessionId: id) }
+        try lock.withLock {
+            if maxSessions <= 0 { return }
+            let ids = try db.query("SELECT id FROM chat_sessions ORDER BY updated_at DESC LIMIT -1 OFFSET ?", args: [.integer(Int64(maxSessions))]) { $0.string(0)! }
+            for id in ids { try deleteSession(sessionId: id) }
+        }
     }
 }

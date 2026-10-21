@@ -21,6 +21,9 @@ struct RootView: View {
     private var main: some View {
         content
             .groupedFormStyle()
+            // Under the lock screen nothing is reachable: no keyboard, no VoiceOver, no Return to send.
+            .disabled(model.lock.map { $0.enabled && $0.locked } ?? false)
+            .accessibilityHidden(model.lock.map { $0.enabled && $0.locked } ?? false)
             .overlay {
                 if let lock = model.lock, lock.enabled {
                     if lock.locked {
