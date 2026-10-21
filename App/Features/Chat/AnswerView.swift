@@ -39,6 +39,7 @@ struct AnswerView: View {
                     failureRow(failure)
                 }
                 if message.stopped { MessageNote(symbol: Symbols.stop, text: "Stopped", warning: false) }
+                if message.cutShort { MessageNote(symbol: Symbols.caution, text: "The answer ran out of room and was cut short", warning: true) }
                 if message.timedOut { MessageNote(symbol: Symbols.caution, text: "A research step took too long and was cut short", warning: true) }
                 if !message.text.isEmpty && !streaming {
                     AnswerFooter(message: message, chat: chat, shown: shown)
@@ -57,9 +58,11 @@ struct AnswerView: View {
                 Button("Open Models", systemImage: Symbols.model, action: openModels)
                     .buttonStyle(.borderedProminent)
             } else {
-                Button("Try Again", systemImage: Symbols.retry, action: retry)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(chat.isAnswering)
+                if chat.canRetry(message.id) {
+                    Button("Try Again", systemImage: Symbols.retry, action: retry)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(chat.isAnswering)
+                }
                 Button("Choose a Model", action: openModels)
                     .buttonStyle(.bordered)
             }

@@ -97,6 +97,26 @@ struct AnswerPipelineTests {
         #expect(retrieved.all == ["What is the capital of Australia?"])
     }
 
+    @Test func aStopDuringTheSearchSkipsTheGenerationAndAStopWhileWritingLeavesTheStream() async throws {
+        let stopped = LockedBox(true)
+        let session = FakeSession(pieces: ["Canberra", " is", " inland."])
+        let events = try await collect(pipeline(session, retrieved: Log<String>()).answer(
+            AnswerRequest(query: "What is the capital of Australia?", systemPrompt: nil, shouldStop: { stopped.value })))
+        #expect(events.map(label) == ["stage:retrieving", "sources:1"])
+        #expect(session.requests.all.isEmpty)
+
+        let later = LockedBox(false)
+        let writing = FakeSession(pieces: ["Canberra", " is", " inland."], delay: .milliseconds(20))
+        var labels: [String] = []
+        for try await e in pipeline(writing, retrieved: Log<String>()).answer(
+            AnswerRequest(query: "What is the capital of Australia?", systemPrompt: nil, shouldStop: { later.value })) {
+            labels.append(label(e))
+            if case .piece = e { later.value = true }
+        }
+        #expect(labels.filter { $0.hasPrefix("piece:") } == ["piece:Canberra"])
+        #expect(writing.abandoned.value)
+    }
+
     @Test func aModelWithoutATemplateGetsAPlainPromptWithStopWords() async throws {
         let session = FakeSession(template: false, pieces: ["ok"])
         let events = try await collect(pipeline(session, retrieved: Log<String>()).answer(AnswerRequest(query: "What is the capital of Australia?", systemPrompt: nil)))

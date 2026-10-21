@@ -97,6 +97,8 @@ struct ChatItem: Identifiable, Hashable, Sendable {
     var feedback: String?
     var stopped = false
     var timedOut = false
+    /// The context filled up and the answer ended mid-sentence.
+    var cutShort = false
     var receipt: Receipt?
     /// The steps the answer actually went through, in order (live answers only; a reopened chat has none).
     var steps: [AnswerStep] = []

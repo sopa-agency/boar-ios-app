@@ -12,13 +12,16 @@ public struct AnswerRequest: Sendable {
     public var history: ConversationHistory?
     /// Advanced tweak; off by default (`EngineTweaks.thinking`).
     public var enableThinking: Bool
+    /// The Stop button. Read after the search and on every piece: a session's cancel() made before its generation
+    /// starts is lost (seam contract), so a Stop during the search would otherwise let the whole answer run.
+    public var shouldStop: @Sendable () -> Bool
 
     public init(
         query: String, systemPrompt: String?, styleReminder: String? = nil, maxTokens: Int = 512, history: ConversationHistory? = nil,
-        enableThinking: Bool = false
+        enableThinking: Bool = false, shouldStop: @escaping @Sendable () -> Bool = { false }
     ) {
         self.query = query; self.systemPrompt = systemPrompt; self.styleReminder = styleReminder
-        self.maxTokens = maxTokens; self.history = history; self.enableThinking = enableThinking
+        self.maxTokens = maxTokens; self.history = history; self.enableThinking = enableThinking; self.shouldStop = shouldStop
     }
 }
 
@@ -135,6 +138,7 @@ public final class AnswerPipeline: Sendable {
             after = c.tokensAfter
             emit(.sources(chunks: sources, retrievalMs: ms, tokensBefore: c.tokensBefore, tokensAfter: c.tokensAfter))
         }
+        if req.shouldStop() { return }
         emit(.stage(.thinking))
         let useTemplate = session.capabilities.hasChatTemplate
         let input: GenerationRequest.Input
@@ -154,9 +158,11 @@ public final class AnswerPipeline: Sendable {
         var text = ""
         var metrics: GenerationMetrics?
         var first = true
-        for try await event in session.generate(request) {
+        generation: for try await event in session.generate(request) {
             switch event {
             case .piece(let p):
+                // Leaving the stream stops the native generation (its onTermination).
+                if req.shouldStop() { break generation }
                 if first { first = false; emit(.stage(.generating)) }
                 text += p
                 emit(.piece(p))

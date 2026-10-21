@@ -49,6 +49,9 @@ final class ChatController {
     /// A chat title or summary still being written; a new question stops it (one model, one generation).
     @ObservationIgnored private var background: Task<Void, Never>?
     @ObservationIgnored private let stopFlag = StopFlag()
+    /// A chat picked in the sidebar while an answer streams: the answer stops (and is saved, marked Stopped, in its own
+    /// chat) and this one opens as soon as it has.
+    @ObservationIgnored private var pendingSession: String?
 
     init(services: BoarServices) {
         self.services = services
@@ -149,7 +152,12 @@ final class ChatController {
     }
 
     func openSession(_ id: String) {
-        guard job == nil, id != sessionId else { return }
+        guard id != sessionId else { pendingSession = nil; return }
+        guard job == nil else {
+            pendingSession = id
+            stop()
+            return
+        }
         Task {
             let records = (try? await services.background { try $0.chats.messages(sessionId: id) }) ?? []
             self.messages = records.map { r in
@@ -187,6 +195,8 @@ final class ChatController {
     func stop() {
         stopFlag.set(true)
         if answeringId != nil { stopping = true }
+        // A title or summary cut by this cancel would be saved as "New chat" or empty.
+        background?.cancel()
         services.host.cancel()
     }
 
@@ -196,7 +206,7 @@ final class ChatController {
         stopFlag.set(false)
         job = Task {
             await self.answer(q)
-            self.job = nil
+            self.answerEnded()
         }
     }
 
@@ -209,13 +219,26 @@ final class ChatController {
     /// Try Again on a failed answer: the failed row goes away and the same question is answered again, under the same
     /// saved question (a failed answer with no text was never saved).
     func retry(_ answerId: String) {
-        guard job == nil, let i = messages.firstIndex(where: { $0.id == answerId }), i > 0, messages[i - 1].isUser else { return }
+        guard job == nil, canRetry(answerId), let i = messages.firstIndex(where: { $0.id == answerId }), i > 0, messages[i - 1].isUser else { return }
         let question = messages[i - 1]
         messages.remove(at: i)
         stopFlag.set(false)
         job = Task {
+            // A failure that had written some text was saved: the new answer replaces it.
+            _ = try? await services.background { try $0.chats.deleteMessage(id: answerId) }
             await self.answer(question.text, savedQuestionId: question.id)
-            self.job = nil
+            self.answerEnded()
+        }
+    }
+
+    /// Try Again answers the chat's last question only: the new answer goes at the end, with every turn as history.
+    func canRetry(_ answerId: String) -> Bool { messages.last?.id == answerId }
+
+    private func answerEnded() {
+        job = nil
+        if let pending = pendingSession {
+            pendingSession = nil
+            openSession(pending)
         }
     }
 
@@ -300,6 +323,8 @@ final class ChatController {
         let mark = BoarPerf.begin("answer", deepResearch ? "deep" : settings.adaptiveRoutingEnabled ? "adaptive" : "default")
 
         func onPiece(_ piece: String) {
+            // A Stop that came before this generation started was cleared by it (seam contract): cancel it now.
+            if stopFlag.value { services.host.cancel() }
             tokens += 1
             let now = clock.now
             if firstAt == nil {
@@ -337,6 +362,8 @@ final class ChatController {
                 throw ChatError.noModel
             }
             loadMs = services.host.lastLoadMs
+            // Stop during "Loading the model…": nothing was generating for the cancel to reach.
+            if stopFlag.value { throw CancellationError() }
             let maxTokens = settings.answerTokens(openedContext: session.capabilities.contextTokens ?? services.host.openedContext)
             if deepResearch || settings.adaptiveRoutingEnabled {
                 let (events, sink) = AsyncStream<Event>.makeStream()
@@ -365,8 +392,9 @@ final class ChatController {
                 (sources, timedOut) = try await work.value
             } else {
                 let pipeline = AnswerPipeline(session: session, retriever: services.retriever)
+                let stop = stopFlag
                 let request = AnswerRequest(query: q, systemPrompt: systemPrompt, styleReminder: styleReminder, maxTokens: maxTokens,
-                                            history: history, enableThinking: tweaks.thinkingEnabled)
+                                            history: history, enableThinking: tweaks.thinkingEnabled, shouldStop: { stop.value })
                 for try await e in pipeline.answer(request) {
                     switch e {
                     case .stage(let s):
@@ -391,9 +419,15 @@ final class ChatController {
             failure = error
         }
 
+        // Cancelled without Stop: the model was unloaded under it (a settings or model change).
+        let stopped = stopFlag.value || metrics?.stopReason == "cancelled"
+        // The context filled up (llama_decode failed): the answer ends mid-sentence.
+        let cutShort = metrics?.stopReason == "decode failed"
+        if failure == nil, !stopped, AnswerText.stripThinking(text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            failure = ChatError.emptyAnswer
+        }
         mark.end("\(tokens) tokens\(failure == nil ? "" : ", failed")")
         let shown = sources.enumerated().map { ChatSource(number: $0.offset + 1, chunk: $0.element) }
-        let stopped = stopFlag.value
         var receipt: Receipt?
         if let firstAt, tokens > 0 {
             let end = clock.now
@@ -407,8 +441,8 @@ final class ChatController {
         let finalText = text
         let meta = (!shown.isEmpty || receipt != nil) ? MessageMeta.encode(shown, receipt) : nil
         let maxSessions = settings.maxSavedSessions
-        // A failed answer with no text stays on screen (with Try Again) but is not saved.
-        let keep = failure == nil || !finalText.isEmpty
+        // An answer with no text (failed, or stopped before its first word) stays on screen but is not saved.
+        let keep = !finalText.isEmpty
         _ = try? await services.background { s in
             if keep {
                 try s.chats.upsertMessage(sessionId: sid, role: "assistant", text: finalText, id: answerId)
@@ -421,6 +455,7 @@ final class ChatController {
             messages[i].sources = shown
             if messages[i].steps.contains(where: { $0.kind == .searching }) { messages[i].sourceCount = shown.count }
             messages[i].stopped = stopped
+            messages[i].cutShort = cutShort
             messages[i].timedOut = timedOut
             messages[i].receipt = receipt
             messages[i].answerSeconds = Self.seconds(startAt.duration(to: clock.now))
@@ -529,12 +564,14 @@ enum ChatError: LocalizedError {
     case noModel
     case adaptive(String)
     case remoteUnreachable(String)
+    case emptyAnswer
 
     var errorDescription: String? {
         switch self {
         case .noModel: String(localized: "No answer model is installed.")
         case .adaptive(let w): String(localized: "Adaptive routing produced no answer: \(w)")
         case .remoteUnreachable(let why): why
+        case .emptyAnswer: String(localized: "The model ended without writing an answer.")
         }
     }
 }
