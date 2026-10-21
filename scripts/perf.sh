@@ -10,7 +10,7 @@ set -euo pipefail
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-27.0.0.app/Contents/Developer}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$ROOT/.build/perf
-DEVICE=${BOAR_DEVICE:-00008110-001C30CC0A88201E}
+DEVICE=${BOAR_DEVICE:?set BOAR_DEVICE to the iPhone UDID (xcrun devicectl list devices)}
 BUNDLE=team.sopa.boar.native
 mkdir -p "$OUT"
 

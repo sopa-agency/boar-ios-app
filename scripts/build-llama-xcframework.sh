@@ -15,13 +15,13 @@
 #   5. mini: delete ~/boar/kiln/tmp-llama-xcf.
 #   6. local: replace Vendor/llama.xcframework, write Vendor/llama.xcframework.SHA256 (digest of every file, see below).
 #
-# usage: bash scripts/build-llama-xcframework.sh          (needs ssh access to the mini as `r4toMacMini`)
-# env:   MINI=r4toMacMini  SPIKE_MIRROR=boar/spikes/llama-b11010  KEEP_REMOTE=1 (skip step 5)
+# usage: bash scripts/build-llama-xcframework.sh          (needs ssh access to a build Mac; set MINI)
+# env:   MINI=<ssh-host>  SPIKE_MIRROR=boar/spikes/llama-b11010  KEEP_REMOTE=1 (skip step 5)
 set -euo pipefail
 
 TAG=b11010
 COMMIT=4bc272fd729bd094c0422e4b8353da8d2fec91f8
-MINI="${MINI:-r4toMacMini}"
+MINI="${MINI:?set MINI to the ssh host that builds llama.cpp}"
 SPIKE_MIRROR="${SPIKE_MIRROR:-boar/spikes/llama-b11010}"
 REMOTE_DIR='boar/kiln/tmp-llama-xcf'
 MIN_FREE_GIB=25
