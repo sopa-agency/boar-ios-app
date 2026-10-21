@@ -103,6 +103,12 @@ actor SessionHost: ModelHost {
         loadGuard.begin(meta, previous: previousMeta, repacked: repack)
         var params = tweaks.resolve(topology, totalRamBytes: totalRamBytes).params
         params.repack = repack
+        // `BOAR_THREADS=<decode>/<prompt>` in the launch environment overrides the thread counts (device A/B, docs/PERF-LOOP.md).
+        if let env = ProcessInfo.processInfo.environment["BOAR_THREADS"] {
+            let parts = env.split(separator: "/").compactMap { Int($0) }
+            if let t = parts.first, t > 0 { params.threads = t; params.threadsBatch = t }
+            if parts.count > 1, parts[1] > 0 { params.threadsBatch = parts[1] }
+        }
         let start = ContinuousClock.now
         let mark = BoarPerf.begin("model.load", "\(asset.id) \(LlamaSession.metalEnabled ? "metal" : "cpu") repack=\(repack) threads=\(params.threads)")
         let loaded: LlamaSession

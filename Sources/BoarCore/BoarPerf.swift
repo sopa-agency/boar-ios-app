@@ -31,6 +31,17 @@ public enum BoarPerf {
         return Memory(footprintMB: footprint, availableMB: available)
     }
 
+    /// `ProcessInfo.thermalState` as a word: device A/B runs compare only runs at the same state (docs/PERF-LOOP.md).
+    public static var thermal: String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: "nominal"
+        case .fair: "fair"
+        case .serious: "serious"
+        case .critical: "critical"
+        @unknown default: "unknown"
+        }
+    }
+
     /// One timed step: a signpost interval plus a log line with its duration and the memory before and after.
     public struct Interval: Sendable {
         let name: StaticString
@@ -44,7 +55,7 @@ public enum BoarPerf {
             let ms = Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
             BoarPerf.signposter.endInterval(name, state, "\(outcome, privacy: .public)")
             let after = BoarPerf.memory()
-            BoarPerf.log.notice("\(name, privacy: .public) \(detail, privacy: .public) \(outcome, privacy: .public): \(Int(ms)) ms, footprint \(before.footprintMB)→\(after.footprintMB) MB, headroom \(after.availableMB ?? -1) MB")
+            BoarPerf.log.notice("\(name, privacy: .public) \(detail, privacy: .public) \(outcome, privacy: .public): \(Int(ms)) ms, footprint \(before.footprintMB)→\(after.footprintMB) MB, headroom \(after.availableMB ?? -1) MB, thermal \(BoarPerf.thermal, privacy: .public)")
         }
     }
 
