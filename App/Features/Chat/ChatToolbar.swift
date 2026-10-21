@@ -7,8 +7,8 @@ struct ChatToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
+            // A running answer keeps writing into its own chat.
             Button("New Chat", systemImage: Symbols.newChat, action: onNewChat)
-                .disabled(chat.isAnswering)
         }
     }
 }

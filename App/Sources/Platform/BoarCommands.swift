@@ -21,7 +21,7 @@ struct BoarCommands: Commands {
         CommandGroup(replacing: .newItem) {
             Button("New Chat", action: model.newChat)
                 .keyboardShortcut("n")
-                .disabled(!ready || answering)
+                .disabled(!ready)
             Button("Import Documents…") {
                 model.selection = .screen(.documents)
                 model.importRequest = true
@@ -59,7 +59,7 @@ struct BoarCommands: Commands {
                 if let id = model.selectedSessionId { model.sidebarRequest = .delete(id) }
             }
             .keyboardShortcut(.delete)
-            .disabled(!ready || model.selectedSessionId == nil || answering)
+            .disabled(!ready || model.selectedSessionId == nil || model.selectedSessionId == model.chat?.answeringSessionId)
         }
 
         // Like Messages' Window → Messages: brings the main window back after it was closed.

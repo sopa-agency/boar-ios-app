@@ -49,9 +49,11 @@ final class ChatController {
     /// A chat title or summary still being written; a new question stops it (one model, one generation).
     @ObservationIgnored private var background: Task<Void, Never>?
     @ObservationIgnored private let stopFlag = StopFlag()
-    /// A chat picked in the sidebar while an answer streams: the answer stops (and is saved, marked Stopped, in its own
-    /// chat) and this one opens as soon as it has.
-    @ObservationIgnored private var pendingSession: String?
+    /// The chat being answered, while another chat (or a new one) is on screen: its messages keep receiving the
+    /// answer here and come back on screen when it is opened again. One model, so the other chat waits to ask.
+    @ObservationIgnored private var parked: [ChatItem]?
+    /// The chat the running answer belongs to.
+    private(set) var answeringSessionId: String?
 
     init(services: BoarServices) {
         self.services = services
@@ -61,7 +63,10 @@ final class ChatController {
         refreshModel()
     }
 
+    /// The model is writing an answer, in any chat.
     var isAnswering: Bool { answeringId != nil }
+    /// The open chat is the one being answered (its composer shows Stop).
+    var answersHere: Bool { isAnswering && parked == nil }
 
     // MARK: settings the chat shows
 
@@ -145,21 +150,27 @@ final class ChatController {
     // MARK: sessions
 
     func newChat() {
-        guard job == nil else { return }
+        parkAnsweringChat()
         sessionId = nil
         messages = []
         error = nil
     }
 
     func openSession(_ id: String) {
-        guard id != sessionId else { pendingSession = nil; return }
-        guard job == nil else {
-            pendingSession = id
-            stop()
+        guard id != sessionId else { return }
+        // Back to the chat being answered: its live messages, not the database (the answer is saved when it ends).
+        if id == answeringSessionId, let live = parked {
+            parked = nil
+            messages = live
+            sessionId = id
+            error = nil
             return
         }
+        parkAnsweringChat()
         Task {
             let records = (try? await services.background { try $0.chats.messages(sessionId: id) }) ?? []
+            // The answering chat was opened again meanwhile.
+            guard self.parked == nil || self.answeringSessionId != id else { return }
             self.messages = records.map { r in
                 ChatItem(id: r.id, role: r.role, text: r.text, sources: MessageMeta.sources(r.meta), feedback: r.feedback, receipt: MessageMeta.receipt(r.meta))
             }
@@ -168,9 +179,23 @@ final class ChatController {
         }
     }
 
+    /// Leaving the chat being answered: its messages move aside and the answer keeps writing into them.
+    private func parkAnsweringChat() {
+        if isAnswering, parked == nil, sessionId == answeringSessionId { parked = messages }
+    }
+
+    /// The answer being written, wherever its chat is: on screen, or parked while another chat is open.
+    private func updateAnswer(_ id: String, _ change: (inout ChatItem) -> Void) {
+        if parked == nil, let i = messages.lastIndex(where: { $0.id == id }) {
+            change(&messages[i])
+        } else if parked != nil, let i = parked!.lastIndex(where: { $0.id == id }) {
+            change(&parked![i])
+        }
+    }
+
     /// The chat and its messages; the open one becomes a new chat. Not the chat still being answered.
     func deleteSession(_ id: String) async {
-        if job != nil && sessionId == id { return }
+        if isAnswering && answeringSessionId == id { return }
         _ = try? await services.background { try $0.chats.deleteSession(sessionId: id) }
         if sessionId == id { newChat() }
         onSessionsChanged?()
@@ -200,14 +225,21 @@ final class ChatController {
         services.host.cancel()
     }
 
-    func send(_ query: String) {
+    /// false when nothing was sent: empty, or another chat is still being answered (one model at a time).
+    @discardableResult
+    func send(_ query: String) -> Bool {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty, job == nil else { return }
+        guard !q.isEmpty else { return false }
+        guard job == nil else {
+            toast = String(localized: "BOAR is still answering in another chat")
+            return false
+        }
         stopFlag.set(false)
         job = Task {
             await self.answer(q)
             self.answerEnded()
         }
+        return true
     }
 
     /// The question an answer replied to (the user message just before it).
@@ -236,24 +268,24 @@ final class ChatController {
 
     private func answerEnded() {
         job = nil
-        if let pending = pendingSession {
-            pendingSession = nil
-            openSession(pending)
-        }
+        // The answer is saved: a parked chat reopens from the database like any other.
+        parked = nil
+        answeringSessionId = nil
     }
 
     /// Records what the answer is doing now, as the status line and as a step of the answer (a new step only when the
     /// kind changes; a new sub-question updates the current one).
     private func enter(_ a: ChatActivity, answerId: String) {
         activity = a
-        guard let i = messages.lastIndex(where: { $0.id == answerId }) else { return }
         var step = AnswerStep(kind: a.stepKind, startedAt: .now)
         if case .researching(_, let index, let count) = a { step.index = index; step.count = count }
-        if let last = messages[i].steps.last, last.kind == step.kind {
-            if last.index != step.index { messages[i].steps[messages[i].steps.count - 1].index = step.index }
-            if last.count != step.count { messages[i].steps[messages[i].steps.count - 1].count = step.count }
-        } else {
-            messages[i].steps.append(step)
+        updateAnswer(answerId) { m in
+            if let last = m.steps.last, last.kind == step.kind {
+                if last.index != step.index { m.steps[m.steps.count - 1].index = step.index }
+                if last.count != step.count { m.steps[m.steps.count - 1].count = step.count }
+            } else {
+                m.steps.append(step)
+            }
         }
     }
 
@@ -292,6 +324,7 @@ final class ChatController {
         sessionId = sid
         error = nil
         answeringId = answerId
+        answeringSessionId = sid
         activity = nil
         liveTokPerSec = nil
         if savedQuestionId == nil { messages.append(ChatItem(id: userId, role: "user", text: q)) }
@@ -321,6 +354,10 @@ final class ChatController {
         var thinkingOpen = true
 
         let mark = BoarPerf.begin("answer", deepResearch ? "deep" : settings.adaptiveRoutingEnabled ? "adaptive" : "default")
+        // The screen shows the text at a steady pace that follows the model's rate, not in token bursts.
+        let pacer = RevealPacer { [weak self] shownText in
+            self?.updateAnswer(answerId) { $0.text = shownText }
+        }
 
         func onPiece(_ piece: String) {
             // A Stop that came before this generation started was cleared by it (seam contract): cancel it now.
@@ -334,8 +371,7 @@ final class ChatController {
             text += piece
             let elapsed = Self.seconds(firstAt!.duration(to: now))
             if elapsed > 0.5 { liveTokPerSec = Double(tokens) / elapsed }
-            guard let i = messages.lastIndex(where: { $0.id == answerId }) else { return }
-            messages[i].text = text
+            pacer.receive(text)
             // The reasoning of a thinking model is a thinking step; the answer after it is writing.
             if thinkingOpen {
                 let split = AnswerText.splitThinking(text)
@@ -346,7 +382,8 @@ final class ChatController {
                 }
                 thinkingOpen = false
                 if split.thinking != nil {
-                    messages[i].thinkingSeconds = Self.seconds((thinkingAt ?? firstAt!).duration(to: now))
+                    let seconds = Self.seconds((thinkingAt ?? firstAt!).duration(to: now))
+                    updateAnswer(answerId) { $0.thinkingSeconds = seconds }
                 }
             }
             if activity?.stepKind != .writing { enter(.generating, answerId: answerId) }
@@ -403,9 +440,9 @@ final class ChatController {
                     case .sources(let chunks, _, _, _):
                         sources = chunks
                         // Numbered now, so the citations are tappable while the answer streams.
-                        if let i = messages.lastIndex(where: { $0.id == answerId }) {
-                            messages[i].sources = chunks.enumerated().map { ChatSource(number: $0.offset + 1, chunk: $0.element) }
-                            messages[i].sourceCount = chunks.count
+                        updateAnswer(answerId) { m in
+                            m.sources = chunks.enumerated().map { ChatSource(number: $0.offset + 1, chunk: $0.element) }
+                            m.sourceCount = chunks.count
                         }
                     case .piece(let p): onPiece(p)
                     case .done(let r):
@@ -438,6 +475,7 @@ final class ChatController {
                 tokPerSec: decodeRate > 0 ? decodeRate : wallRate, tokens: (metrics?.generatedTokens ?? 0) > 0 ? metrics!.generatedTokens : tokens,
                 model: modelLabel, retrievalMs: retrievalMs, prefillMs: metrics?.prefillMs, contextTokens: metrics?.promptTokens, loadMs: loadMs)
         }
+        await pacer.finish()
         let finalText = text
         let meta = (!shown.isEmpty || receipt != nil) ? MessageMeta.encode(shown, receipt) : nil
         let maxSessions = settings.maxSavedSessions
@@ -450,18 +488,19 @@ final class ChatController {
             }
             try s.chats.prune(maxSessions: maxSessions)
         }
-        if let i = messages.lastIndex(where: { $0.id == answerId }) {
-            messages[i].text = finalText
-            messages[i].sources = shown
-            if messages[i].steps.contains(where: { $0.kind == .searching }) { messages[i].sourceCount = shown.count }
-            messages[i].stopped = stopped
-            messages[i].cutShort = cutShort
-            messages[i].timedOut = timedOut
-            messages[i].receipt = receipt
-            messages[i].answerSeconds = Self.seconds(startAt.duration(to: clock.now))
+        let answerSeconds = Self.seconds(startAt.duration(to: clock.now))
+        updateAnswer(answerId) { m in
+            m.text = finalText
+            m.sources = shown
+            if m.steps.contains(where: { $0.kind == .searching }) { m.sourceCount = shown.count }
+            m.stopped = stopped
+            m.cutShort = cutShort
+            m.timedOut = timedOut
+            m.receipt = receipt
+            m.answerSeconds = answerSeconds
             if let failure {
-                messages[i].failureNoModel = { if case ChatError.noModel = failure { true } else { false } }()
-                messages[i].failure = messages[i].failureNoModel
+                m.failureNoModel = { if case ChatError.noModel = failure { true } else { false } }()
+                m.failure = m.failureNoModel
                     ? String(localized: "No answer model is installed. Download one in Models.")
                     : failure.localizedDescription
             }

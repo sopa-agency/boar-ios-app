@@ -71,7 +71,6 @@ struct SessionsSidebar: View {
             #endif
             ToolbarItem(placement: .primaryAction) {
                 Button("New Chat", systemImage: Symbols.newChat, action: model.newChat)
-                    .disabled(chat.isAnswering)
                     .help("New Chat (⌘N)")
             }
         }
@@ -115,7 +114,7 @@ struct SessionsSidebar: View {
     }
 
     private func isAnswering(in session: ChatSession) -> Bool {
-        chat.isAnswering && chat.sessionId == session.id
+        chat.isAnswering && chat.answeringSessionId == session.id
     }
 
     private func startRename(_ session: ChatSession) {

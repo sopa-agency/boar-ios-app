@@ -48,7 +48,7 @@ struct ChatView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .bottomBar {
             Composer(text: $input, focused: $composerFocused, toneSymbol: chat.currentTone.symbol, toneLabel: chat.currentTone.label,
-                     deepResearch: chat.deepResearch, answering: chat.isAnswering, stopping: chat.stopping,
+                     deepResearch: chat.deepResearch, answering: chat.answersHere, stopping: chat.stopping,
                      onSend: sendInput, onStop: chat.stop, onTones: showTones, voice: voiceOn ? voice : nil, chat: chat)
         }
         .navigationTitle(Text(verbatim: title))
@@ -151,9 +151,10 @@ struct ChatView: View {
     }
 
     private func send(_ text: String) {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !chat.isAnswering else { return }
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !chat.answersHere else { return }
         voice.cancel()
-        chat.send(text)
+        // Refused while another chat is being answered (one model): the question stays in the field.
+        guard chat.send(text) else { return }
         input = ""
         // The answer gets the whole screen: the keyboard closes on send.
         composerFocused = false
