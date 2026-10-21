@@ -14,14 +14,16 @@ public struct RemoteServer: Sendable, Equatable, Codable {
         self.apiKey = apiKey?.isEmpty == true ? nil : apiKey
     }
 
-    /// Reads what people type: "mac-mini.local", "192.168.0.20:8080", "http://host:8080/". Port 8080 when none is given.
+    /// Reads what people type: "mac-mini.local", "192.168.0.20:8080", "http://host:8080/". Port 8080 (llama-server's)
+    /// when none is given, except "https://host", which keeps 443 (a TLS proxy in front of the server).
     public static func parse(_ text: String, apiKey: String? = nil) -> RemoteServer? {
         var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty else { return nil }
+        let typedHttps = s.lowercased().hasPrefix("https://")
         if !s.contains("://") { s = "http://" + s }
         guard var parts = URLComponents(string: s), let host = parts.host, !host.isEmpty,
               parts.scheme == "http" || parts.scheme == "https" else { return nil }
-        if parts.port == nil { parts.port = 8080 }
+        if parts.port == nil && !typedHttps { parts.port = 8080 }
         parts.path = ""
         parts.query = nil
         parts.fragment = nil

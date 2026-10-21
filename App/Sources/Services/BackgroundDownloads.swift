@@ -21,13 +21,20 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         var verifying: Bool
     }
 
+    /// One caller of `download` waiting on a transfer.
+    private struct Waiter {
+        var id: UUID
+        var onProgress: @Sendable (Progress) -> Void
+        var continuation: CheckedContinuation<Void, Error>
+    }
+
     private struct Job {
         var asset: CatalogAsset
         var dest: URL
         /// Bytes already in a partial file the Range request continues.
         var rangeStart: Int64
-        var onProgress: @Sendable (Progress) -> Void
-        var continuation: CheckedContinuation<Void, Error>?
+        /// Everyone downloading this asset (Models and setup can ask for the same one): all are resumed at the end.
+        var waiters: [Waiter]
         var finishedFile: Bool
         var failure: Error?
     }
@@ -116,15 +123,30 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         }
         task.taskDescription = asset.id
         let start = rangeStart
+        let waiterId = UUID()
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
-                lock.withLock {
-                    $0[task.taskIdentifier] = Job(asset: asset, dest: dest, rangeStart: start, onProgress: onProgress, continuation: c, finishedFile: false, failure: nil)
+                let waiter = Waiter(id: waiterId, onProgress: onProgress, continuation: c)
+                let joined = lock.withLock { jobs -> Bool in
+                    if jobs[task.taskIdentifier] != nil {
+                        jobs[task.taskIdentifier]!.waiters.append(waiter)
+                        return true
+                    }
+                    jobs[task.taskIdentifier] = Job(asset: asset, dest: dest, rangeStart: start, waiters: [waiter], finishedFile: false, failure: nil)
+                    return false
                 }
-                task.resume()
+                if !joined { task.resume() }
             }
         } onCancel: {
-            if let download = task as? URLSessionDownloadTask {
+            // Someone else still waits for this transfer: only this caller stops waiting.
+            let left = lock.withLock { jobs -> Waiter? in
+                guard let job = jobs[task.taskIdentifier], job.waiters.count > 1,
+                      let i = job.waiters.firstIndex(where: { $0.id == waiterId }) else { return nil }
+                return jobs[task.taskIdentifier]!.waiters.remove(at: i)
+            }
+            if let left {
+                left.continuation.resume(throwing: CancellationError())
+            } else if let download = task as? URLSessionDownloadTask {
                 download.cancel { data in
                     if let data { try? data.write(to: resumeFile, options: .atomic) }
                 }
@@ -138,7 +160,8 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
         guard let job = lock.withLock({ $0[downloadTask.taskIdentifier] }) else { return }
-        job.onProgress(Progress(bytesDone: job.rangeStart + totalBytesWritten, bytesTotal: job.asset.sizeBytes, verifying: false))
+        let p = Progress(bytesDone: job.rangeStart + totalBytesWritten, bytesTotal: job.asset.sizeBytes, verifying: false)
+        for w in job.waiters { w.onProgress(p) }
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
@@ -187,20 +210,20 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
                 try? data.write(to: AppPaths.resumeDir.appending(path: "\(id).data"), options: .atomic)
             }
         }
-        guard let job, let c = job.continuation else { return }
-        if let failure = job.failure {
-            c.resume(throwing: failure)
-        } else if let error {
+        guard let job else { return }
+        var outcome: Error? = job.failure
+        if outcome == nil, let error {
             let ns = error as NSError
             if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled {
-                c.resume(throwing: CancellationError())
+                outcome = CancellationError()
             } else if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorTimedOut {
-                c.resume(throwing: AssetStore.DownloadError.paused(label: job.asset.label, bytesDone: Self.size(job.dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000))
+                outcome = AssetStore.DownloadError.paused(label: job.asset.label, bytesDone: Self.size(job.dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000)
             } else {
-                c.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
+                outcome = AssetStore.DownloadError.network(error.localizedDescription)
             }
-        } else {
-            c.resume()
+        }
+        for w in job.waiters {
+            if let outcome { w.continuation.resume(throwing: outcome) } else { w.continuation.resume() }
         }
     }
 

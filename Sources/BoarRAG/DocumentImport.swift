@@ -145,7 +145,8 @@ public enum DocumentImport {
     }
 
     /// importDocuments: parse, chunk, create the collection, embed each chunk as "title\nbody". On failure or stop the
-    /// half-made collection is removed.
+    /// half-made collection is removed. It stays off until its last passage is in, so an import the app was killed in
+    /// is never searched half-made and `KnowledgeBase.removeUnfinishedCollections` clears it at the next launch.
     public static func importDocuments(
         kb: KnowledgeBase, embed: @Sendable (String) async throws -> [Float], files: [File], collectionName: String,
         collectionId: String? = nil, onProgress: (_ done: Int, _ total: Int) -> Void = { _, _ in }, shouldStop: () -> Bool = { false }
@@ -156,7 +157,8 @@ public enum DocumentImport {
         let planned = plan(collectionId: id, docs: docs)
         try kb.createCollection(
             id: id, name: collectionName, sourceFilename: files.map(\.name).joined(separator: ", "),
-            docCount: Int64(docs.count), chunkCount: Int64(planned.chunks.count), sizeBytes: files.reduce(0) { $0 + $1.sizeBytes }
+            docCount: Int64(docs.count), chunkCount: Int64(planned.chunks.count), sizeBytes: files.reduce(0) { $0 + $1.sizeBytes },
+            active: false
         )
         do {
             for (i, c) in planned.chunks.enumerated() {
@@ -164,6 +166,7 @@ public enum DocumentImport {
                 onProgress(i, planned.chunks.count)
                 try kb.insertChunk(c, embedding: try await embed("\(c.title)\n\(c.body)"))
             }
+            try kb.setCollectionActive(id, true)
             onProgress(planned.chunks.count, planned.chunks.count)
         } catch {
             try? kb.deleteCollection(id)

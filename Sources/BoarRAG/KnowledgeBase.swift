@@ -107,12 +107,24 @@ public final class KnowledgeBase: Sendable {
 
     public func createCollection(
         id: String, name: String, sourceFilename: String?, docCount: Int64, chunkCount: Int64, sizeBytes: Int64,
-        now: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+        active: Bool = true, now: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
     ) throws {
         try db.execute(
-            "INSERT INTO custom_collections (id, name, source_filename, doc_count, chunk_count, size_bytes, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-            args: [.text(id), .text(name), SqlValue(sourceFilename), .integer(docCount), .integer(chunkCount), .integer(sizeBytes), .integer(now)]
+            "INSERT INTO custom_collections (id, name, source_filename, doc_count, chunk_count, size_bytes, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            args: [.text(id), .text(name), SqlValue(sourceFilename), .integer(docCount), .integer(chunkCount), .integer(sizeBytes),
+                   .integer(active ? 1 : 0), .integer(now)]
         )
+    }
+
+    /// Imports the app was killed in the middle of (`DocumentImport` creates a collection off and turns it on when every
+    /// passage is in): off and short of their passage count. Returns their ids, already deleted.
+    @discardableResult
+    public func removeUnfinishedCollections() throws -> [String] {
+        let ids = try db.query(
+            "SELECT id FROM custom_collections cc WHERE active = 0 AND (SELECT COUNT(*) FROM chunks c WHERE c.collection_id = cc.id) < chunk_count"
+        ) { r in try r.string("id")! }
+        for id in ids { try deleteCollection(id) }
+        return ids
     }
 
     /// getCollectionDocs: each distinct passage of a collection, in chunk order.

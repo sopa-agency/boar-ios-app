@@ -10,6 +10,8 @@ import Testing
         #expect(RemoteServer.parse("http://host:9000/v1/")?.baseURL.absoluteString == "http://host:9000")
         #expect(RemoteServer.parse("") == nil)
         #expect(RemoteServer.parse("ftp://host") == nil)
+        #expect(RemoteServer.parse("https://mac.example.ts.net")?.baseURL.absoluteString == "https://mac.example.ts.net")
+        #expect(RemoteServer.parse("https://host:8443")?.displayName == "host:8443")
     }
 
     @Test func chatBodyCarriesSamplingAndThinking() throws {

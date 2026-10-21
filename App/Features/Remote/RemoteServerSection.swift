@@ -61,12 +61,18 @@ struct RemoteServerSection: View {
             if DebugLaunch.remote != nil { check() }
             #endif
         }
+        // Back without Return or Check Connection: what was typed is kept.
+        .onDisappear(perform: saveIfChanged)
     }
 
     private func save() {
         RemoteConfig.setAddress(address, settings)
         RemoteConfig.setApiKey(apiKey)
         onChange()
+    }
+
+    private func saveIfChanged() {
+        if address != RemoteConfig.address(settings) || apiKey != (RemoteConfig.apiKey ?? "") { save() }
     }
 
     private func check() {

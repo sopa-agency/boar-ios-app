@@ -53,6 +53,10 @@ final class BoarServices: @unchecked Sendable {
 
         kbDb = try SqliteDatabase(path: AppPaths.knowledgeBase.path(percentEncoded: false))
         knowledgeBase = try KnowledgeBase(db: kbDb)
+        // A document import the app was killed in (one indexed query; deletes only when there is one).
+        if let gone = try? knowledgeBase.removeUnfinishedCollections(), !gone.isEmpty {
+            Self.log.info("removed \(gone.count) unfinished document imports")
+        }
         chats = try ChatStore(db: kbDb)
         loadGuard = LoadGuard(store: FileMarkerStore(url: AppPaths.loadMarker), ledger: SettingsLoadLedger(settings: settings))
 
@@ -125,8 +129,15 @@ final class BoarServices: @unchecked Sendable {
 
     func fileOf(_ asset: CatalogAsset) -> URL { filesDir.appending(path: asset.filename) }
 
+    /// On disk at its full size: a download resumes in place, so a shorter file is an unfinished one (one stat, like
+    /// the existence check it replaced).
     func isPresent(_ asset: CatalogAsset) -> Bool {
-        FileManager.default.fileExists(atPath: fileOf(asset).path(percentEncoded: false))
+        Self.complete(fileOf(asset), asset)
+    }
+
+    static func complete(_ file: URL, _ asset: CatalogAsset) -> Bool {
+        guard let size = ((try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false)))?[.size] as? NSNumber)?.int64Value else { return false }
+        return asset.sizeBytes <= 0 || size >= asset.sizeBytes
     }
 
     func installed(_ kind: AssetKind) -> [CatalogAsset] { catalog.models.filter { $0.kind == kind && isPresent($0) } }

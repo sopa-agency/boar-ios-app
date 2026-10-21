@@ -203,6 +203,6 @@ actor SessionHost: ModelHost {
     }
 
     private func exists(_ asset: CatalogAsset) -> Bool {
-        FileManager.default.fileExists(atPath: filesDir.appending(path: asset.filename).path(percentEncoded: false))
+        BoarServices.complete(filesDir.appending(path: asset.filename), asset)
     }
 }

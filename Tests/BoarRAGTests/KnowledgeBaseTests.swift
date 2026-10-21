@@ -50,6 +50,19 @@ import Testing
         #expect(try kb.collections().isEmpty)
     }
 
+    @Test func anImportKilledHalfwayIsRemovedAtLaunchAFinishedOrSwitchedOffOneStays() throws {
+        let kb = try seeded()
+        try kb.createCollection(id: "half", name: "Half", sourceFilename: "a.pdf", docCount: 1, chunkCount: 3, sizeBytes: 1, active: false, now: 1)
+        try kb.insertChunk(Chunk(chunkId: "h-1", docId: "a", title: "A", body: "First part.", collectionId: "half"), embedding: vec(1, 0, 0))
+        try kb.createCollection(id: "off", name: "Off", sourceFilename: "b.txt", docCount: 1, chunkCount: 1, sizeBytes: 1, now: 2)
+        try kb.insertChunk(Chunk(chunkId: "o-1", docId: "b", title: "B", body: "All of it.", collectionId: "off"), embedding: vec(0, 1, 0))
+        try kb.setCollectionActive("off", false)
+        #expect(try kb.semanticSearch(vec(1, 0, 0), limit: 5).allSatisfy { $0.chunkId != "h-1" })
+        #expect(try kb.removeUnfinishedCollections() == ["half"])
+        #expect(try kb.collections().map(\.id) == ["off"])
+        #expect(try kb.chunkCount() == 4)
+    }
+
     @Test func seedDeletionByPrefixNeverTouchesUserChunks() throws {
         let kb = try seeded()
         try kb.createCollection(id: "col1", name: "Notes", sourceFilename: nil, docCount: 1, chunkCount: 1, sizeBytes: 1, now: 1)
