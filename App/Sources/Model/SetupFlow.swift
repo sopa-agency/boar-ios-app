@@ -242,14 +242,31 @@ final class SetupFlow {
             save()
             rateStart = nil
             lastMove = (doneBytes, Date())
+            // Up to three files at once, smallest first: the small ones finish early and the big model gets the rest.
+            var missing: [CatalogAsset] = []
             for a in assets {
-                if Task.isCancelled { return }
                 if await presentIds([a]).contains(a.id) {
                     update(a.id) { $0.done = true; $0.bytesDone = a.sizeBytes }
-                    continue
+                } else {
+                    missing.append(a)
                 }
-                if await !fetch(a) { return }
             }
+            missing.sort { $0.sizeBytes < $1.sizeBytes }
+            let ok = await withTaskGroup(of: Bool.self) { group -> Bool in
+                var queue = missing[...]
+                var allOk = true
+                for _ in 0..<min(3, queue.count) {
+                    let a = queue.removeFirst()
+                    group.addTask { await self.fetch(a) }
+                }
+                for await done in group {
+                    if !done { allOk = false }
+                    if Task.isCancelled { group.cancelAll(); return false }
+                    if let a = queue.popFirst() { group.addTask { await self.fetch(a) } }
+                }
+                return allOk
+            }
+            if !ok || Task.isCancelled { return }
             await index()
         }
     }

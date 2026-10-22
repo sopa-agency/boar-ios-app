@@ -2,6 +2,9 @@ import BoarCore
 import BoarModels
 import Foundation
 import os
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Model and pack downloads on a background `URLSession`: they keep going while BOAR is in the background or suspended,
 /// and the system relaunches the app to finish them (`BoarApp` hands the events over through `.backgroundTask(.urlSession)`).
@@ -79,7 +82,13 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         if case .refused(_, _, let message) = check { throw AssetStore.DownloadError.storage(message: message) }
 
         if partial != asset.sizeBytes {
-            try await transfer(asset, url: url, dest: dest, onProgress: onProgress)
+            // On screen: a plain session at full speed (one transfer per asset, shared by every caller). Off screen, or
+            // when a background transfer of this asset is already running: the background session.
+            if await Self.appIsActive(), await !hasBackgroundTask(asset.id) {
+                try await foreground(asset, url: url, dest: dest, onProgress: onProgress)
+            } else {
+                try await transfer(asset, url: url, dest: dest, onProgress: onProgress)
+            }
         }
         guard Self.size(dest) == asset.sizeBytes else {
             throw AssetStore.DownloadError.paused(label: asset.label, bytesDone: Self.size(dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000)
@@ -96,6 +105,62 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         }
         Self.log.info("\(asset.id, privacy: .public): downloaded and verified")
     }
+
+    // MARK: foreground
+
+    private struct ForegroundJob {
+        var task: Task<Void, Error>
+        var listeners: [UUID: @Sendable (Progress) -> Void]
+    }
+
+    private let foregroundJobs = OSAllocatedUnfairLock<[String: ForegroundJob]>(initialState: [:])
+
+    private func foreground(_ asset: CatalogAsset, url: URL, dest: URL, onProgress: @escaping @Sendable (Progress) -> Void) async throws {
+        let listener = UUID()
+        let total = asset.sizeBytes
+        let jobs = foregroundJobs
+        let task = jobs.withLock { all -> Task<Void, Error> in
+            if var job = all[asset.id] {
+                job.listeners[listener] = onProgress
+                all[asset.id] = job
+                return job.task
+            }
+            let headers = ["User-Agent": "BOAR-native", "Accept-Encoding": "identity"]
+            let t = Task.detached(priority: .userInitiated) {
+                defer { _ = jobs.withLock { $0.removeValue(forKey: asset.id) } }
+                try await ForegroundDownload.run(url: url, dest: dest, label: asset.label, expectedBytes: total, headers: headers) { bytes in
+                    let listeners = jobs.withLock { $0[asset.id].map { Array($0.listeners.values) } ?? [] }
+                    for l in listeners { l(Progress(bytesDone: bytes, bytesTotal: total, verifying: false)) }
+                }
+            }
+            all[asset.id] = ForegroundJob(task: t, listeners: [listener: onProgress])
+            return t
+        }
+        try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            // The last caller to leave stops the transfer; the partial file stays for the next attempt.
+            let last = jobs.withLock { all -> Bool in
+                all[asset.id]?.listeners.removeValue(forKey: listener)
+                return all[asset.id]?.listeners.isEmpty ?? false
+            }
+            if last { task.cancel() }
+        }
+    }
+
+    private func hasBackgroundTask(_ assetId: String) async -> Bool {
+        await session.allTasks.contains { $0.taskDescription == assetId && $0.state == .running }
+    }
+
+    @MainActor private static func appIsActive() -> Bool {
+        #if canImport(UIKit)
+        UIApplication.shared.applicationState == .active
+        #else
+        true
+        #endif
+    }
+
+    // MARK: background
 
     private func transfer(_ asset: CatalogAsset, url: URL, dest: URL, onProgress: @escaping @Sendable (Progress) -> Void) async throws {
         let resumeFile = AppPaths.resumeDir.appending(path: "\(asset.id).data")
