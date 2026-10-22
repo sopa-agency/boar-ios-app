@@ -22,7 +22,7 @@ struct PackageRow: View {
                     .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     .accessibilityHidden(true)
                 HStack(spacing: 12) {
-                    ModelIconTile(symbol: plan.package == .essential ? Symbols.pack : Symbols.library)
+                    ModelIconTile(symbol: plan.package.symbol)
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(plan.package.title)

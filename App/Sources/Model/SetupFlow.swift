@@ -6,18 +6,42 @@ import Foundation
 import Observation
 import Synchronization
 
-/// The two knowledge packages of setup (src/ui/flows/packages.ts): each is a catalog tier.
+/// The knowledge packages of setup (src/ui/flows/packages.ts): each is a catalog tier.
 enum SetupPackage: String, CaseIterable, Identifiable, Sendable {
     case essential
     case encyclopedia
+    /// Encyclopedia plus the BOAR reference packs (first aid, health, country facts, travel, crypto): the recommended
+    /// package when it fits.
+    case research
 
     var id: String { rawValue }
-    var tierId: String { self == .essential ? "full" : "encyclopedia" }
-    var title: String { self == .essential ? String(localized: "Essentials") : String(localized: "Encyclopedia") }
+    var tierId: String {
+        switch self {
+        case .essential: "full"
+        case .encyclopedia: "encyclopedia"
+        case .research: "research"
+        }
+    }
+    var title: String {
+        switch self {
+        case .essential: String(localized: "Essentials")
+        case .encyclopedia: String(localized: "Encyclopedia")
+        case .research: String(localized: "Research")
+        }
+    }
     var body: String {
-        self == .essential
-            ? String(localized: "Core topics for everyday questions")
-            : String(localized: "Adds 50,000 Wikipedia article intros")
+        switch self {
+        case .essential: String(localized: "Core topics for everyday questions")
+        case .encyclopedia: String(localized: "Adds 50,000 Wikipedia article intros")
+        case .research: String(localized: "Encyclopedia, plus first aid, health, country facts, travel guides and crypto")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .essential: Symbols.pack
+        case .encyclopedia: Symbols.library
+        case .research: "graduationcap"
+        }
     }
 }
 
@@ -198,7 +222,8 @@ final class SetupFlow {
             return PackagePlan(package: p, assets: assets, downloadBytes: download, installedBytes: assets.reduce(0) { $0 + $1.sizeBytes },
                                shortfallBytes: free >= 0 ? max(0, download - free) : 0)
         }
-        let rec = (plans.last { $0.shortfallBytes == 0 } ?? plans.first)?.package
+        let fitting = Set(plans.filter { $0.shortfallBytes == 0 }.map(\.package.tierId))
+        let rec = SetupModel.recommendedTier(fitting: fitting).flatMap { id in SetupPackage.allCases.first { $0.tierId == id } }
         recommendedPackage = rec
         if !packageChosen, let rec { package = rec }
     }

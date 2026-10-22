@@ -139,6 +139,18 @@ final class AppModel {
             #if DEBUG
             Task { await DebugRouter.apply(self) }
             #endif
+            #if DEBUG
+            Task {
+                while true {
+                    if case .ready = phase { break }
+                    // A smoke run (-uiAsk) taps "Open BOAR" itself once setup has finished.
+                    if UserDefaults.standard.string(forKey: "uiAsk") != nil, self.setup?.finished == true { finishSetup() }
+                    try? await Task.sleep(for: .seconds(1))
+                }
+                try? await Task.sleep(for: .seconds(2))
+                await DebugAsk.runIfRequested(self)
+            }
+            #endif
         } catch {
             phase = .failed(error.localizedDescription)
         }

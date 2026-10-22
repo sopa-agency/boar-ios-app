@@ -27,4 +27,16 @@ public enum SetupModel {
     public static func toInstall(_ models: [CatalogAsset], present: Set<String>, totalRamBytes: Int64, chosenId: String? = nil) -> CatalogAsset? {
         models.first { $0.id == chosenId } ?? models.first { present.contains($0.id) } ?? recommended(models, totalRamBytes: totalRamBytes)
     }
+
+    /// The knowledge packages of setup as catalog tiers, smallest first (Essential, Encyclopedia, Research).
+    public static let packageTierIds = ["full", "encyclopedia", "research"]
+
+    /// Packages kept under "More Options" unless recommended or chosen (r4to, 2026-10-22: Research is the recommended
+    /// setup choice, the packs come with it; Encyclopedia moves to More Options).
+    public static let moreOptionsTierIds: Set<String> = ["encyclopedia"]
+
+    /// The recommended package: the biggest that fits the free space, else the smallest.
+    public static func recommendedTier(fitting: Set<String>) -> String? {
+        packageTierIds.last { fitting.contains($0) } ?? packageTierIds.first
+    }
 }

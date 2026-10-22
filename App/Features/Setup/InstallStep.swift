@@ -32,7 +32,7 @@ struct InstallStep: View {
                 if !flow.failed.isEmpty {
                     Section {
                         Button("Try Again", systemImage: Symbols.retry, action: flow.retry)
-                        if flow.failed.contains(where: \.storage) && flow.package == .encyclopedia {
+                        if flow.failed.contains(where: \.storage) && flow.package != .essential {
                             Button("Choose a Smaller Package", systemImage: "arrow.down.right.and.arrow.up.left", action: flow.smallerPackage)
                         }
                     } footer: {

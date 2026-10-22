@@ -72,4 +72,16 @@ import Testing
         #expect(Compatibility.compute(sizeBytes: 1, deviceRamBytes: 0) == .unknown)
         #expect(Compatibility.green.value == "green")
     }
+
+    @Test func recommendsResearchWhenItFitsElseTheBiggestThatFits() {
+        #expect(SetupModel.recommendedTier(fitting: ["full", "encyclopedia", "research"]) == "research")
+        #expect(SetupModel.recommendedTier(fitting: ["full", "encyclopedia"]) == "encyclopedia")
+        #expect(SetupModel.recommendedTier(fitting: []) == "full")
+    }
+
+    @Test func encyclopediaIsUnderMoreOptionsAndSetupTiersExistInTheCatalog() throws {
+        #expect(SetupModel.moreOptionsTierIds == ["encyclopedia"])
+        let catalog = try Catalog.bundled()
+        for id in SetupModel.packageTierIds { #expect(catalog.tier(id) != nil) }
+    }
 }

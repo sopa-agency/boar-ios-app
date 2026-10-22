@@ -17,6 +17,10 @@ public enum Packs {
         .ethspecs: "Ethereum specs",
         .ethereumorg: "ethereum.org",
         .bips: "Bitcoin BIPs",
+        .stackexchange: "Stack Exchange",
+        .medlineplus: "MedlinePlus",
+        .factbook: "CIA World Factbook",
+        .simplewiki: "Simple English Wikipedia",
     ]
 
     /// Format of a pack from its meta table, or nil when it isn't a pack for this app's embedding model.
@@ -41,6 +45,7 @@ public enum Packs {
         switch source {
         case .enwikivoyage: host = "en.wikivoyage.org"
         case .enwikibooks: host = "en.wikibooks.org"
+        case .simplewiki: host = "simple.wikipedia.org"
         default: host = "en.wikipedia.org"
         }
         return "https://\(host)/wiki/\(JsUri.encodeURIComponent(title.replacingOccurrences(of: " ", with: "_")))"

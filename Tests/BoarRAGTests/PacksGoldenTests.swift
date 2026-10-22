@@ -1,5 +1,5 @@
 import BoarCore
-import BoarRAG
+@testable import BoarRAG
 import Foundation
 import Testing
 
@@ -77,5 +77,17 @@ import Testing
         #expect(Packs.packFormat(v1, embeddingSha256: "xyz") == nil)
         #expect(Packs.packFormat(["format": "boar-knowledge-pack", "formatVersion": "2"], embeddingSha256: "abc") == 2)
         #expect(Packs.packFormat(["format": "other", "formatVersion": "2"], embeddingSha256: "abc") == nil)
+    }
+}
+
+@Suite struct PackSourceCodeTests {
+    @Test func codesNineToTwelveHaveTheirOwnLabels() {
+        #expect(WikiPack.sources.count == 13)
+        #expect(Array(WikiPack.sources[9...]) == [.stackexchange, .medlineplus, .factbook, .simplewiki])
+        #expect(Packs.sourceLabel[.stackexchange] == "Stack Exchange")
+        #expect(Packs.sourceLabel[.medlineplus] == "MedlinePlus")
+        #expect(Packs.sourceLabel[.factbook] == "CIA World Factbook")
+        #expect(Packs.sourceLabel[.simplewiki] == "Simple English Wikipedia")
+        #expect(Packs.articleUrl("Bhutan", .simplewiki) == "https://simple.wikipedia.org/wiki/Bhutan")
     }
 }

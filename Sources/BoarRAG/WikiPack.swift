@@ -508,7 +508,10 @@ public final class WikiPack: @unchecked Sendable {
     public func close() { db.close() }
 
     /// Index = articles.source code written by scripts/build-wiki-pack.mjs.
-    static let sources: [PackSource] = [.enwiki, .enwikivoyage, .enwikibooks, .appropedia, .usgov, .eips, .ethspecs, .ethereumorg, .bips]
+    static let sources: [PackSource] = [
+        .enwiki, .enwikivoyage, .enwikibooks, .appropedia, .usgov, .eips, .ethspecs, .ethereumorg, .bips,
+        .stackexchange, .medlineplus, .factbook, .simplewiki,
+    ]
 
     public static func open(db: any SqlDatabase, zstd: any Zstd) throws -> WikiPack {
         let meta = Dictionary(

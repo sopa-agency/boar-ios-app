@@ -36,6 +36,19 @@ import Testing
         for t in catalog.tiers { for p in t.corpusPackIds { #expect(corpus.contains(p), "\(t.id): \(p)") } }
     }
 
+    @Test func researchTierAddsTheFiveBoarPacksAndTheOtherSixAreUserDownloads() throws {
+        let research = try #require(catalog.tiers.first { $0.id == "research" })
+        #expect(research.corpusPackIds == ["corpus-standard", "corpus-full", "wiki-vital5", "boar-firstaid-en", "boar-medlineplus-en",
+                                           "boar-factbook", "boar-wikivoyage-en", "boar-crypto"])
+        #expect(catalog.tiers.map(\.id).suffix(2) == ["encyclopedia", "research"])
+        let packs = catalog.corpusCatalog.filter { $0.format == "sqlite-pack" }.map(\.id)
+        #expect(packs.count == 12)
+        let inTiers = Set(catalog.tiers.flatMap(\.corpusPackIds))
+        for id in ["qa-health-se", "qa-outdoors-se", "qa-travel-se", "qa-ethereum-se", "qa-bitcoin-se", "boar-simplewiki-en"] {
+            #expect(packs.contains(id) && !inTiers.contains(id), "\(id)")
+        }
+    }
+
     @Test func phi35MiniIsNoLongerSuggestedAndNothingSetupNeedsIsHidden() {
         #expect(catalog.models.filter(\.hidden).map(\.id) == ["phi-3.5-mini-instruct-q4km"])
         for m in catalog.requiredModels + catalog.answerModels { #expect(!m.hidden, "\(m.id)") }
