@@ -140,6 +140,7 @@ final class AppModel {
             Task { await DebugRouter.apply(self) }
             #endif
             #if DEBUG
+            Task.detached(priority: .userInitiated) { await DebugDownload.runIfRequested() }
             Task {
                 while true {
                     if case .ready = phase { break }

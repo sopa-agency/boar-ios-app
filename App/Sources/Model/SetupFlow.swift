@@ -273,7 +273,8 @@ final class SetupFlow {
             save()
             rateStart = nil
             lastMove = (doneBytes, Date())
-            // Up to three files at once, smallest first: the small ones finish early and the big model gets the rest.
+            // Up to three files at once: the biggest first (its own ranges keep the link busy to the end, no lone tail),
+            // then the rest smallest first.
             var missing: [CatalogAsset] = []
             for a in assets {
                 if await presentIds([a]).contains(a.id) {
@@ -283,6 +284,7 @@ final class SetupFlow {
                 }
             }
             missing.sort { $0.sizeBytes < $1.sizeBytes }
+            if let biggest = missing.popLast() { missing.insert(biggest, at: 0) }
             let ok = await withTaskGroup(of: Bool.self) { group -> Bool in
                 var queue = missing[...]
                 var allOk = true

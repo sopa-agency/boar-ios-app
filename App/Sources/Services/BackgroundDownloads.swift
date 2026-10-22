@@ -75,9 +75,12 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         let partial = Self.size(dest) ?? 0
         if partial > asset.sizeBytes { try? FileManager.default.removeItem(at: dest) }
 
+        // Range files of a segmented download count as downloaded bytes, not as used storage.
+        let segments = ForegroundDownload.segmentFiles(of: dest)
         let check = StorageBudget.check(StorageBudget.Input(
-            usedBytes: store.usedBytes(excluding: [dest.standardizedFileURL.path]),
-            reservedBytes: 0, downloadBytes: asset.sizeBytes, alreadyDownloadedBytes: min(partial, asset.sizeBytes),
+            usedBytes: store.usedBytes(excluding: Set([dest.standardizedFileURL.path] + segments.map(\.path))),
+            reservedBytes: 0, downloadBytes: asset.sizeBytes,
+            alreadyDownloadedBytes: min(partial + segments.reduce(0) { $0 + $1.bytes }, asset.sizeBytes),
             freeDiskBytes: DiskSpace.freeBytes(at: filesDir), budgetBytes: catalog.storageBudgetBytes))
         if case .refused(_, _, let message) = check { throw AssetStore.DownloadError.storage(message: message) }
 
@@ -128,7 +131,8 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
             let headers = ["User-Agent": "BOAR-native", "Accept-Encoding": "identity"]
             let t = Task.detached(priority: .userInitiated) {
                 defer { _ = jobs.withLock { $0.removeValue(forKey: asset.id) } }
-                try await ForegroundDownload.run(url: url, dest: dest, label: asset.label, expectedBytes: total, headers: headers) { bytes in
+                try await ForegroundDownload.run(url: url, dest: dest, label: asset.label, expectedBytes: total, headers: headers,
+                                                 segments: Self.segments) { bytes in
                     let listeners = jobs.withLock { $0[asset.id].map { Array($0.listeners.values) } ?? [] }
                     for l in listeners { l(Progress(bytesDone: bytes, bytesTotal: total, verifying: false)) }
                 }
@@ -148,6 +152,9 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         }
     }
 
+    /// Ranges per big file on screen (`BOAR_DL_SEGMENTS` overrides, for measuring).
+    private static let segments = ProcessInfo.processInfo.environment["BOAR_DL_SEGMENTS"].flatMap(Int.init) ?? ForegroundDownload.defaultSegments
+
     private func hasBackgroundTask(_ assetId: String) async -> Bool {
         await session.allTasks.contains { $0.taskDescription == assetId && $0.state == .running }
     }
@@ -164,6 +171,8 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
 
     private func transfer(_ asset: CatalogAsset, url: URL, dest: URL, onProgress: @escaping @Sendable (Progress) -> Void) async throws {
         let resumeFile = AppPaths.resumeDir.appending(path: "\(asset.id).data")
+        // The background session continues the asset's file alone: range files of a segmented download are dropped.
+        ForegroundDownload.removeSegments(of: dest)
         let existing = await session.allTasks.first { $0.taskDescription == asset.id && $0.state == .running }
         let task: URLSessionTask
         var rangeStart: Int64 = 0
