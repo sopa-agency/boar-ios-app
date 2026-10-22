@@ -26,12 +26,35 @@ extension CatalogAsset {
             Copy(name: String(localized: "Phi 3.5 Mini"), purpose: String(localized: "Compact general model"), symbol: "cube")
         case "bge-small-en-v1.5-q8":
             Copy(name: String(localized: "Search Model"), purpose: String(localized: "Finds the right passages in your library"), symbol: "magnifyingglass")
+        // Not "Essentials": that is the smallest setup package, which holds these two.
         case "corpus-standard":
-            Copy(name: String(localized: "Essentials"), purpose: String(localized: "1,000 common topics"), symbol: "book.closed")
+            Copy(name: String(localized: "Common Topics"), purpose: String(localized: "1,000 everyday topics"), symbol: "book.closed")
         case "corpus-full":
-            Copy(name: String(localized: "Extended"), purpose: String(localized: "4,000 topics"), symbol: "book.closed")
+            Copy(name: String(localized: "More Topics"), purpose: String(localized: "4,000 more topics"), symbol: "book.closed")
         case "wiki-vital5":
             Copy(name: String(localized: "Wikipedia"), purpose: String(localized: "50,000 article intros"), symbol: "book.closed")
+        case "boar-simplewiki-en":
+            Copy(name: String(localized: "Simple Wikipedia"), purpose: String(localized: "200,000 articles in plain English"), symbol: "book.closed")
+        case "boar-crypto":
+            Copy(name: String(localized: "Crypto & Ethereum"), purpose: String(localized: "EIPs, BIPs and Ethereum docs"), symbol: "book.closed")
+        case "boar-wikivoyage-en":
+            Copy(name: String(localized: "Travel Guides"), purpose: String(localized: "34,000 Wikivoyage guides"), symbol: "book.closed")
+        case "boar-factbook":
+            Copy(name: String(localized: "World Factbook"), purpose: String(localized: "Facts on every country"), symbol: "book.closed")
+        case "boar-firstaid-en":
+            Copy(name: String(localized: "First Aid"), purpose: String(localized: "Emergency steps from public manuals"), symbol: "book.closed")
+        case "boar-medlineplus-en":
+            Copy(name: String(localized: "Health Topics"), purpose: String(localized: "MedlinePlus health summaries"), symbol: "book.closed")
+        case "qa-health-se":
+            Copy(name: String(localized: "Medical Q&A"), purpose: String(localized: "Medical Sciences Stack Exchange"), symbol: "book.closed")
+        case "qa-outdoors-se":
+            Copy(name: String(localized: "Outdoors Q&A"), purpose: String(localized: "Hiking, camping and weather questions"), symbol: "book.closed")
+        case "qa-travel-se":
+            Copy(name: String(localized: "Travel Q&A"), purpose: String(localized: "Practical travel questions"), symbol: "book.closed")
+        case "qa-ethereum-se":
+            Copy(name: String(localized: "Ethereum Q&A"), purpose: String(localized: "Ethereum Stack Exchange"), symbol: "book.closed")
+        case "qa-bitcoin-se":
+            Copy(name: String(localized: "Bitcoin Q&A"), purpose: String(localized: "Bitcoin Stack Exchange"), symbol: "book.closed")
         default:
             nil
         }
@@ -55,8 +78,11 @@ extension CatalogAsset {
     }
 
     /// One short line on what it is for ("Quick answers, light on memory").
+    /// A pack missing from the table shows the first sentence of its catalog description, never the section's name.
     var plainPurpose: String {
-        copy?.purpose ?? (kind == .corpus ? String(localized: "Library") : String(localized: "Answer model"))
+        if let copy { return copy.purpose }
+        guard kind == .corpus else { return String(localized: "Answer model") }
+        return description.split(separator: ". ", maxSplits: 1).first.map { String($0) } ?? description
     }
 
     /// The SF Symbol for its row.

@@ -12,7 +12,8 @@ struct CatalogDownloadProgress: View {
         var parts = [String(localized: "\(FeatureFormat.megabytes(row.bytesWritten)) of \(FeatureFormat.megabytes(asset.sizeBytes))")]
         if let eta = FeatureFormat.eta(row.etaSeconds) { parts.append(String(localized: "about \(eta) left")) }
         if showSpeed, let speed = FeatureFormat.speed(row.speedBytesPerSec) { parts.append(speed) }
-        return parts.joined(separator: " · ")
+        // Each part keeps its words together, so a narrow row breaks only between parts ("about 4 min left" never splits).
+        return parts.map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }.joined(separator: " · ")
     }
 
     var body: some View {

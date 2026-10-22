@@ -26,9 +26,10 @@ struct EvalRunSection: View {
                     Image(systemName: Symbols.error).foregroundStyle(.red)
                 }
             }
-            if let path = controller.savedPath {
+            if controller.savedPath != nil {
                 Label {
-                    Text(controller.stopped ? "Stopped early. Partial results saved to \(path)." : "Saved to \(path).")
+                    // The app's files aren't shown in the Files app, so the path means nothing here; the toolbar exports them.
+                    Text(controller.stopped ? "Stopped early. Partial results saved; export them with the share button." : "Results saved. Export them with the share button.")
                         .foregroundStyle(.secondary)
                 } icon: {
                     Image(systemName: controller.stopped ? Symbols.caution : Symbols.active)

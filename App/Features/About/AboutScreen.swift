@@ -48,7 +48,7 @@ struct AboutScreen: View {
             Section {
                 Link(destination: Self.sourceURL) {
                     Label {
-                        Text(verbatim: "github.com/sopa-agency/boar-ios-app")
+                        Text("Source Code on GitHub")
                     } icon: {
                         Image(systemName: "chevron.left.forwardslash.chevron.right")
                     }

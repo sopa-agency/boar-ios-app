@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Knowledge (android DocumentsScreen.kt + the knowledge packs, KnowledgeScreen.tsx's order): your own collections first,
-/// added from Files or from photos of pages with the toolbar's Add menu, then the library BOAR searches (Essentials, Extended,
+/// added from Files or from photos of pages with the toolbar's Add menu, then the library BOAR searches (Common Topics, More Topics,
 /// Wikipedia).
 struct DocumentsScreen: View {
     @Environment(AppModel.self) private var model

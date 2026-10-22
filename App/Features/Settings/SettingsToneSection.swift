@@ -19,7 +19,9 @@ struct SettingsToneSection: View {
             } label: {
                 SettingsLabel("Answer Style", symbol: "text.bubble.fill", color: .blue)
             } currentValueLabel: {
-                Text(verbatim: personalities.get(id).label)
+                // "Thorough & Detailed" wraps beside the label on iPhone: the value shows its first word.
+                Text(verbatim: Self.shortLabel(personalities.get(id).label))
+                    .lineLimit(1)
             }
             .drillDownPickerStyle()
             if id == "custom" {
@@ -40,6 +42,11 @@ struct SettingsToneSection: View {
                 }
             }
         }
+    }
+
+    /// "Thorough & Detailed" → "Thorough"; a label without "&" stays whole.
+    static func shortLabel(_ label: String) -> String {
+        label.components(separatedBy: " & ").first ?? label
     }
 
     /// The embedding model's friendly name when it is missing.
