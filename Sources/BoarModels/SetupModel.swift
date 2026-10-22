@@ -39,4 +39,19 @@ public enum SetupModel {
     public static func recommendedTier(fitting: Set<String>) -> String? {
         packageTierIds.last { fitting.contains($0) } ?? packageTierIds.first
     }
+
+    /// Width of the prebuilt index's vectors (bge-small-en-v1.5).
+    public static let snapshotDims = 384
+
+    /// The prebuilt index that covers exactly the selected JSON corpora (what tiers full, encyclopedia and research
+    /// index) and was embedded with the catalog's search model. Any other selection indexes on the phone as before.
+    public static func snapshots(for corpora: [CatalogAsset], in catalog: Catalog) -> [CatalogAsset] {
+        let json = Set(corpora.filter { $0.kind == .corpus && $0.format != "sqlite-pack" }.map(\.id))
+        guard !json.isEmpty else { return [] }
+        let embedder = catalog.models.first { $0.kind == .embedding && $0.required }
+        return catalog.models.filter { a in
+            a.kind == .index && a.format == "kb-snapshot" && a.embeddingModelSha256 != nil && a.embeddingModelSha256 == embedder?.sha256
+                && Set(a.requires.filter { catalog.byId($0)?.kind == .corpus }) == json
+        }
+    }
 }

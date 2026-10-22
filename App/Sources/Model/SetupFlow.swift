@@ -5,6 +5,7 @@ import BoarRAG
 import Foundation
 import Observation
 import Synchronization
+import os
 
 /// The knowledge packages of setup (src/ui/flows/packages.ts): each is a catalog tier.
 enum SetupPackage: String, CaseIterable, Identifiable, Sendable {
@@ -78,6 +79,7 @@ enum IndexPhase: Sendable { case waiting, building, ready, error }
 @MainActor
 @Observable
 final class SetupFlow {
+    nonisolated private static let log = Logger(subsystem: "team.sopa.boar", category: "setup")
     enum Step: Int, Sendable { case welcome = 1, model, knowledge, install }
 
     private(set) var step: Step = .welcome
@@ -193,13 +195,16 @@ final class SetupFlow {
 
     // MARK: packages
 
-    /// The package's files: the required ones (search model), the chosen answer model and the tier's collections.
+    /// The package's files: the required ones (search model), the chosen answer model, the tier's collections and the
+    /// prebuilt search index of those collections, when the catalog has one.
     private func assetsOf(_ p: SetupPackage) -> [CatalogAsset] {
         let catalog = services.catalog
         let chosen = chosenId.flatMap(catalog.byId)
         let packs = (catalog.tier(p.tierId)?.corpusPackIds ?? []).compactMap(catalog.byId)
+        let snapshots = BoarModels.SetupModel.snapshots(for: packs, in: catalog)
         var seen = Set<String>()
-        return (catalog.models.filter { $0.required && $0.kind != .llm } + (chosen.map { [$0] } ?? []) + packs).filter { seen.insert($0.id).inserted }
+        return (catalog.models.filter { $0.required && $0.kind != .llm } + (chosen.map { [$0] } ?? []) + packs + snapshots)
+            .filter { seen.insert($0.id).inserted }
     }
 
     /// Sizes, free space and the recommendation (the biggest package that fits), recomputed when the choice changes.
@@ -247,6 +252,7 @@ final class SetupFlow {
     func install() {
         if job != nil { return }
         let assets = assetsOf(package)
+        Self.log.info("install \(self.package.tierId, privacy: .public) (recommended \(self.recommendedPackage?.tierId ?? "-", privacy: .public)): \(assets.map(\.id).joined(separator: ","), privacy: .public)")
         if let id = chosenId { services.settings.setActiveModelId("llm", id) }
         job = Task {
             defer { self.job = nil }
@@ -424,7 +430,8 @@ final class SetupFlow {
                 if let url = AppPaths.bundled("corpus", ext: "json"), let text = try? String(contentsOf: url, encoding: .utf8) {
                     collections.append(SeedCorpus.Collection(id: SeedCorpus.builtin, docs: try SeedCorpus.docs(collectionId: SeedCorpus.builtin, json: text)))
                 }
-                for p in services.catalog.corpusCatalog where p.format != "sqlite-pack" && services.isPresent(p) {
+                let corpora = services.catalog.corpusCatalog.filter { $0.format != "sqlite-pack" && services.isPresent($0) }
+                for p in corpora {
                     do {
                         let text = try String(contentsOf: services.fileOf(p), encoding: .utf8)
                         collections.append(SeedCorpus.Collection(id: p.id, docs: try SeedCorpus.docs(collectionId: p.id, json: text)))
@@ -432,10 +439,29 @@ final class SetupFlow {
                         collections.append(SeedCorpus.Collection(id: p.id, docs: [], error: error.localizedDescription))
                     }
                 }
-                _ = try await SeedCorpus(kb: services.knowledgeBase, embed: { try await embedder.embed($0) }).seed(collections, onProgress: { p in
+                // A downloaded (sha-checked) prebuilt index for exactly these corpora: merge it, and the seeder below finds
+                // nothing left to embed. If it can't be used, the phone indexes as before.
+                #if DEBUG
+                // `-uiNoSnapshot`: index on the device as before, to compare.
+                let useSnapshot = !UserDefaults.standard.bool(forKey: "uiNoSnapshot")
+                #else
+                let useSnapshot = true
+                #endif
+                if useSnapshot, let snap = BoarModels.SetupModel.snapshots(for: corpora, in: services.catalog).first(where: services.isPresent) {
+                    let t0 = Date()
+                    do {
+                        let n = try services.knowledgeBase.importSnapshot(path: services.fileOf(snap).path(percentEncoded: false), dims: BoarModels.SetupModel.snapshotDims)
+                        Self.log.info("index snapshot \(snap.id, privacy: .public): \(n) articles merged in \(Date().timeIntervalSince(t0), format: .fixed(precision: 2)) s")
+                    } catch {
+                        Self.log.error("index snapshot \(snap.id, privacy: .public) not used: \(error.localizedDescription, privacy: .public)")
+                    }
+                }
+                let seedStart = Date()
+                let embedded = try await SeedCorpus(kb: services.knowledgeBase, embed: { try await embedder.embed($0) }).seed(collections, onProgress: { p in
                     guard throttle.ready(force: p.done >= p.total) else { return }
                     Task { @MainActor in self.indexProgress(p) }
                 }, shouldStop: { stop.value })
+                Self.log.info("index seeded: \(embedded) embedded in \(Date().timeIntervalSince(seedStart), format: .fixed(precision: 2)) s")
                 services.packs.reload()
                 await embedder.close()
                 return .success(())

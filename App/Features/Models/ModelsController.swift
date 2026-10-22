@@ -90,7 +90,7 @@ final class ModelsController {
             }
             guard let (all, onDisk, active) = scan, token == refreshToken else { return }
             present = onDisk
-            items = all.filter { !$0.hidden || onDisk.contains($0.id) }
+            items = all.filter { $0.kind != .index && (!$0.hidden || onDisk.contains($0.id)) }
                 .enumerated()
                 .sorted { a, b in (Self.kindOrder(a.element.kind), a.offset) < (Self.kindOrder(b.element.kind), b.offset) }
                 .map(\.element)
@@ -103,6 +103,7 @@ final class ModelsController {
         case .llm: 0
         case .embedding: 1
         case .corpus: 2
+        case .index: 3
         }
     }
 

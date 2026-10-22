@@ -58,6 +58,8 @@ public struct Catalog: Codable, Sendable, Equatable {
 
 public enum AssetKind: String, Codable, Sendable {
     case llm, embedding, corpus
+    /// A prebuilt seed index ("kb-snapshot") for the JSON corpora it `requires`: merged at setup, never listed.
+    case index
 }
 
 public enum AnswerTier: String, Codable, Sendable {
@@ -85,16 +87,20 @@ public struct CatalogAsset: Codable, Sendable, Equatable, Identifiable {
     public var requires: [String]
     /// Curated capabilities (manifest.ts); nil = not yet assessed, never an assumed capability set.
     public var capabilities: CatalogCapabilities?
+    /// For an `.index`: the search model its vectors came from; any other search model must not use them.
+    public var embeddingModelSha256: String?
 
     public init(
         id: String, kind: AssetKind, label: String, displayName: String? = nil, filename: String, sizeBytes: Int64, sha256: String,
         sourceUrl: String, license: String, description: String, required: Bool, answerTier: AnswerTier? = nil, hidden: Bool = false,
-        bundled: Bool = false, format: String? = nil, requires: [String] = [], capabilities: CatalogCapabilities? = nil
+        bundled: Bool = false, format: String? = nil, requires: [String] = [], capabilities: CatalogCapabilities? = nil,
+        embeddingModelSha256: String? = nil
     ) {
         self.id = id; self.kind = kind; self.label = label; self.displayName = displayName; self.filename = filename
         self.sizeBytes = sizeBytes; self.sha256 = sha256; self.sourceUrl = sourceUrl; self.license = license
         self.description = description; self.required = required; self.answerTier = answerTier; self.hidden = hidden
         self.bundled = bundled; self.format = format; self.requires = requires; self.capabilities = capabilities
+        self.embeddingModelSha256 = embeddingModelSha256
     }
 
     /// Short UI name ("Qwen3 4B"), falling back to the technical label (manifest.ts displayNameOf).
@@ -102,7 +108,7 @@ public struct CatalogAsset: Codable, Sendable, Equatable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, label, displayName, filename, sizeBytes, sha256, sourceUrl, license, description, required
-        case answerTier, hidden, bundled, format, requires, capabilities
+        case answerTier, hidden, bundled, format, requires, capabilities, embeddingModelSha256
     }
 
     public init(from decoder: Decoder) throws {
@@ -124,6 +130,7 @@ public struct CatalogAsset: Codable, Sendable, Equatable, Identifiable {
         format = try c.decodeIfPresent(String.self, forKey: .format)
         requires = try c.decodeIfPresent([String].self, forKey: .requires) ?? []
         capabilities = try c.decodeIfPresent(CatalogCapabilities.self, forKey: .capabilities)
+        embeddingModelSha256 = try c.decodeIfPresent(String.self, forKey: .embeddingModelSha256)
     }
 }
 

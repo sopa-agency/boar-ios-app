@@ -84,4 +84,24 @@ import Testing
         let catalog = try Catalog.bundled()
         for id in SetupModel.packageTierIds { #expect(catalog.tier(id) != nil) }
     }
+
+    @Test func thePrebuiltIndexComesWithTheTiersThatIndexExactlyItsCorporaAndTheCatalogSearchModel() throws {
+        let catalog = try Catalog.bundled()
+        func snaps(_ tier: String) -> [String] {
+            SetupModel.snapshots(for: (catalog.tier(tier)?.corpusPackIds ?? []).compactMap(catalog.byId), in: catalog).map(\.id)
+        }
+        for t in ["full", "encyclopedia", "research"] { #expect(snaps(t) == ["kb-index-research"], "\(t)") }
+        for t in ["minimum", "standard"] { #expect(snaps(t).isEmpty, "\(t)") }
+        let snap = try #require(catalog.byId("kb-index-research"))
+        #expect(snap.kind == .index && snap.format == "kb-snapshot" && snap.sizeBytes == 21_250_048)
+        #expect(snap.sha256 == "9fa0ad3345916fea656cfca95eeed8bb8b2d558b6ea274e73b88bf052cf333df")
+        let embedder = try #require(catalog.models.first { $0.kind == .embedding && $0.required })
+        #expect(snap.embeddingModelSha256 == embedder.sha256)
+        // Another search model: its vectors would not match, so the phone indexes as before.
+        var other = catalog
+        other.models = other.models.map { m in var m = m; if m.kind == .embedding { m.sha256 = "0" }; return m }
+        let researchPacks = (other.tier("research")?.corpusPackIds ?? []).compactMap(other.byId)
+        let withOtherModel = SetupModel.snapshots(for: researchPacks, in: other)
+        #expect(withOtherModel.isEmpty)
+    }
 }

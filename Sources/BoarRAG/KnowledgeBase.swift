@@ -60,6 +60,40 @@ public final class KnowledgeBase: Sendable {
         try db.query("SELECT COUNT(*) FROM chunks WHERE collection_id IS NULL") { $0.long(0) }.first ?? 0
     }
 
+    public struct NotASnapshot: Error, LocalizedError, CustomStringConvertible {
+        public let description: String
+        public var errorDescription: String? { description }
+    }
+
+    /// Merges a prebuilt seed index (a "kb-snapshot": this same schema, seed rows only, embedded with the catalog's
+    /// search model) into this database, so setup skips embedding thousands of articles. Rows already here win, and
+    /// imported documents and chats are never touched. Returns the seed chunks added, or throws when the file isn't such
+    /// a snapshot (the caller then indexes as before). Port of android KnowledgeBase.importSnapshot (7fda0ecb).
+    @discardableResult public func importSnapshot(path: String, dims: Int) throws -> Int {
+        try db.execute("ATTACH DATABASE ? AS kbsnap", args: [.text(path)])
+        defer { _ = try? db.execute("DETACH DATABASE kbsnap") }
+        let tables = Set(try db.query("SELECT name FROM kbsnap.sqlite_master WHERE type = 'table'") { try $0.string("name") })
+        guard tables.isSuperset(of: ["chunks", "chunk_embeddings", "chunks_fts"]) else { throw NotASnapshot(description: "not a knowledge-base snapshot") }
+        let bad = try db.query(
+            "SELECT COUNT(*) FROM kbsnap.chunk_embeddings WHERE dim != ? OR length(embedding) != ? * 4",
+            args: [.integer(Int64(dims)), .integer(Int64(dims))]
+        ) { $0.long(0) }.first ?? 0
+        guard bad == 0 else { throw NotASnapshot(description: "snapshot embeddings are not \(dims)-dimensional") }
+        let seed = "SELECT * FROM kbsnap.chunks WHERE collection_id IS NULL AND chunk_id NOT IN (SELECT chunk_id FROM main.chunks)"
+        return try db.transaction {
+            // The full-text rows first: they are picked by what main.chunks doesn't have yet.
+            try db.execute("INSERT INTO main.chunks_fts (chunk_id, doc_id, title, body) SELECT chunk_id, doc_id, title, body FROM (\(seed))")
+            let added = try db.execute(
+                "INSERT INTO main.chunks (chunk_id, doc_id, title, body, source, collection_id) SELECT chunk_id, doc_id, title, body, source, NULL FROM (\(seed))"
+            )
+            try db.execute(
+                "INSERT OR IGNORE INTO main.chunk_embeddings (chunk_id, embedding, dim) SELECT e.chunk_id, e.embedding, e.dim FROM kbsnap.chunk_embeddings e "
+                    + "JOIN kbsnap.chunks c ON c.chunk_id = e.chunk_id WHERE c.collection_id IS NULL"
+            )
+            return Int(added)
+        }
+    }
+
     public func hasChunk(_ chunkId: String) throws -> Bool {
         !(try db.query("SELECT 1 FROM chunks WHERE chunk_id = ?", args: [.text(chunkId)]) { _ in 1 }).isEmpty
     }

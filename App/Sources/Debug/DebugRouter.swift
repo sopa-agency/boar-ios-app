@@ -3,7 +3,7 @@ import SwiftUI
 
 /// `-uiScreen <name>`: puts the running app on that screen once it is ready, without a tap.
 ///
-/// setup, setup-model, setup-knowledge, setup-install, setup-index, chat-empty, chat-error, chat-no-model, chat-load-crash, chat, chat-top, chat-streaming, chat-retrieving, chat-research,
+/// setup, setup-model, setup-knowledge, setup-run (the recommended package, installed without taps), setup-install, setup-index, chat-empty, chat-error, chat-no-model, chat-load-crash, chat, chat-top, chat-streaming, chat-retrieving, chat-research,
 /// sidebar, citation-sheet, receipt, tone-sheet, models, model-detail, models-downloading, models-browse, documents,
 /// settings, settings-advanced, settings-engine, device-info, evaluation, about, lock.
 @MainActor
@@ -71,8 +71,14 @@ enum DebugRouter {
             model.setup?.debugShowInstall(indexing: screen == "setup-index")
             return
         }
-        let steps = screen == "setup-model" ? 1 : screen == "setup-knowledge" ? 2 : 0
+        let steps = screen == "setup-model" ? 1 : screen == "setup-knowledge" || screen == "setup-run" ? 2 : 0
         for _ in 0..<steps { model.setup?.next() }
+        if screen == "setup-run", let flow = model.setup {
+            // Waits for the plans (free space, recommendation), then taps Download.
+            while flow.plans.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
+            try? await Task.sleep(for: .seconds(1))
+            flow.install()
+        }
     }
 
     private static func openFirstSession(_ model: AppModel) async {
