@@ -23,15 +23,13 @@ packages:
   BoarEngine:
     path: .
 
-targets:
-  Boar:
+targetTemplates:
+  # The iPhone and iPad app: Boar (the full app) and BoarSimple (the sideload-only simple edition) compile the same App/
+  # sources; BoarSimple adds the BOAR_SIMPLE compilation condition (App/Sources/Platform/Edition.swift).
+  BoarPhoneApp:
     type: application
     platform: iOS
     deploymentTarget: "18.0"
-    # The scheme's Test action runs the UI smoke test (BoarUITests).
-    scheme:
-      testTargets:
-        - BoarUITests
     sources:
       - path: App
         excludes:
@@ -56,9 +54,9 @@ targets:
       - package: BoarEngine
         product: BoarRemote
     info:
-      path: App/Info.plist
+      path: ${INFO_PATH}
       properties:
-        CFBundleDisplayName: BOAR
+        CFBundleDisplayName: ${DISPLAY_NAME}
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
         ITSAppUsesNonExemptEncryption: false
@@ -84,8 +82,8 @@ targets:
           NSAllowsLocalNetworking: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: team.sopa.boar.native
-        PRODUCT_NAME: Boar
+        PRODUCT_BUNDLE_IDENTIFIER: ${BUNDLE_ID}
+        PRODUCT_NAME: ${PRODUCT}
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -94,6 +92,32 @@ targets:
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         SWIFT_APPROACHABLE_CONCURRENCY: YES
+
+targets:
+  Boar:
+    templates: [BoarPhoneApp]
+    templateAttributes:
+      INFO_PATH: App/Info.plist
+      DISPLAY_NAME: BOAR
+      BUNDLE_ID: team.sopa.boar.native
+      PRODUCT: Boar
+    # The scheme's Test action runs the UI smoke test (BoarUITests).
+    scheme:
+      testTargets:
+        - BoarUITests
+
+  # BOAR Simple: the stripped-down edition that ships only as a sideloaded IPA on GitHub. Its own bundle id, so it installs
+  # beside the full app and keeps its own data.
+  BoarSimple:
+    templates: [BoarPhoneApp]
+    templateAttributes:
+      INFO_PATH: App/Config/Info-Simple.plist
+      DISPLAY_NAME: BOAR Simple
+      BUNDLE_ID: team.sopa.boar.native.simple
+      PRODUCT: BoarSimple
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) BOAR_SIMPLE"
 
   # XCUITest smoke test (XCTest: Swift Testing can't drive XCUIApplication). Runs the DEBUG app with -uiDemo, so no
   # model or real data is needed: `xcodebuild test -scheme Boar -destination 'platform=iOS Simulator,id=…'`.
