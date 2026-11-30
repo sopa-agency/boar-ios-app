@@ -84,8 +84,8 @@ final class ChatController {
         self.services = services
         personalityId = services.settings.personalityId ?? services.personalities.defaultId
         deepResearch = services.settings.deepResearchMode
-        technicalDetails = services.settings.showLiveStats
-        liveSpeed = services.settings.showLiveSpeed
+        technicalDetails = !Edition.isSimple && services.settings.showLiveStats
+        liveSpeed = !Edition.isSimple && services.settings.showLiveSpeed
         refreshModel()
         flow.onChange = { [weak self] in
             guard let self else { return }
@@ -128,8 +128,8 @@ final class ChatController {
     func refreshSettings() async {
         personalityId = services.settings.personalityId ?? services.personalities.defaultId
         deepResearch = services.settings.deepResearchMode
-        technicalDetails = services.settings.showLiveStats
-        liveSpeed = services.settings.showLiveSpeed
+        technicalDetails = !Edition.isSimple && services.settings.showLiveStats
+        liveSpeed = !Edition.isSimple && services.settings.showLiveSpeed
         refreshModel()
         takeFirstQuestion()
         // The open chat was erased (Clear all chat history, a forgotten PIN): start a new one.

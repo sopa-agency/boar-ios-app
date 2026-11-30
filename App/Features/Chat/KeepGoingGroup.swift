@@ -30,11 +30,14 @@ struct KeepGoingGroup: View {
                 FollowUps.Source(title: s.title, body: s.body, cited: last.text.contains("[\(i + 1)]"), fromPack: s.source?.contains(" — ") == true)
             }, pt: pt)
         }
-        return KeepGoing.of(KeepGoing.Answer(
+        var next = KeepGoing.of(KeepGoing.Answer(
             broken: last.failure != nil || last.stopped || last.timedOut,
             instant: r?.tool != nil && r?.tokens == 0, canBypass: speaker?.canBypass == true,
             style: r?.style, deepResearch: r?.path == "deep", cut: last.cutAt != nil, keptShort: r?.styleNote != nil,
             hasSources: !last.sources.isEmpty), followUps: follow)
+        // BOAR Simple has one answer style and no Deep Research: only Continue and Ask BOAR stay of the steps.
+        if Edition.isSimple, next.step == .deeper || next.step == .research { next.step = nil }
+        return next
     }
 
     var body: some View {

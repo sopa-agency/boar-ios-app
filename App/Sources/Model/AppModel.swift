@@ -109,6 +109,12 @@ final class AppModel {
         return LabsBuild.experimental && AppPaths.defaults.bool(forKey: TruffleVault.enabledKey)
     }()
 
+    /// BOAR Simple offers System, Light and Dark: any other stored theme shows as System.
+    static func simpleTheme(_ choice: ThemeChoice) -> ThemeChoice {
+        guard Edition.isSimple else { return choice }
+        return Edition.appearances.contains(choice) ? choice : .system
+    }
+
     /// The theme picked in Settings → Display, saved under Android's id (or "system").
     func setTheme(_ choice: ThemeChoice) {
         chosenTheme = choice
@@ -129,7 +135,7 @@ final class AppModel {
         if DebugLaunch.demo { return .system }
         #endif
         // The same store BoarServices opens (UserDefaults): one key, read synchronously.
-        return ThemeChoice(storedId: AppSettings(store: UserDefaultsKeyValueStore(defaults: AppPaths.defaults)).themeId)
+        return simpleTheme(ThemeChoice(storedId: AppSettings(store: UserDefaultsKeyValueStore(defaults: AppPaths.defaults)).themeId))
     }
 
     let connectivity = Connectivity()
@@ -144,11 +150,15 @@ final class AppModel {
     /// The plugin tapped in the plugins sheet, opened once that sheet is gone (one sheet at a time).
     @ObservationIgnored private var pluginAfterList: String?
 
-    func openPlugin(_ id: String) { pluginSheet = id }
+    func openPlugin(_ id: String) {
+        if Edition.isSimple { return }
+        pluginSheet = id
+    }
 
     /// A row of the plugins sheet (android `HeaderBadges`, `open = false; go("lab:id")`): the sheet closes and the
     /// plugin's page opens over the chat.
     func openPluginFromList(_ id: String) {
+        if Edition.isSimple { return }
         pluginAfterList = id
         pluginsListShown = false
     }
@@ -163,6 +173,7 @@ final class AppModel {
     /// A plugin page's Try row (android `AskFromPlugin`): a new chat that asks it, or one with it waiting in the box.
     /// Whichever sheet the page sits in closes, as Android's tap does.
     func askFromPlugin(_ question: String, send: Bool) {
+        if Edition.isSimple { return }
         pluginSheet = nil
         pluginsListShown = false
         newChat()
@@ -211,7 +222,12 @@ final class AppModel {
                 RemoteConfig.setAddress(remote, services.settings)
             }
             #endif
-            chosenTheme = ThemeChoice(storedId: services.settings.themeId)
+            if Edition.isSimple {
+                // One fixed way of answering: the default style, no Deep Research, no Personal Files style.
+                services.settings.personalityId = nil
+                services.settings.deepResearchMode = false
+            }
+            chosenTheme = Self.simpleTheme(ThemeChoice(storedId: services.settings.themeId))
             #if DEBUG
             // For this run only: -uiTheme doesn't touch the stored choice.
             if let id = DebugLaunch.theme { chosenTheme = ThemeChoice(storedId: id) }
@@ -360,6 +376,11 @@ final class AppModel {
 
     /// The sidebar's selection changed: open that chat, or start a new one.
     func select(_ item: SidebarItem?) {
+        // BOAR Simple has no Models, Knowledge, Evaluation or Plugins screens: a request for one stays on the chat.
+        if case .screen(let screen)? = item, !Edition.allows(screen) {
+            selection = .newChat
+            return
+        }
         // Leaving Models: packs and models from Hugging Face may have come or gone (android MainActivity, "models").
         if lastSelection == .screen(.models) && item != .screen(.models) { checkVault() }
         lastSelection = item

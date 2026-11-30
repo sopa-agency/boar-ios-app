@@ -31,13 +31,14 @@ struct AnswerFooter: View {
                 }
                 // The receipt on the left, filling the row up to the buttons.
                 Group {
-                    if let receipt = message.receipt {
+                    // BOAR Simple shows no receipt: no time, speed or tokens.
+                    if let receipt = message.receipt, !Edition.isSimple {
                         ReceiptButton(receipt: receipt, opens: chat.technicalDetails, action: showReceipt)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Copy", systemImage: "doc.on.doc", action: copy)
-                moreMenu
+                if !Edition.isSimple { moreMenu }
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)

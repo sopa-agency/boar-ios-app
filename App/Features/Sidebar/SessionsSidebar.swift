@@ -53,15 +53,18 @@ struct SessionsSidebar: View {
     var body: some View {
         @Bindable var model = model
         List(selection: $model.selection) {
-            Section {
-                ForEach(AppScreen.sidebarCases) { screen in
-                    Label(screen.title, icon: screen.symbol)
-                        .tag(SidebarItem.screen(screen))
-                }
-                // Android's drawer entry: only while Boar Labs is on (Settings → Advanced).
-                if Labs.shared.labsOn {
-                    Label(AppScreen.labs.title, icon: AppScreen.labs.symbol)
-                        .tag(SidebarItem.screen(.labs))
+            // BOAR Simple's sidebar is the chat list only: no Knowledge, Models or Plugins rows.
+            if !Edition.isSimple {
+                Section {
+                    ForEach(AppScreen.sidebarCases) { screen in
+                        Label(screen.title, icon: screen.symbol)
+                            .tag(SidebarItem.screen(screen))
+                    }
+                    // Android's drawer entry: only while Boar Labs is on (Settings → Advanced).
+                    if Labs.shared.labsOn {
+                        Label(AppScreen.labs.title, icon: AppScreen.labs.symbol)
+                            .tag(SidebarItem.screen(.labs))
+                    }
                 }
             }
 

@@ -46,8 +46,10 @@ struct ChatEmptyState: View {
                 } description: {
                     Text("Download an answer model to start asking questions.")
                 } actions: {
-                    Button("Open Models", action: openModels)
-                        .buttonStyle(.boarProminent)
+                    if !Edition.isSimple {
+                        Button("Open Models", action: openModels)
+                            .buttonStyle(.boarProminent)
+                    }
                 }
             } else {
                 #if os(iOS)

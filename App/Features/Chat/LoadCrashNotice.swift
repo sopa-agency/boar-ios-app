@@ -11,8 +11,10 @@ struct LoadCrashNotice: View {
     var body: some View {
         if let risky = chat.riskyLoad {
             NoticeCard(symbol: "memorychip", tint: .orange, title: "May Not Fit", message: message(risky)) {
-                Button(risky.onlyModel ? "Choose a Model" : "Pick Another Model", action: openModels)
-                    .buttonStyle(.boarProminent)
+                if !Edition.isSimple {
+                    Button(risky.onlyModel ? "Choose a Model" : "Pick Another Model", action: openModels)
+                        .buttonStyle(.boarProminent)
+                }
                 Button("Load Anyway") { chat.loadAnyway(risky.modelId) }
                     .buttonStyle(.bordered)
                 Button("OK", action: dismiss)
@@ -28,8 +30,10 @@ struct LoadCrashNotice: View {
                     Button("Try Again with Less Memory") { chat.retryWithLessMemory(crash.crashedModelId) }
                         .buttonStyle(.boarProminent)
                 }
-                Button("Choose a Model", action: openModels)
-                    .buttonStyle(.bordered)
+                if !Edition.isSimple {
+                    Button("Choose a Model", action: openModels)
+                        .buttonStyle(.bordered)
+                }
                 Button("OK", action: dismiss)
                     .buttonStyle(.bordered)
             }

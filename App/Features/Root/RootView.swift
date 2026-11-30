@@ -90,7 +90,7 @@ struct RootView: View {
             }
         case .setup:
             if let setup = model.setup {
-                SetupView(flow: setup)
+                if Edition.isSimple { SimpleOnboardingView(flow: setup) } else { SetupView(flow: setup) }
             }
         case .ready:
             if let chat = model.chat {
