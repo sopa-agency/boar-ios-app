@@ -24,15 +24,8 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.reference</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>BOAR uses Face ID to unlock your saved chats.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>BOAR can send the writing of an answer to a Mac on your network that you choose in Settings.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>BOAR listens to your question on this iPhone when you dictate. The audio never leaves the device.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

@@ -23,8 +23,6 @@ struct SimpleSettingsScreen: View {
                     SettingsLabel("Appearance", symbol: Symbols.theme)
                 }
                 .pickerStyle(.menu)
-            } header: {
-                BoarHeader { Text("Appearance") }
             } footer: {
                 BoarFooter { Text("Language and text size follow your \(Platform.deviceNoun)'s settings.") }
             }

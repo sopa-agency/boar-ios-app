@@ -77,9 +77,6 @@ targetTemplates:
         NSMicrophoneUsageDescription: BOAR listens to your question on this iPhone when you dictate. The audio never leaves the device.
         NSSpeechRecognitionUsageDescription: BOAR turns your dictated question into text on this iPhone. Nothing is sent to a server.
         NSFaceIDUsageDescription: BOAR uses Face ID to unlock your saved chats.
-        NSLocalNetworkUsageDescription: BOAR can send the writing of an answer to a Mac on your network that you choose in Settings.
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ${BUNDLE_ID}
@@ -101,6 +98,12 @@ targets:
       DISPLAY_NAME: BOAR
       BUNDLE_ID: team.sopa.boar.native
       PRODUCT: Boar
+    # Only the full app has "Mac on Your Network"; BOAR Simple never asks for the local network.
+    info:
+      properties:
+        NSLocalNetworkUsageDescription: BOAR can send the writing of an answer to a Mac on your network that you choose in Settings.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     # The scheme's Test action runs the UI smoke test (BoarUITests).
     scheme:
       testTargets:

@@ -39,10 +39,12 @@ struct ChatView: View {
             ?? name
     }
 
-    /// The open chat's title; a new chat is just BOAR.
+    /// The open chat's title; a new chat is just BOAR (none in BOAR Simple, where the home screen already says BOAR big).
     private var title: String {
         guard !chat.messages.isEmpty, let id = chat.sessionId,
-              let session = model.sessions.first(where: { $0.id == id }), !session.title.isEmpty else { return "BOAR" }
+              let session = model.sessions.first(where: { $0.id == id }), !session.title.isEmpty else {
+            return Edition.isSimple && chat.messages.isEmpty ? "" : "BOAR"
+        }
         return session.title
     }
 
