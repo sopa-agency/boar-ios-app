@@ -14689,6 +14689,156 @@
           }
         }
       }
+    },
+    "BOAR answers offline. Nothing leaves your %@." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR responde offline. Nada sai do seu %@."
+          }
+        }
+      }
+    },
+    "Ask a question and get an answer with sources, even with no signal." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faça uma pergunta e receba uma resposta com fontes, mesmo sem sinal."
+          }
+        }
+      }
+    },
+    "Get started" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Começar"
+          }
+        }
+      }
+    },
+    "Downloads about %@ once. Use Wi‑Fi." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixa cerca de %@, uma vez. Use o Wi‑Fi."
+          }
+        }
+      }
+    },
+    "Getting BOAR ready: %@ of %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando o BOAR: %@ de %@"
+          }
+        }
+      }
+    },
+    "Almost there: preparing the library" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quase lá: preparando a biblioteca"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claro"
+          }
+        }
+      }
+    },
+    "Dark" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuro"
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparência"
+          }
+        }
+      }
+    },
+    "Language and text size follow your %@'s settings." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O idioma e o tamanho do texto seguem os ajustes do seu %@."
+          }
+        }
+      }
+    },
+    "Deleting…" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagando…"
+          }
+        }
+      }
+    },
+    "Delete Everything" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar Tudo"
+          }
+        }
+      }
+    },
+    "Deletes your chats and what BOAR downloaded, then starts over." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apaga suas conversas e o que o BOAR baixou, e recomeça."
+          }
+        }
+      }
+    },
+    "Delete everything?" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar tudo?"
+          }
+        }
+      }
+    },
+    "This can't be undone. Every chat and everything BOAR downloaded is deleted, and BOAR starts over." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não dá para desfazer. Todas as conversas e tudo o que o BOAR baixou são apagados, e o BOAR recomeça."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

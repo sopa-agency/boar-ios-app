@@ -24,6 +24,8 @@ struct SimpleOnboardingView: View {
                     .clipShape(.rect(cornerRadius: 28))
                 Text("BOAR answers offline. Nothing leaves your \(Platform.deviceNoun).")
                     .font(.boarDisplay(size: 32, relativeTo: .largeTitle))
+                    .boarDisplayLines()
+                    .lineSpacing(4)
                     .foregroundStyle(Color(palette.textHeading))
                     .multilineTextAlignment(.center)
                 if !started {
@@ -48,11 +50,22 @@ struct SimpleOnboardingView: View {
         .onChange(of: flow.finished, initial: true) { _, done in if done { model.finishSetup() } }
     }
 
+    private func bigButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 28)
+        }
+        .buttonStyle(.boarProminent)
+        .controlSize(.large)
+        .padding(.horizontal, 20)
+    }
+
     // MARK: before the download
 
     private var start: some View {
         VStack(spacing: 10) {
-            SetupBottomButton(title: "Get started", action: begin)
+            bigButton("Get started", action: begin)
             if let bytes = downloadBytes {
                 Text("Downloads about \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)) once. Use Wi‑Fi.")
                     .boarText("ui.subtext")
@@ -83,13 +96,13 @@ struct SimpleOnboardingView: View {
                     .boarText("ui.subtext")
                     .foregroundStyle(.boar(.danger))
                     .multilineTextAlignment(.center)
-                SetupBottomButton(title: "Try Again", action: flow.retry)
+                bigButton("Try Again", action: flow.retry)
             } else if let error = flow.indexError {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .boarText("ui.subtext")
                     .foregroundStyle(.boar(.danger))
                     .multilineTextAlignment(.center)
-                SetupBottomButton(title: "Try Again", action: flow.retryIndex)
+                bigButton("Try Again", action: flow.retryIndex)
             } else {
                 ProgressView(value: fraction)
                     .tint(Color(palette.textAccentEmerald))

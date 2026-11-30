@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// setup, setup-model, setup-knowledge, setup-install, setup-index, setup-guide-<page> (look, answers, ask, first, pin, privacy,
 /// labs, ready), chat-empty, chat-error, chat-no-model, chat-load-crash, chat, chat-top, chat-streaming, chat-queue, chat-keep-going, chat-retrieving, chat-research,
-/// sidebar, citation-sheet, source-reader, receipt, tone-sheet, models, model-detail, models-downloading, models-browse, documents,
+/// simple-start (BOAR Simple's Get Started), sidebar, citation-sheet, source-reader, receipt, tone-sheet, models, model-detail, models-downloading, models-browse, documents,
 /// settings, settings-advanced, settings-engine, device-info, evaluation, evaluation-preset, about, lock.
 @MainActor
 enum DebugRouter {
@@ -23,6 +23,14 @@ enum DebugRouter {
         guard let screen = DebugLaunch.screen else { return }
         if screen.hasPrefix("setup") {
             await setup(screen, model)
+            return
+        }
+        // BOAR Simple's Get Started, without the tap: the recommended model and the Essentials library, then the chat.
+        if screen == "simple-start" {
+            guard await waitPhase(model, { if case .launching = $0 { false } else { true } }) else { return }
+            if case .ready = model.phase { model.reopenSetup() }
+            model.setup?.choosePackage(.essential)
+            model.setup?.install()
             return
         }
         guard await waitReady(model) else { return }
