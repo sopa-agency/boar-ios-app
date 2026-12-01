@@ -22,7 +22,7 @@ struct PromptQueueWiringTests {
     /// a question sent while answering waits, at most five
     @Test func aQuestionSentWhileAnsweringWaits() throws {
         let c = try controller()
-        #expect(c.contains("switch flow.admit(q, running: job != nil, fromQueue: fromQueue, behindNote: heldQuestion != nil && noteUp, noteUp: noteUp) {"))
+        #expect(c.contains("switch flow.admit(q, running: job != nil, fromQueue: fromQueue, behindNote: heldQuestion != nil && noteUp, noteUp: noteUp, behindPrune: prunedQuestion != nil) {"))
         #expect(c.contains("case .full(let startNow):\n            toast = String(localized: \"Up to 5 questions can wait. Send this one when one of them has run.\")"))
         #expect(c.contains("PromptQueueFlow(store: .defaults("))
         // The chat's own send no longer refuses while answering.
@@ -95,6 +95,8 @@ struct PromptQueueWiringTests {
             "Up to 5 questions can wait. Send this one when one of them has run.": "Até 5 perguntas podem esperar. Envie esta quando uma delas tiver rodado.",
             "BOAR was closed: %lld waiting questions were dropped.": "O BOAR foi fechado: %lld perguntas na fila foram descartadas.",
             "%lld waiting questions were dropped: they need that model too.": "%lld perguntas na fila foram descartadas: elas também precisam desse modelo.",
+            "%lld waiting questions were dropped: the new chat was not started.": "%lld perguntas na fila foram descartadas: a conversa nova não foi começada.",
+            "%lld waiting questions were dropped: they were asked in the chat you left.": "%lld perguntas na fila foram descartadas: eram da conversa que você deixou.",
             "Clear queue": "Limpar fila",
             "They run one at a time, after this answer.": "Elas rodam uma de cada vez, depois desta resposta.",
             "Merge into one question": "Juntar numa só pergunta",
@@ -154,5 +156,26 @@ struct PromptQueueWiringTests {
     /// a merged question goes to the model (Q-8)
     @Test func aMergedQuestionGoesToTheModel() throws {
         #expect(try controller().contains(".flatMap { PromptMerge.forModel($0, question: q) }"))
+    }
+
+    /// the queue keeps its order behind the prune note, and never runs in another chat (android BOAR-68 and its CodeRabbit
+    /// fixes: a switch during the load drops the held question, a stale load leaves newer ones alone, nothing leaves the
+    /// queue while the prune note asks, New chat drops a first question held for the load)
+    @Test func theQueueKeepsItsOrderBehindThePruneNoteAndNeverRunsInAnotherChat() throws {
+        let c = try controller()
+        let next = try slice(c, after: "private func runNext() {", before: "guard let next")
+        #expect(next.contains("guard prunedQuestion == nil else { return }"))
+        let resume = try slice(c, after: "private func resumePruned() {", before: "\n    }")
+        #expect(resume.contains("send(held.text, limit: held.limit, fromQueue: true)") && resume.contains("pruneAccepted = false; runNext()"))
+        let cancel = try slice(c, after: "func pruneCancel() {", before: "\n    }")
+        #expect(cancel.contains("dropQueue { n in String(localized: \"\\(n) waiting questions were dropped: the new chat was not started.\") }"))
+        let switchDrop = try slice(c, after: "private func dropWaitingForSwitch() {", before: "\n    }")
+        #expect(switchDrop.contains("let held = [heldQuestion, prunedQuestion?.text, loadHeld].compactMap { $0 }.count"))
+        #expect(switchDrop.contains("dropQueue(extra: held)"))
+        #expect(try slice(c, after: "    func newChat() {", before: "\n    }").contains("if sessionId != nil || loadHeld != nil || heldQuestion != nil || prunedQuestion != nil { chatEpoch += 1; dropWaitingForSwitch() }"))
+        #expect(try slice(c, after: "func openSession(_ id: String) {", before: "Task {").contains("chatEpoch += 1\n        dropWaitingForSwitch()"))
+        let load = try slice(c, after: "private func load(held: String?", before: "\n    }")
+        #expect(load.contains("if self.chatEpoch == epoch { self.loadHeld = nil }"))
+        #expect(load.contains("if held != nil && self.chatEpoch != epoch { }"))
     }
 }

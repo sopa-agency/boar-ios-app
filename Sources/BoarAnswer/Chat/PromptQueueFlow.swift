@@ -58,12 +58,14 @@ public final class PromptQueueFlow {
 
     /// While an answer runs, or while questions wait, a question joins the end of the queue, so nothing jumps it (validator
     /// Q-2). `fromQueue`: the queue itself starting it. `behindNote`: a held question waits for the user's choice in a
-    /// load note, and this one waits behind it (validator Q-4); `noteUp`: any such note is on screen.
-    public func admit(_ text: String, running: Bool, fromQueue: Bool, behindNote: Bool, noteUp: Bool) -> Admission {
-        if running || (!fromQueue && !queue.isEmpty) {
+    /// load note, and this one waits behind it (validator Q-4); `noteUp`: any such note is on screen. `behindPrune`: the
+    /// prune note holds a question: this one waits in the queue too, and the held one runs first once it is answered
+    /// (android BOAR-68).
+    public func admit(_ text: String, running: Bool, fromQueue: Bool, behindNote: Bool, noteUp: Bool, behindPrune: Bool = false) -> Admission {
+        if running || (!fromQueue && (!queue.isEmpty || behindPrune)) {
             let added = queue.add(text)
             publish()
-            let startNow = !running && !noteUp
+            let startNow = !running && !noteUp && !behindPrune
             return added ? .queued(startNow: startNow) : .full(startNow: startNow)
         }
         if behindNote {
@@ -106,11 +108,14 @@ public final class PromptQueueFlow {
     }
 
     /// The load note closed, or the model didn't load: the waiting questions need that model too, so they go. How many.
-    public func dropWithNote() -> Int? {
-        let n = queue.size
+    public func dropWithNote() -> Int? { drop() }
+
+    /// The waiting questions go; how many, `extra` held questions dropped with them included (android `dropQueue`).
+    public func drop(extra: Int = 0) -> Int? {
+        let n = queue.size + extra
+        let hadQueue = !queue.isEmpty
         guard n > 0 else { return nil }
-        queue.clear()
-        publish()
+        if hadQueue { queue.clear(); publish() }
         return n
     }
 
