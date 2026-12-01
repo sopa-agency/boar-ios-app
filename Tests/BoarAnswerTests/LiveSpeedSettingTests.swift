@@ -27,6 +27,6 @@ struct LiveSpeedSettingTests {
         let view = try AppSource.text("App/Features/Chat/ChatView.swift")
         #expect(view.contains("chat.liveSpeed && chat.activity == .generating"))
         let ctl = try AppSource.text("App/Sources/Model/ChatController.swift")
-        #expect(ctl.contains("liveSpeed = services.settings.showLiveSpeed"))
+        #expect(ctl.contains("liveSpeed = !Edition.isSimple && services.settings.showLiveSpeed"))
     }
 }
