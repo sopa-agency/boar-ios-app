@@ -41,7 +41,8 @@ jobs:
           fetch-depth: ${{ startsWith(github.ref, 'refs/tags/simple-v') && '0' || '1' }}
 
       # Publishing is public, so a release tag must be on a commit main already has (reviewed, CI green): a tag on a
-      # side branch, or on a commit that edits this workflow before review, fails here.
+      # side branch fails here. This guards against mistakes, not against someone with push access (the workflow that
+      # runs is the tagged commit's own); a repository ruleset on simple-v* tags is the real gate.
       - name: Release tag is on main
         if: startsWith(github.ref, 'refs/tags/simple-v')
         run: |
