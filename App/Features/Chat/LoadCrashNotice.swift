@@ -10,12 +10,12 @@ struct LoadCrashNotice: View {
 
     var body: some View {
         if let risky = chat.riskyLoad {
-            NoticeCard(symbol: "memorychip", tint: .orange, title: "May Not Fit", message: message(risky)) {
+            NoticeCard(symbol: "memorychip", tint: .orange, title: Edition.isSimple ? "Low on Memory" : "May Not Fit", message: message(risky)) {
                 if !Edition.isSimple {
                     Button(risky.onlyModel ? "Choose a Model" : "Pick Another Model", action: openModels)
                         .buttonStyle(.boarProminent)
                 }
-                Button("Load Anyway") { chat.loadAnyway(risky.modelId) }
+                Button(Edition.isSimple ? "Try Anyway" : "Load Anyway") { chat.loadAnyway(risky.modelId) }
                     .buttonStyle(.bordered)
                 Button("OK", action: dismiss)
                     .buttonStyle(.bordered)
@@ -42,6 +42,10 @@ struct LoadCrashNotice: View {
 
     /// "Accurate needed more memory than this \(Platform.deviceNoun) had free, so BOAR closed while loading it. Answers now use Fast."
     private func message(_ crash: LoadGuard.Crash) -> String {
+        // BOAR Simple has one answer model and no names for it: plain words, and no pointer at a screen it doesn't have.
+        if Edition.isSimple {
+            return String(localized: "BOAR ran out of memory while getting ready, so it closed. Close other apps, then try again.")
+        }
         let crashed = name(crash.crashedModelId, crash.crashedLabel)
         if crash.fallbackLabel.isEmpty {
             return String(localized: "\(crashed) needed more memory than this \(Platform.deviceNoun) had free, so BOAR closed while loading it. Pick a smaller model.")
@@ -52,6 +56,9 @@ struct LoadCrashNotice: View {
 
     /// "Accurate may not fit in this \(Platform.deviceNoun)'s memory." With no other model installed, names a smaller one.
     private func message(_ risky: RiskyLoad) -> String {
+        if Edition.isSimple {
+            return String(localized: "BOAR may not fit in this \(Platform.deviceNoun)'s memory. It may run slowly or close.")
+        }
         let model = name(risky.modelId, risky.modelId)
         guard risky.onlyModel else { return String(localized: "\(model) may not fit in this \(Platform.deviceNoun)'s memory.") }
         let small = chat.services.catalog.byId(Self.smallModelId)?.friendlyName ?? "Qwen2.5 1.5B"

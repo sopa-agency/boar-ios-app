@@ -30,7 +30,11 @@ struct AboutScreen: View {
             Section {
                 AboutInfoRow("The model lives on your \(Platform.deviceNoun)", "No server receives your questions, so no one holds a switch.")
                 AboutInfoRow("One download at setup", "Then airplane mode is fine: BOAR answers from the library on your \(Platform.deviceNoun) and shows the articles it used.")
-                AboutInfoRow("The connection", "Only for downloading models or packs, searching Hugging Face and sharing evaluation results, if you turn that on.")
+                if Edition.isSimple {
+                    AboutInfoRow("The connection", "Only for the one download at setup.")
+                } else {
+                    AboutInfoRow("The connection", "Only for downloading models or packs, searching Hugging Face and sharing evaluation results, if you turn that on.")
+                }
             } header: {
                 AboutHeader(title: "Your privacy", symbol: "lock")
             }
