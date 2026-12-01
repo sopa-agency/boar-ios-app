@@ -49,6 +49,15 @@ extension Image {
     }
 }
 
+extension View {
+    /// An icon beside a visible title that names the control: hidden from VoiceOver, and with an empty label so UI tests
+    /// and accessibility inspectors don't see the symbol's own name (`hand.tap.fill`) either. Never on an icon-only
+    /// control (`.labelStyle(.iconOnly)`): there the icon is the only element and the button would lose its name.
+    func decorativeIcon() -> some View {
+        accessibilityLabel(Text(verbatim: "")).accessibilityHidden(true)
+    }
+}
+
 extension Label where Title == Text, Icon == Image {
     init(_ title: LocalizedStringKey, icon: AppIcon) {
         self.init { Text(title) } icon: { icon.image }

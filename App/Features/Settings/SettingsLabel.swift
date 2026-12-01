@@ -25,7 +25,7 @@ struct SettingsLabel: View {
                 .opacity(isEnabled ? 1 : 0.4)
                 .frame(width: side * 0.9, height: side * 0.9)
                 .frame(width: side, height: side)
-                .accessibilityHidden(true)
+                .decorativeIcon()
         }
     }
 }
