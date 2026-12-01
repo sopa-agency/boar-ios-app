@@ -144,21 +144,29 @@ public enum BoarPack {
         aboutBoar(query) || (selfQuestions && selfAsk.contains(query))
     }
 
+    /// The whole question has to be one of these asks, give or take a lead-in ("how do I", "como eu") and a closing word
+    /// ("for me", "aqui"): the same words inside a health or everyday question ("what do you do if you get stung by a bee?",
+    /// "how to select a model in linear regression", "baixar modelo de procuração") stay with the library.
     private static let selfAsk = Rx(
-        b + "(?:"
-            + "what (?:can|could|do|are) you (?:do|know how to do|able to do|good at|offer|have)"
-            + "|what (?:can|does) (?:it|this) do"
-            + "|(?:change|switch|swap|pick|choose|select|download|install) (?:the |a |another |your |my |other )?(?:answer )?models?"
-            + "|(?:plugins?|extensions?|add-?ons?|settings)"
-            + "|(?:add|import|upload|open|use|read) (?:my|your|our|the) (?:own )?(?:files?|documents?|pdfs?|notes)"
-            + "|my (?:own )?(?:files|documents)"
-            + "|o que (?:voc[êe]|vc|tu) (?:sabe|pode|consegue) fazer"
-            + "|o que (?:ele|isso|esse app) faz"
-            + "|(?:troc|mud|alter|escolh|baix|instal)\\p{L}* (?:o |de |um |outro |seu |meu )?modelo"
-            + "|(?:adicionar|importar|enviar|subir|carregar|abrir|usar|ler) (?:meus|minhas|seus|suas|os|as) (?:pr[óo]prios )?(?:arquivos|documentos|pdfs?|notas)"
-            + "|meus (?:pr[óo]prios )?(?:arquivos|documentos)"
-            + "|configura[çc][õo]es"
-            + ")" + e,
+        #"^\W*(?:(?:hey|hi|ok|so|and|please|oi|ol[áa]|e|ent[ãa]o|por favor)\W+)?"#
+            + #"(?:(?:how (?:do|can|could|should) (?:i|we)|how to|can (?:i|we|you)|could (?:i|you)|where (?:do|can) (?:i|we)|is it possible to"#
+            + #"|i (?:want|need) to|i'd like to|help me|como(?: eu| que| se| a gente)?(?: fa[çc]o (?:para|pra))?|como (?:posso|consigo)"#
+            + #"|d[áa] (?:pra|para)|(?:eu )?(?:posso|consigo|quero)|onde(?: eu)?|me ajuda a) )?"#
+            + "(?:"
+            + #"what (?:can|could|do|are) you (?:do|know how to do|able to do|good at|offer|have)"#
+            + #"|what (?:can|does) (?:it|this) do"#
+            + #"|(?:change|switch|swap|pick|choose|select|download|install|get) (?:the |a |another |a different |your |my |other |more |new )?(?:answer )?models?"#
+            + #"|what (?:are|is) (?:a )?(?:plugins?|instant answers?)"#
+            + #"|(?:open|find|change) (?:the )?settings|where (?:are|is) (?:the )?settings"#
+            + #"|(?:add|import|upload|open|use|read) (?:my|our) (?:own )?(?:files?|documents?|pdfs?)"#
+            + #"|o que (?:voc[êe]|vc|tu) (?:sabe|pode|consegue) fazer"#
+            + #"|o que (?:ele|isso|esse app) faz"#
+            + #"|(?:troc|mud|alter|escolh|baix|instal|peg)\p{L}* (?:o |os |de |um |outro |outros |seu |meu |mais )?modelos?"#
+            + #"|o que (?:s[ãa]o|[ée]) (?:os |um )?plugins?"#
+            + #"|(?:adicion|import|envi|sub|carreg|abr|us|le)\p{L}* (?:meus|minhas) (?:pr[óo]prios )?(?:arquivos|documentos|pdfs?)"#
+            + #"|(?:onde (?:ficam|est[ãa]o)|(?:abr|ach|encontr|mud)\p{L}*) (?:as )?configura[çc][õo]es"#
+            + ")"
+            + #"(?: (?:for me|here|now|please|again|in (?:the|this) app|on (?:my|the|this) (?:phone|iphone)|por mim|pra mim|para mim|aqui|agora|no app|no celular|no iphone))?\W*$"#,
         .caseInsensitive
     )
 

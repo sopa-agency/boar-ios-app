@@ -31,7 +31,7 @@ import Testing
         "knowledge", "conhecimento", "model catalog", "cat[áa]logo de modelos", "models screen", "profiles?", "perfis", "perfil", "starter", "explorer", "pro",
         "keep going", "answer styles?", "estilos? de resposta", "succinct", "thorough", "sucinto", "boarverse", "avatars?", "hugging face",
         "discover", "evaluation", "avalia[çc][ãa]o", "mac", "technical details", "detalhes t[ée]cnicos", "pin", "staged", "tiles", "max output tokens",
-        "run setup again", "reset settings", "start over",
+        "run setup again", "reset settings", "start over", "thumbs?", "positivo ou negativo",
     ]
 
     private func hits(_ text: String) -> [String] {
@@ -48,10 +48,10 @@ import Testing
 
     @Test func theSimpleGuideCoversWhatTheEditionHasInBothLanguages() {
         func has(_ lang: String, _ title: String) -> Bool { simple.contains { $0.lang == lang && $0.id.contains("-guide-") && $0.title.hasSuffix(title) } }
-        for t in ["Working offline", "Sources under an answer", "Instant answers", "Lock", "Appearance", "Erase everything", "Privacy", "Voice input", "About BOAR"] {
+        for t in ["Working offline", "Sources above an answer", "Instant answers", "Lock", "Appearance", "Erase everything", "Privacy", "Voice input", "About BOAR"] {
             #expect(has("en", t), "\(t)")
         }
-        for t in ["Funcionando offline", "Fontes embaixo da resposta", "Respostas instantâneas", "Bloqueio", "Aparência", "Apagar tudo", "Privacidade", "Entrada por voz", "Sobre o BOAR"] {
+        for t in ["Funcionando offline", "Fontes acima da resposta", "Respostas instantâneas", "Bloqueio", "Aparência", "Apagar tudo", "Privacidade", "Entrada por voz", "Sobre o BOAR"] {
             #expect(has("pt", t), "\(t)")
         }
         let tools = simple.first { $0.lang == "en" && $0.title.hasSuffix("Instant answers") }!.body
@@ -88,6 +88,17 @@ import Testing
         for q in ["What are the models of the atom?", "How do wild pigs live?", "How do I change a tire?", "Who wrote the file format spec?"] {
             #expect(!BoarPack.aboutBoar(q, selfQuestions: true), "\(q)")
         }
+        // Only the whole question counts: the same words inside a health or everyday question go to the library (review of #73).
+        let notAboutTheApp = [
+            "What do you do if you get stung by a bee?", "What can you do for a sprained ankle?", "o que você pode fazer em caso de queimadura?",
+            "o que você pode fazer se engolir algo errado?", "camera settings for night photos", "what are hair extensions?",
+            "how to recover my files after a crash", "how to read the notes on a guitar", "how to select a model in linear regression",
+            "baixar modelo de procuração", "como escolher um modelo de currículo", "mudança de modelo econômico",
+        ]
+        for q in notAboutTheApp {
+            #expect(!BoarPack.aboutBoar(q, selfQuestions: true), "\(q)")
+        }
+        #expect(BoarPack.aboutBoar("como eu baixo outros modelos?", selfQuestions: true))
         // Off by default: the full app and the Mac app route as before.
         for q in asks where !BoarPack.aboutBoar(q) { #expect(!BoarPack.aboutBoar(q, selfQuestions: false), "\(q)") }
         #expect(!BoarPack.aboutBoar("what are plugins?") && !BoarPack.aboutBoar("how do I change the model?"))

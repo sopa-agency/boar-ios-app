@@ -1,10 +1,10 @@
 # Guia do BOAR Simple
 
 ## O que é o BOAR Simple
-O BOAR Simple é um assistente de pesquisa com IA que roda inteiro no seu celular. Ele responde a partir de uma biblioteca guardada no aparelho e lista, embaixo da resposta, as fontes que usou, para você conferir. Depois de configurado, funciona sem internet, e suas perguntas nunca saem do celular. BOAR é o nome do app; o javali é só o mascote.
+O BOAR Simple é um assistente de pesquisa com IA que roda inteiro no seu celular. Ele responde a partir de uma biblioteca guardada no aparelho e lista, acima da resposta, as fontes que usou, para você conferir. Depois de configurado, funciona sem internet, e suas perguntas nunca saem do celular. BOAR é o nome do app; o javali é só o mascote.
 
 ## O que o BOAR sabe fazer
-Faça uma pergunta em português ou inglês e o BOAR escreve uma resposta a partir da biblioteca embutida, com fontes numeradas embaixo. Digite a pergunta ou toque no microfone para falar. O BOAR também responde algumas coisas na hora, sem o modelo: contas do dia a dia, a distância entre duas cidades, um fato sobre um país, cidade, montanha, rio ou monumento, e uma resposta de segurança sobre monóxido de carbono. O BOAR é feito para perguntas de ciência, saúde, história, geografia e vida cotidiana. Ele não navega na internet.
+Faça uma pergunta em português ou inglês e o BOAR escreve uma resposta a partir da biblioteca embutida, com fontes numeradas acima dela. Digite a pergunta ou toque no microfone para falar. O BOAR também responde algumas coisas na hora, sem o modelo: contas do dia a dia, a distância entre duas cidades, um fato sobre um país, cidade, montanha, rio ou monumento, e uma resposta de segurança sobre monóxido de carbono. O BOAR é feito para perguntas de ciência, saúde, história, geografia e vida cotidiana. Ele não navega na internet.
 
 ## Funcionando offline
 O BOAR usa a internet uma única vez, no começo, para baixar o que precisa: o modelo de resposta, o modelo de busca e a biblioteca. Depois disso, tudo roda no celular, e o modo avião funciona. O BOAR responde igual com ou sem conexão.
@@ -15,7 +15,7 @@ A primeira abertura mostra uma tela com o botão Começar. Toque nele no Wi-Fi: 
 ## Fazendo perguntas
 Digite uma pergunta embaixo do chat e toque em enviar, ou toque no microfone para falar. Perguntas claras e específicas funcionam melhor: diga o que você quer ("Como tratar uma queimadura leve?", "Quando a Torre Eiffel foi construída?"). Um chat vazio sugere algumas perguntas para experimentar. Enquanto o BOAR trabalha, uma linha embaixo da pergunta diz o que ele está fazendo. Toque em parar para encerrar a resposta antes; o que foi escrito e as fontes encontradas até ali ficam. Comece um novo chat pelo menu. O BOAR responde de um jeito só: uma resposta clara e completa, com fontes.
 
-## Fontes embaixo da resposta
+## Fontes acima da resposta
 Acima de cada resposta que usou a biblioteca vêm as fontes, numeradas. Toque numa fonte para ver o trecho que o BOAR usou; toque num [n] na resposta para ler o trecho de onde veio. Respostas rápidas, como cumprimentos, e as respostas instantâneas não têm fontes. Se a biblioteca não tem a resposta, o BOAR diz isso em vez de chutar.
 
 ## Respostas instantâneas
@@ -27,7 +27,7 @@ Quatro ferramentas pequenas respondem sozinhas, sem o modelo e sem fontes:
 Elas estão sempre ligadas; não há nada para configurar ou ativar.
 
 ## Embaixo de uma resposta
-Embaixo de cada resposta pronta você pode avaliá-la com positivo ou negativo, e copiá-la.
+Embaixo de cada resposta pronta você pode copiá-la.
 
 ## Suas conversas
 Suas conversas ficam guardadas no celular e aparecem no menu, agrupadas em Hoje, Ontem e Antes. Abra uma para continuar, ou comece uma nova. Suas conversas nunca saem do celular.
