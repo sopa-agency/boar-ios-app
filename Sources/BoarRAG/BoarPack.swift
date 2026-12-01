@@ -137,6 +137,31 @@ public enum BoarPack {
         boar.contains(query) || app.contains(query) || feature.contains(query) || pin.contains(query)
     }
 
+    /// `aboutBoar`, and also a question that asks the assistant about itself without naming BOAR ("what can you do?",
+    /// "how do I change the model?", "what are plugins?", "how do I add my files?"). For an edition whose own guide is the
+    /// only place such an answer is right: left off, those questions go to the library like any other.
+    public static func aboutBoar(_ query: String, selfQuestions: Bool) -> Bool {
+        aboutBoar(query) || (selfQuestions && selfAsk.contains(query))
+    }
+
+    private static let selfAsk = Rx(
+        b + "(?:"
+            + "what (?:can|could|do|are) you (?:do|know how to do|able to do|good at|offer|have)"
+            + "|what (?:can|does) (?:it|this) do"
+            + "|(?:change|switch|swap|pick|choose|select|download|install) (?:the |a |another |your |my |other )?(?:answer )?models?"
+            + "|(?:plugins?|extensions?|add-?ons?|settings)"
+            + "|(?:add|import|upload|open|use|read) (?:my|your|our|the) (?:own )?(?:files?|documents?|pdfs?|notes)"
+            + "|my (?:own )?(?:files|documents)"
+            + "|o que (?:voc[êe]|vc|tu) (?:sabe|pode|consegue) fazer"
+            + "|o que (?:ele|isso|esse app) faz"
+            + "|(?:troc|mud|alter|escolh|baix|instal)\\p{L}* (?:o |de |um |outro |seu |meu )?modelo"
+            + "|(?:adicionar|importar|enviar|subir|carregar|abrir|usar|ler) (?:meus|minhas|seus|suas|os|as) (?:pr[óo]prios )?(?:arquivos|documentos|pdfs?|notas)"
+            + "|meus (?:pr[óo]prios )?(?:arquivos|documentos)"
+            + "|configura[çc][õo]es"
+            + ")" + e,
+        .caseInsensitive
+    )
+
     private static let b = #"(?<![\p{L}\p{N}_])"#
     private static let e = #"(?![\p{L}\p{N}_])"#
     // Kotlin's IGNORE_CASE also sets UNICODE_CASE; ICU's case-insensitive match is Unicode.
