@@ -98,9 +98,9 @@ public enum Scorecard {
                          checks: checks, toRead: q?.toRead ?? "")
     }
 
-    // Java's \d is ASCII only.
     /// Words of 2+ letters, for the language check's "too few words to tell".
     private static let letterWords = try! NSRegularExpression(pattern: #"\p{L}{2,}"#)
+    // Java's \d is ASCII only.
     private static let citation = try! NSRegularExpression(pattern: #"\[([0-9]{1,3})\]"#)
     private static let number = try! NSRegularExpression(pattern: #"(?<![0-9.,])[0-9]+(?:[.,][0-9]+)*"#)
     private static let thousandsSpace = try! NSRegularExpression(pattern: #"(?<=[0-9]) (?=[0-9]{3}\b)"#)
