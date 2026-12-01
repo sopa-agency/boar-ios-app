@@ -61,12 +61,34 @@ struct SimpleOnboardingView: View {
         .padding(.horizontal, 20)
     }
 
+    /// Download Now from the chat reopens this screen over the app (`setupFromApp`): when the download or the library
+    /// fails (offline, no space) the chats stay one tap away, as SetupView's Back to the App does in the full app. Only
+    /// once the job has ended: like the full app, never while a download runs.
+    @ViewBuilder private var backToTheApp: some View {
+        if model.setupFromApp {
+            Button("Back to the App", action: model.finishSetup)
+                .buttonStyle(.borderless)
+                .font(.subheadline)
+        }
+    }
+
     // MARK: before the download
 
     private var start: some View {
         VStack(spacing: 10) {
-            bigButton("Get started", action: begin)
-            if let bytes = downloadBytes {
+            if let shortfall = shortfallBytes {
+                // Not enough room: say how much is needed before a download that would only be refused.
+                Label("BOAR needs about \(ByteCountFormatter.string(fromByteCount: shortfall, countStyle: .file)) more free space. Free some space on your \(Platform.deviceNoun), then check again.",
+                      systemImage: "exclamationmark.triangle")
+                    .boarText("ui.subtext")
+                    .foregroundStyle(.boar(.danger))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+                bigButton("Check Again", action: flow.refreshPlans)
+            } else {
+                bigButton("Get started", action: begin)
+            }
+            if shortfallBytes == nil, let bytes = downloadBytes {
                 Text("Downloads about \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)) once. Use Wi‑Fi.")
                     .boarText("ui.subtext")
                     .foregroundStyle(Color(palette.textMuted))
@@ -80,6 +102,11 @@ struct SimpleOnboardingView: View {
     /// What the default package still has to download, once the plans are known.
     private var downloadBytes: Int64? {
         flow.plans.first { $0.package == .essential }.map(\.downloadBytes).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// What is missing from the free space for the default package, when the plans say it doesn't fit.
+    private var shortfallBytes: Int64? {
+        flow.plans.first { $0.package == .essential }.map(\.shortfallBytes).flatMap { $0 > 0 ? $0 : nil }
     }
 
     private func begin() {
@@ -97,12 +124,16 @@ struct SimpleOnboardingView: View {
                     .foregroundStyle(.boar(.danger))
                     .multilineTextAlignment(.center)
                 bigButton("Try Again", action: flow.retry)
+                backToTheApp
             } else if let error = flow.indexError {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .boarText("ui.subtext")
                     .foregroundStyle(.boar(.danger))
                     .multilineTextAlignment(.center)
-                bigButton("Try Again", action: flow.retryIndex)
+                // The library step can fail for a file that went missing (the search model): Try Again checks the files
+                // again, downloads what is not there and builds the library, where retryIndex would only repeat the failure.
+                bigButton("Try Again", action: flow.retry)
+                backToTheApp
             } else {
                 ProgressView(value: fraction)
                     .tint(Color(palette.textAccentEmerald))

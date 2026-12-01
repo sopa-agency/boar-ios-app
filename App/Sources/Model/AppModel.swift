@@ -348,6 +348,15 @@ final class AppModel {
         drainInbox()
     }
 
+    /// BOAR Simple's way out of "no answer model": the same one-screen download as Get Started (the recommended model and the
+    /// Essentials library; what is already on the device is skipped), then the chat again. BOAR Simple has no Models screen.
+    func downloadModelAgain() {
+        guard Edition.isSimple else { return }
+        reopenSetup()
+        setup?.choosePackage(.essential)
+        setup?.install()
+    }
+
     /// Settings → Recovery: the wizard again; the chat stays one tap away.
     func reopenSetup() {
         guard let services else { return }
