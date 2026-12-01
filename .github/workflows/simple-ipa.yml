@@ -65,7 +65,7 @@ jobs:
           XCODEGEN_VERSION: 2.46.0
           XCODEGEN_SHA256: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
@@ -103,8 +103,9 @@ jobs:
           out="$RUNNER_TEMP/ipa-check"
           rm -rf "$out"; mkdir -p "$out"
           unzip -q "$IPA" -d "$out"
-          app=$(ls -d "$out"/Payload/*.app)
-          [ "$(ls -d "$out"/Payload/*.app | wc -l)" = 1 ] || { echo "expected exactly one .app"; exit 1; }
+          apps=("$out"/Payload/*.app)
+          [ "${#apps[@]}" -eq 1 ] && [ -d "${apps[0]}" ] || { echo "expected exactly one .app"; exit 1; }
+          app="${apps[0]}"
           [ -f "$app/Info.plist" ] || { echo "missing Info.plist"; exit 1; }
           exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
           [ -f "$app/$exe" ] || { echo "missing main executable $exe"; exit 1; }
