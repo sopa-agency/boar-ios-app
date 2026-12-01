@@ -76,10 +76,12 @@ public enum Packs {
         guard let lq = RagPure.buildLexicalQuery(query) else { return Found(lexical: [], semantic: []) }
         struct Row { var id: Int64; var title: String; var body: String; var vec: Data; var rank: Double; var source: String? }
         let rows = try db.query(
+            // Rank inside FTS first, then join only the candidates (android d919dd1a, t9 1706 fix A): joining every match
+            // before the cut read each one's body and vec, ~3 GB and 29-34 s per question on cp-enwiki-core on the F3.
             """
-            SELECT c.id, c.title, c.body, c.vec, bm25(chunks_fts) AS rank, c.source
-            FROM chunks_fts f JOIN chunks c ON c.id = f.rowid
-            WHERE chunks_fts MATCH ? ORDER BY rank LIMIT ?
+            SELECT c.id, c.title, c.body, c.vec, h.rank, c.source
+            FROM (SELECT rowid AS id, bm25(chunks_fts) AS rank FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY rank LIMIT ?) h
+            JOIN chunks c ON c.id = h.id ORDER BY h.rank
             """,
             args: [.text(lq.match), .integer(Int64(packCandidates))]
         ) { Row(id: $0.long(0), title: $0.string(1)!, body: $0.string(2)!, vec: $0.blob(3)!, rank: $0.double(4), source: $0.string(5).flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 }) }
