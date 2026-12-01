@@ -61,6 +61,17 @@ struct SimpleOnboardingView: View {
         .padding(.horizontal, 20)
     }
 
+    /// Download Now from the chat reopens this screen over the app (`setupFromApp`): when the download or the library
+    /// fails (offline, no space) the chats stay one tap away, as SetupView's Back to the App does in the full app. Only
+    /// once the job has ended: like the full app, never while a download runs.
+    @ViewBuilder private var backToTheApp: some View {
+        if model.setupFromApp {
+            Button("Back to the App", action: model.finishSetup)
+                .buttonStyle(.borderless)
+                .font(.subheadline)
+        }
+    }
+
     // MARK: before the download
 
     private var start: some View {
@@ -113,6 +124,7 @@ struct SimpleOnboardingView: View {
                     .foregroundStyle(.boar(.danger))
                     .multilineTextAlignment(.center)
                 bigButton("Try Again", action: flow.retry)
+                backToTheApp
             } else if let error = flow.indexError {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .boarText("ui.subtext")
@@ -121,6 +133,7 @@ struct SimpleOnboardingView: View {
                 // The library step can fail for a file that went missing (the search model): Try Again checks the files
                 // again, downloads what is not there and builds the library, where retryIndex would only repeat the failure.
                 bigButton("Try Again", action: flow.retry)
+                backToTheApp
             } else {
                 ProgressView(value: fraction)
                     .tint(Color(palette.textAccentEmerald))
