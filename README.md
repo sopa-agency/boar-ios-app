@@ -81,7 +81,7 @@ iPhone. The current phase is the road to TestFlight: Android's look on every scr
 Want to try it before then? Build it from source.
 
 On an iPhone without a developer account, the simple edition comes as an IPA you can sideload:
-[Install BOAR Simple](docs/install-simple.md).
+[Install BOAR Simple](docs/install-simple.md) (draft: not yet tested end to end on an iPhone).
 
 ## Build from source
 

@@ -1,18 +1,21 @@
 # Install BOAR Simple on your iPhone
 
+> **Draft.** These steps follow the official AltStore and SideStore docs but have not yet been tested end to end
+> on an iPhone; the step that opens the `.ipa` in the helper app is still unconfirmed.
+
 BOAR Simple is not on the App Store. You install it from a file (an `.ipa`) on GitHub, using a free
 helper app that signs it with your own Apple ID. Pick one helper:
 
 | | AltStore | SideStore |
 |---|---|---|
-| Needs a computer | Yes, every time it refreshes your apps (AltServer must be running on the same Wi-Fi) | Only once, for the first setup |
+| Needs a computer | Yes, every time it refreshes your apps (AltServer must be running on the same Wi-Fi) | For the first setup, and again if the pairing stops working (it can after an iOS update or reset) |
 | Needs an extra app on the phone | No | Yes, a small VPN app (LocalDevVPN) switched on while installing or refreshing |
-| Best if | You have a Mac or Windows PC that is often on | You want to use the computer only once |
+| Best if | You have a Mac or Windows PC that is often on | You want to use the computer as little as possible |
 
 Both use a free Apple ID, which has two limits from Apple:
 
 - **Apps expire after 7 days.** After that they stop opening until they are refreshed. Your chats stay
-  on the phone.
+  on the phone, as long as you refresh with the same Apple ID that installed the app.
 - **Only 3 sideloaded apps can be active at a time** (the helper app counts as one).
 
 ## Before you start
@@ -49,7 +52,8 @@ on a computer on the same Wi-Fi. To do it yourself, open AltStore, go to the My 
 ## Option 2: SideStore
 
 Official guide: [SideStore docs](https://docs.sidestore.io/docs/installation/prerequisites). You need a
-computer (macOS, Windows, Linux) only for the first setup, and a Wi-Fi connection.
+computer (macOS, Windows, Linux) for the first setup, and again if the pairing stops working (it can after
+an iOS update or reset), and a Wi-Fi connection.
 
 1. On the iPhone, install LocalDevVPN from the App Store and connect it. SideStore needs it switched on
    whenever it installs, updates or refreshes an app.
@@ -79,7 +83,7 @@ When the 7 days pass without a refresh, iOS refuses to open the app (the exact m
 iOS version).
 <!-- TODO(test on a real iPhone): write down the exact message iOS shows for an expired app. -->
 
-1. Do not delete BOAR Simple: deleting it deletes your chats.
+1. Do not delete BOAR Simple: deleting it deletes your chats. Refresh with the same Apple ID that installed it.
 2. Connect the iPhone to the computer's Wi-Fi (AltStore: start AltServer) or switch on LocalDevVPN
    (SideStore).
 3. Open the helper app, go to My Apps and refresh BOAR Simple (or "Refresh All").
