@@ -180,6 +180,20 @@ final class ChatController {
         }
     }
 
+    /// BOAR Simple, no model to answer with, though one is on the device: its last load closed the app (not enough memory),
+    /// so the chat keeps it blocked. The id to try again with less memory; nil when no model file is there at all.
+    var blockedModelId: String? {
+        guard noModel, services.backend == .llama, let m = services.activeModel(), services.loadGuard.isBlocked(m.id) else { return nil }
+        return m.id
+    }
+
+    /// The text of an answer that failed for lack of a model.
+    static var noModelFailure: String {
+        Edition.isSimple
+            ? String(localized: "BOAR needs to download what it uses to answer.")
+            : String(localized: "No answer model is installed. Download one in Models.")
+    }
+
     /// A few of the ideas at random, drawn again for each new chat (android pickIdeas).
     private func pickIdeas() -> [String] {
         Array(ideaPool.shuffled().prefix(Suggestions.ideasShown))
@@ -1169,9 +1183,7 @@ final class ChatController {
             messages[i].answerSeconds = Self.seconds(startAt.duration(to: clock.now))
             if let failure {
                 messages[i].failureNoModel = { if case ChatError.noModel = failure { true } else { false } }()
-                messages[i].failure = messages[i].failureNoModel
-                    ? String(localized: "No answer model is installed. Download one in Models.")
-                    : failure.localizedDescription
+                messages[i].failure = messages[i].failureNoModel ? Self.noModelFailure : failure.localizedDescription
             }
         }
         answeringId = nil
@@ -1384,7 +1396,7 @@ extension ChatController {
         var item = ChatItem(id: "debug-failed", role: "assistant", text: "")
         item.failureNoModel = noModel
         item.failure = noModel
-            ? String(localized: "No answer model is installed. Download one in Models.")
+            ? Self.noModelFailure
             : "The model stopped unexpectedly while writing the answer."
         messages += [ChatItem(id: "debug-failed-question", role: "user", text: question), item]
     }

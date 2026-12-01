@@ -2326,6 +2326,16 @@
         }
       }
     },
+    "BOAR Isn't Ready" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR não está pronto"
+          }
+        }
+      }
+    },
     "BOAR Knowledge" : {
       "localizations" : {
         "pt" : {
@@ -2446,12 +2456,42 @@
         }
       }
     },
+    "BOAR needs to download what it uses to answer." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR precisa baixar o que usa para responder."
+          }
+        }
+      }
+    },
+    "BOAR needs to download what it uses to answer. Use Wi‑Fi." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR precisa baixar o que usa para responder. Use o Wi‑Fi."
+          }
+        }
+      }
+    },
     "BOAR opens as soon as the download and the index are done." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "O BOAR abre assim que o download e o índice terminarem."
+          }
+        }
+      }
+    },
+    "BOAR ran out of memory while getting ready. Close other apps and try again." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR ficou sem memória ao se preparar. Feche outros apps e tente de novo."
           }
         }
       }
@@ -4212,6 +4252,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Falha no download"
+          }
+        }
+      }
+    },
+    "Download Now" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixar agora"
           }
         }
       }

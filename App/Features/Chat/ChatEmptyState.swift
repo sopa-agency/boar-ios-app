@@ -41,12 +41,14 @@ struct ChatEmptyState: View {
         VStack(alignment: .leading, spacing: 20) {
             LoadCrashNotice(chat: chat)
             if noModel {
-                ContentUnavailableView {
-                    Label("No Answer Model", icon: Symbols.model)
-                } description: {
-                    Text("Download an answer model to start asking questions.")
-                } actions: {
-                    if !Edition.isSimple {
+                if Edition.isSimple {
+                    simpleNoModel
+                } else {
+                    ContentUnavailableView {
+                        Label("No Answer Model", icon: Symbols.model)
+                    } description: {
+                        Text("Download an answer model to start asking questions.")
+                    } actions: {
                         Button("Open Models", action: openModels)
                             .buttonStyle(.boarProminent)
                     }
@@ -65,6 +67,19 @@ struct ChatEmptyState: View {
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
         .animation(.snappy, value: typing)
+    }
+
+    /// BOAR Simple has no Models screen: plain words and the one action that fixes it (SimpleNoModelAction).
+    private var simpleNoModel: some View {
+        ContentUnavailableView {
+            Label(chat.blockedModelId == nil ? "BOAR Isn't Ready" : "Not Enough Memory", icon: Symbols.model)
+        } description: {
+            Text(chat.blockedModelId == nil
+                 ? "BOAR needs to download what it uses to answer. Use Wi‑Fi."
+                 : "BOAR ran out of memory while getting ready. Close other apps and try again.")
+        } actions: {
+            SimpleNoModelAction(chat: chat)
+        }
     }
 
     /// BOAR's mascot, name and tagline over the ideas (android EmptyState).
