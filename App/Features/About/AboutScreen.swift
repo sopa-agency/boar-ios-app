@@ -30,17 +30,24 @@ struct AboutScreen: View {
             Section {
                 AboutInfoRow("The model lives on your \(Platform.deviceNoun)", "No server receives your questions, so no one holds a switch.")
                 AboutInfoRow("One download at setup", "Then airplane mode is fine: BOAR answers from the library on your \(Platform.deviceNoun) and shows the articles it used.")
-                AboutInfoRow("The connection", "Only for downloading models or packs, searching Hugging Face and sharing evaluation results, if you turn that on.")
+                if Edition.isSimple {
+                    AboutInfoRow("The connection", "Only for the one download at setup.")
+                } else {
+                    AboutInfoRow("The connection", "Only for downloading models or packs, searching Hugging Face and sharing evaluation results, if you turn that on.")
+                }
             } header: {
                 AboutHeader(title: "Your privacy", symbol: "lock")
             }
 
-            Section {
-                AboutInfoRow("Every answer records how it ran", "The model, time to the first word, tokens per second, memory and sources.")
-                AboutInfoRow("Measure your own \(Platform.deviceNoun)", "Settings, Advanced, Benchmark (Pro profile).")
-                AboutInfoRow("Checked before it loads", "BOAR checks each model against your \(Platform.deviceNoun)'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in Experimental.")
-            } header: {
-                AboutHeader(title: "Measure it yourself", symbol: "speedometer")
+            // BOAR Simple leaves out what points at screens it doesn't have.
+            if !Edition.isSimple {
+                Section {
+                    AboutInfoRow("Every answer records how it ran", "The model, time to the first word, tokens per second, memory and sources.")
+                    AboutInfoRow("Measure your own \(Platform.deviceNoun)", "Settings, Advanced, Benchmark (Pro profile).")
+                    AboutInfoRow("Checked before it loads", "BOAR checks each model against your \(Platform.deviceNoun)'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in Experimental.")
+                } header: {
+                    AboutHeader(title: "Measure it yourself", symbol: "speedometer")
+                }
             }
 
             Section {
@@ -61,20 +68,26 @@ struct AboutScreen: View {
                 }
             }
 
-            Section {
-                if plugins.isEmpty {
-                    AboutInfoRow("None on")
-                } else {
-                    AboutInfoRow(verbatim: String(localized: "\(plugins.count) on"), plugins.joined(separator: ", "))
+            // BOAR Simple leaves out what points at screens it doesn't have.
+            if !Edition.isSimple {
+                Section {
+                    if plugins.isEmpty {
+                        AboutInfoRow("None on")
+                    } else {
+                        AboutInfoRow(verbatim: String(localized: "\(plugins.count) on"), plugins.joined(separator: ", "))
+                    }
+                } header: {
+                    AboutHeader(title: "Plugins on", symbol: "puzzlepiece.extension")
                 }
-            } header: {
-                AboutHeader(title: "Plugins on", symbol: "puzzlepiece.extension")
             }
 
-            Section {
-                AddressRow("huggingface.co/datasets/r4topunk/boar-packs", label: String(localized: "Packs from R4to's R&D Labs"))
-            } header: {
-                AboutHeader(title: "Knowledge packs", symbol: "books.vertical")
+            // BOAR Simple leaves out what points at screens it doesn't have.
+            if !Edition.isSimple {
+                Section {
+                    AddressRow("huggingface.co/datasets/r4topunk/boar-packs", label: String(localized: "Packs from R4to's R&D Labs"))
+                } header: {
+                    AboutHeader(title: "Knowledge packs", symbol: "books.vertical")
+                }
             }
 
             Section {

@@ -5,8 +5,8 @@ import SwiftUI
 /// `-uiScreen <name>`: puts the running app on that screen once it is ready, without a tap.
 ///
 /// setup, setup-model, setup-knowledge, setup-install, setup-index, setup-guide-<page> (look, answers, ask, first, pin, privacy,
-/// labs, ready), chat-empty, chat-error, chat-no-model, chat-load-crash, chat, chat-top, chat-streaming, chat-queue, chat-keep-going, chat-retrieving, chat-research,
-/// sidebar, citation-sheet, source-reader, receipt, tone-sheet, models, model-detail, models-downloading, models-browse, documents,
+/// labs, ready), chat-empty, chat-error, chat-no-model, chat-empty-no-model, chat-risky, chat-load-crash, chat, chat-top, chat-streaming, chat-queue, chat-keep-going, chat-retrieving, chat-research,
+/// setup-failed, setup-nospace (a stopped download), simple-start (BOAR Simple's Get Started), sidebar, citation-sheet, source-reader, receipt, tone-sheet, models, model-detail, models-downloading, models-browse, documents,
 /// settings, settings-advanced, settings-engine, device-info, evaluation, evaluation-preset, about, lock.
 @MainActor
 enum DebugRouter {
@@ -23,6 +23,14 @@ enum DebugRouter {
         guard let screen = DebugLaunch.screen else { return }
         if screen.hasPrefix("setup") {
             await setup(screen, model)
+            return
+        }
+        // BOAR Simple's Get Started, without the tap: the recommended model and the Essentials library, then the chat.
+        if screen == "simple-start" {
+            guard await waitPhase(model, { if case .launching = $0 { false } else { true } }) else { return }
+            if case .ready = model.phase { model.reopenSetup() }
+            model.setup?.choosePackage(.essential)
+            model.setup?.install()
             return
         }
         guard await waitReady(model) else { return }
@@ -53,6 +61,10 @@ enum DebugRouter {
             model.chat?.debugShowFailure(question: DemoContent.liveQuestion, noModel: screen == "chat-no-model")
         case "chat-load-crash":
             model.chat?.debugShowLoadCrash()
+        case "chat-risky":
+            model.chat?.debugShowRisky()
+        case "chat-empty-no-model":
+            model.chat?.debugShowNoModel()
         case "models", "model-detail": model.selection = .screen(.models)
         case "models-downloading":
             model.models?.debugShowDownload()
@@ -88,6 +100,10 @@ enum DebugRouter {
         if screen == "setup-install" || screen == "setup-index" {
             model.setup?.debugShowInstall(indexing: screen == "setup-index")
             model.setup?.showDetails(true)
+            return
+        }
+        if screen == "setup-failed" || screen == "setup-nospace" {
+            model.setup?.debugShowFailure(noSpace: screen == "setup-nospace")
             return
         }
         // The guide on that page, over a download in progress.

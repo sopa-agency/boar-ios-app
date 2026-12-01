@@ -279,6 +279,8 @@ final class SetupFlow {
                 if var p = previous.first(where: { $0.asset.id == a.id }) {
                     p.error = nil
                     p.storage = false
+                    // A file that went missing since (the search model behind a failed index) downloads again.
+                    if p.done && !present.contains(a.id) { p.done = false; p.bytesDone = 0 }
                     return p
                 }
                 return AssetProgress(asset: a, done: present.contains(a.id))
@@ -383,7 +385,15 @@ final class SetupFlow {
         install()
     }
 
-    func retry() { install() }
+    /// Try Again after a failed download, or (BOAR Simple) after a failed index: the old library error leaves the screen
+    /// while the files are checked again.
+    func retry() {
+        if job == nil && !preview && indexPhase == .error {
+            indexPhase = .waiting
+            indexError = nil
+        }
+        install()
+    }
 
     /// Runs the index again after it failed.
     func retryIndex() {
@@ -527,6 +537,20 @@ extension SetupFlow {
             indexTitle = "Photosynthesis"
             indexEtaSeconds = 95
         }
+    }
+}
+#endif
+
+#if DEBUG
+extension SetupFlow {
+    /// UI audit (`-uiScreen setup-failed / setup-nospace`): the download stopped on a network error, or on a full disk.
+    func debugShowFailure(noSpace: Bool) {
+        debugShowInstall(indexing: false)
+        let error: Error = noSpace
+            ? AssetStore.DownloadError.storage(message: "", refused: StorageBudget.Refused(
+                reason: .disk, projectedBytes: 0, message: "", neededBytes: 1_300_000_000, freeDiskBytes: 400_000_000))
+            : AssetStore.DownloadError.network("offline")
+        update(downloads[1].asset.id) { $0.error = DownloadErrorText.message(error); $0.storage = noSpace }
     }
 }
 #endif

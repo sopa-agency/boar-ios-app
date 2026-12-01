@@ -39,10 +39,13 @@ struct Composer: View {
 
     var body: some View {
         HStack(alignment: .bottom) {
-            styleButton
-                .frame(minHeight: 36)
-                .accessibilityValue(deepResearch ? Text("\(toneLabel), Deep Research on") : Text(toneLabel))
-                .accessibilityHint("Choose how BOAR answers")
+            // BOAR Simple answers in one fixed style: no style button.
+            if !Edition.isSimple {
+                styleButton
+                    .frame(minHeight: 36)
+                    .accessibilityValue(deepResearch ? Text("\(toneLabel), Deep Research on") : Text(toneLabel))
+                    .accessibilityHint("Choose how BOAR answers")
+            }
 
             TextField(deepResearch ? "Ask with Deep Research" : "Ask BOAR", text: $text, axis: .vertical)
                 #if os(macOS)

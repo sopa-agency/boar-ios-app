@@ -291,7 +291,7 @@ final class Labs {
     /// The id of a plugin that's off but would have answered `query` (Lunar for "what phase is the moon"), named under the
     /// model's answer; nil otherwise, and always with Plugins off (android `AnswerTools.offPlugin`, Nov 12).
     func offPlugin(_ query: String) -> String? {
-        guard labsOn else { return nil }
+        guard labsOn, !Edition.isSimple else { return nil }
         return visible.compactMap(opened).first { !enabled($0.id) && $0.recognizes(query) }?.id
     }
 
@@ -299,11 +299,12 @@ final class Labs {
     var activeSearchStages: [any SearchStage] { active.compactMap(\.searchStage) }
 
     /// The More menu's lab rows for a finished answer, in grid order.
-    func answerActions(_ answer: AnswerRef) -> [LabAnswerAction] { active.flatMap { $0.answerActions(answer) } }
+    func answerActions(_ answer: AnswerRef) -> [LabAnswerAction] { Edition.isSimple ? [] : active.flatMap { $0.answerActions(answer) } }
 
     /// What the switched-on labs show under a finished answer's text, in grid order.
     func answerExtras(_ answer: AnswerRef) -> [(id: String, view: AnyView)] {
-        active.compactMap { lab in lab.answerExtra(answer).map { (lab.id, $0) } }
+        if Edition.isSimple { return [] }
+        return active.compactMap { lab in lab.answerExtra(answer).map { (lab.id, $0) } }
     }
 
     /// A finished answer shows: each switched-on lab prepares what it reads of it.
@@ -345,7 +346,11 @@ final class Labs {
     var pressItems: Int { PressStore.shared.projectsWithContent }
 
     /// The switch as shown: the user's own choice, else the default-on list (`LabDefaults.switchOf`).
-    func enabled(_ id: String) -> Bool { LabDefaults.switchOf(id, stored: stored[id]) }
+    func enabled(_ id: String) -> Bool {
+        // BOAR Simple: the four instant-answer plugins, always on; nothing else, whatever was stored.
+        if Edition.isSimple { return Edition.simplePlugins.contains(id) }
+        return LabDefaults.switchOf(id, stored: stored[id])
+    }
 
     /// The user's own choice, nil while they never switched it (what an update turned on, what makes an install Pro).
     func storedChoice(_ id: String) -> Bool? { stored[id] }
@@ -370,7 +375,7 @@ final class Labs {
 
     /// The chat header's plugins icon: any plugin on, or one listed as off.
     var headerIconShown: Bool {
-        labsOn && PluginReach.headerIconShown(activeIds: active.map(\.id), offListed: offListed.map(\.id))
+        !Edition.isSimple && labsOn && PluginReach.headerIconShown(activeIds: active.map(\.id), offListed: offListed.map(\.id))
     }
 
     /// The plugins in the header sheet: the last three used among those on (RecentPlugins).

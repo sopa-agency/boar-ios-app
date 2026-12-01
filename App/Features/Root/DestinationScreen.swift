@@ -6,9 +6,20 @@ struct DestinationScreen: View {
     let screen: AppScreen
 
     var body: some View {
+        // BOAR Simple reaches only Settings and its About (`Edition.allows`).
+        if !Edition.allows(screen) {
+            EmptyView()
+        } else {
+            destination
+        }
+    }
+
+    @ViewBuilder private var destination: some View {
         switch screen {
         case .settings:
-            if let services = model.services { SettingsScreen(services: services) }
+            if let services = model.services {
+                if Edition.isSimple { SimpleSettingsScreen(services: services) } else { SettingsScreen(services: services) }
+            }
         case .models:
             if let models = model.models { ModelsScreen(controller: models) }
         case .documents:

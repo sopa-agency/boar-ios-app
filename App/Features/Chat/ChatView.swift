@@ -39,10 +39,12 @@ struct ChatView: View {
             ?? name
     }
 
-    /// The open chat's title; a new chat is just BOAR.
+    /// The open chat's title; a new chat is just BOAR (none in BOAR Simple, where the home screen already says BOAR big).
     private var title: String {
         guard !chat.messages.isEmpty, let id = chat.sessionId,
-              let session = model.sessions.first(where: { $0.id == id }), !session.title.isEmpty else { return "BOAR" }
+              let session = model.sessions.first(where: { $0.id == id }), !session.title.isEmpty else {
+            return Edition.isSimple && chat.messages.isEmpty ? "" : "BOAR"
+        }
         return session.title
     }
 
@@ -97,11 +99,14 @@ struct ChatView: View {
                 .help(showingSources ? "Hide Sources" : "Show Sources")
             }
             #else
-            // BOAR's mascot beside the title, as Android's header has it; a tap shows it big (ChatHeader).
+            // BOAR's mascot beside the title, as Android's header has it; a tap shows it big (ChatHeader). BOAR Simple keeps
+            // just the title: no model name, connection or speed.
+            if !Edition.isSimple {
             ToolbarItem(placement: .principal) {
                 ChatTitle(title: title, subtitle: subtitle, online: model.connectivity.online,
                           onMascot: { showingMascot = true }, onConnection: { showingConnection = true },
                           liveSpeed: chat.liveSpeed && chat.activity == .generating ? (chat.liveTokPerSec ?? 0) : nil)
+            }
             }
             ChatToolbar(chat: chat, onNewChat: model.newChat)
             #endif

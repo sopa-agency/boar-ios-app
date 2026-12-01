@@ -23,19 +23,22 @@ public final class Retriever: Sendable {
     private let packs: @Sendable () -> [OpenPack]
     private let embed: @Sendable (String) async throws -> [Float]
     private let lexicon: @Sendable () -> PtLexicon.Lexicon
+    /// BOAR's guide also answers questions that ask the assistant about itself without naming it (`BoarPack.aboutBoar`).
+    private let selfQuestions: Bool
 
     public init(
         kb: KnowledgeBase, packs: @escaping @Sendable () -> [OpenPack], embed: @escaping @Sendable (String) async throws -> [Float],
-        lexicon: @escaping @Sendable () -> PtLexicon.Lexicon
+        lexicon: @escaping @Sendable () -> PtLexicon.Lexicon, selfQuestions: Bool = false
     ) {
-        self.kb = kb; self.packs = packs; self.embed = embed; self.lexicon = lexicon
+        self.kb = kb; self.packs = packs; self.embed = embed; self.lexicon = lexicon; self.selfQuestions = selfQuestions
     }
 
     /// Embeds with a core `TextEmbedder` (an empty vector means "no embedding model": only keyword search runs).
     public convenience init(
-        kb: KnowledgeBase, packs: @escaping @Sendable () -> [OpenPack], embedder: any TextEmbedder, lexicon: @escaping @Sendable () -> PtLexicon.Lexicon
+        kb: KnowledgeBase, packs: @escaping @Sendable () -> [OpenPack], embedder: any TextEmbedder, lexicon: @escaping @Sendable () -> PtLexicon.Lexicon,
+        selfQuestions: Bool = false
     ) {
-        self.init(kb: kb, packs: packs, embed: { try await embedder.embed($0) }, lexicon: lexicon)
+        self.init(kb: kb, packs: packs, embed: { try await embedder.embed($0) }, lexicon: lexicon, selfQuestions: selfQuestions)
     }
 
     /// `params`: fusion weights and similarity floors; the default is the retrieval the golden tests pin.
@@ -44,7 +47,7 @@ public final class Retriever: Sendable {
     ) async throws -> [Chunk] {
         if !params.ownOnly {
             // A question about BOAR itself: its own passages (guide and FAQ, BoarPack) first, then the search as before.
-            if !BoarPack.aboutBoar(query) { return OwnFiles.dropCoveredCards(try await retrieveAll(query, topK, queryVec, includeWikiPacks, params)) }
+            if !BoarPack.aboutBoar(query, selfQuestions: selfQuestions) { return OwnFiles.dropCoveredCards(try await retrieveAll(query, topK, queryVec, includeWikiPacks, params)) }
             let vec: [Float]
             if let queryVec { vec = queryVec } else { vec = try await embed(query) }
             let lang = AnswerLanguage.of(query) == .pt ? "pt" : "en"

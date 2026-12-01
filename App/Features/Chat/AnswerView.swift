@@ -121,16 +121,30 @@ struct AnswerView: View {
 
     private func failureRow(_ failure: String) -> some View {
         NoticeCard(symbol: message.failureNoModel ? Symbols.model : "exclamationmark.triangle.fill", tint: .red,
-                   title: message.failureNoModel ? "No Answer Model" : "BOAR Couldn't Finish This Answer", message: failure) {
+                   title: message.failureNoModel ? (Edition.isSimple ? "BOAR Isn't Ready" : "No Answer Model") : "BOAR Couldn't Finish This Answer",
+                   message: failure) {
             if message.failureNoModel {
-                Button("Open Models", icon: Symbols.model, action: openModels)
-                    .buttonStyle(.boarProminent)
+                if Edition.isSimple {
+                    // No Models screen: download again; once a model is there, the question can simply be asked again.
+                    if chat.noModel {
+                        SimpleNoModelAction(chat: chat)
+                    } else {
+                        Button("Try Again", icon: Symbols.retry, action: retry)
+                            .buttonStyle(.boarProminent)
+                            .disabled(chat.isAnswering)
+                    }
+                } else {
+                    Button("Open Models", icon: Symbols.model, action: openModels)
+                        .buttonStyle(.boarProminent)
+                }
             } else {
                 Button("Try Again", icon: Symbols.retry, action: retry)
                     .buttonStyle(.boarProminent)
                     .disabled(chat.isAnswering)
-                Button("Choose a Model", action: openModels)
-                    .buttonStyle(.bordered)
+                if !Edition.isSimple {
+                    Button("Choose a Model", action: openModels)
+                        .buttonStyle(.bordered)
+                }
             }
         }
     }
