@@ -76,6 +76,21 @@ public enum AnswerLanguage {
     private static let enFrame = re("^\\s*(?:please\\s+)?(?:translate|how do (?:you|i) say|what does .{1,60} mean|what is the meaning of|meaning of)\\b")
 
     private static let word = Rx("\\p{L}+")
+    /// Endings only Portuguese words have: Revolução, eleições, opiniões. A word scan, linear on a long degenerate text (B-7).
+    private static let ptEndings = ["ção", "ções", "ões"]
+    /// A Portuguese-only word ending, a Portuguese small word, and at most one English word beside them (search uses it
+    /// too, `RagPure.searchesInPortuguese`).
+    public static func ptByEnding(_ t: String) -> Bool { hasPtEnding(t) && distinct(enWords, t) <= 1 && ptFunction.contains(t) }
+    /// Portuguese small words: the ending rule needs one, so a Portuguese name in an English question ("Who influenced
+    /// Camões?") stays English (android PR #138).
+    private static let ptFunction = re("(?<![\\p{L}])(a|as|o|os|e|de|da|do|dos|das|em|no|na|nos|nas|um|uma|que|com|por|para|entre)(?![\\p{L}])")
+    /// Kotlin's `length > 4` and `endsWith` on the lowercased word: UTF-16 units and code points, not Characters.
+    private static func hasPtEnding(_ t: String) -> Bool {
+        word.all(t).contains { m in
+            let w = m.value.lowercased()
+            return w.utf16.count > 4 && ptEndings.contains { e in w.unicodeScalars.reversed().starts(with: e.unicodeScalars.reversed()) }
+        }
+    }
     /// Portuguese small words a title in English sits among: "Resumo de The Matrix".
     private static let ptSmall = re("(?<![\\p{L}])(de|do|da|dos|das|em|no|na|para|sobre|resumo|letra|significado|tradução)(?![\\p{L}])")
     private static let ptWords = re("(?<![\\p{L}])(não|é|são|está|você|como|qual|quais|quanto|quantos|porque|por que|uma|um|do|da|dos|das|no|na|nos|nas|em|para|com|isso|meu|minha|tem|têm|faz|fazer|posso|olá|oi|obrigado|obrigada)(?![\\p{L}])")
@@ -95,6 +110,10 @@ public enum AnswerLanguage {
         let t = replaced.allSatisfy(\.isWhitespace) ? text : replaced
         if matchesWhole(greetingOther, t) || other(t) { return .other }
         if QueryContext.isPortugueseQuestion(t) || PtLexicon.looksPortuguese(t) { return .pt }
+        // A Portuguese-only word ending (-ção, -ções, -ões) with a Portuguese small word and at most one English word
+        // beside it: "Compare a Revolução Francesa e a Revolução Industrial" read as English for its first word, so the 4B
+        // answered in English (android X6, 30 Nov). A name like "São Paulo" or "Camões" stays as before.
+        if ptByEnding(t) { return .pt }
         // One English word beside Portuguese ones is a title ("Resumo de The Matrix", "Letra de Let It Be"): can't
         // tell, the conversation or the app decides (validator R-D1).
         if distinct(enWords, t) == 1 && ptSmall.contains(t) { return nil }

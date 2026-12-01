@@ -205,4 +205,25 @@ private let seawater = [Chunk(chunkId: "c1", docId: "d1", title: "Seawater", bod
         #expect(cases.count == 40)
         for (q, want) in cases { #expect(AnswerLanguage.clear(q) == want, "\(q)") }
     }
+
+    /// android X6, 30 Nov: "Compare a Revolução Francesa e a Revolução Industrial." was read as English ("Compare"), so no
+    /// Portuguese line and the 4B answered in English.
+    @Test func aPortugueseQuestionThatStartsWithAWordEnglishSharesIsPortuguese() {
+        #expect(AnswerLanguage.clear("Compare a Revolução Francesa e a Revolução Industrial.") == .pt)
+        #expect(AnswerLanguage.clear("Compare as eleições de 1989 e 2002") == .pt)
+    }
+
+    @Test func anEnglishQuestionNamingAPortuguesePlaceStaysEnglish() {
+        #expect(AnswerLanguage.clear("What happened in São Paulo in 1932?") == .en)
+        // A name alone ("São") isn't Portuguese text: this one stays as it was (undecided, the app's language decides).
+        #expect(AnswerLanguage.clear("Compare São Paulo and Rio de Janeiro by population") != .pt)
+    }
+
+    /// android PR #138: an English question naming a Portuguese person (Camões, Gonçalves, Simões) isn't Portuguese.
+    @Test func anEnglishQuestionNamingAPersonWithAPortugueseEndingStaysEnglish() {
+        for q in ["Who influenced Camões?", "What did Gonçalves write?", "When did Simões die?"] {
+            #expect(AnswerLanguage.clear(q) != .pt, "\(q)")
+        }
+        #expect(AnswerLanguage.clear("Compare as eleições de 1989 e 2002") == .pt)
+    }
 }

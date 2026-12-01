@@ -140,11 +140,16 @@ public enum RagPure {
         "ao", "aos", "sem", "se", "seu", "sua", "qual", "quais", "quando", "onde", "porque", "entre", "sobre",
     ]
 
+    /// Whether search treats `query` as Portuguese: the English names it mentions are looked up, its function words dropped.
+    /// Also a Portuguese-only word ending (`AnswerLanguage.ptByEnding`): "Compare a Revolução Francesa e a Revolução
+    /// Industrial." found no sources (android X6, 30 Nov).
+    public static func searchesInPortuguese(_ query: String) -> Bool { PtLexicon.looksPortuguese(query) || AnswerLanguage.ptByEnding(query) }
+
     /// The question's content words as an FTS5 OR query, each quoted; nil when only filler is left.
     public static func buildLexicalQuery(_ query: String) -> LexicalQuery? {
         var seen = Set<String>()
         var terms: [LexicalTerm] = []
-        let pt = (PtLexicon.looksPortuguese(query) || QueryContext.isPortugueseQuestion(query)) && !enQuestion.contains(query)
+        let pt = (searchesInPortuguese(query) || QueryContext.isPortugueseQuestion(query)) && !enQuestion.contains(query)
         for token in tokenize(query) {
             if token.u16Count < 2 || stopwords.contains(token) || (pt && ptStopwords.contains(token)) { continue }
             let forms = [token] + singularsOf(token)

@@ -75,7 +75,7 @@ public final class Retriever: Sendable {
         let main = try await retrieveOne(query, topK, queryVec, includeWikiPacks, nil, nil, nil, params)
         // A Portuguese question against English sources: search again with the English names it mentions and put
         // those results first. The English embedder and keyword index barely match Portuguese words.
-        if !PtLexicon.looksPortuguese(query) { return main }
+        if !RagPure.searchesInPortuguese(query) { return main }
         // A standard's number (EIP-1559, ERC-20, BIP-32) names its page exactly: it goes before any lexicon name.
         let ids = Identifiers.identifiersIn(query)
         let names = ids + PtLexicon.englishNamesIn(query, lexicon()).filter { !ids.contains($0) }
