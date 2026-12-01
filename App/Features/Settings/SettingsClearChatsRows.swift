@@ -16,7 +16,12 @@ struct SettingsClearChatsRows: View {
             confirmClear = true
         } label: {
             // Android's LinkButton: danger until it's done, then the link color (SettingsScreen.kt ClearChats).
-            Label(cleared ? "Chat History Cleared" : "Clear Chat History", icon: cleared ? Symbols.active : Symbols.delete)
+            Label {
+                cleared ? Text("Chat History Cleared") : Text("Clear Chat History")
+            } icon: {
+                // The title names the button; the glyph stays out of VoiceOver (not "boar.delete").
+                (cleared ? Symbols.active : Symbols.delete).image.decorativeIcon()
+            }
                 .foregroundStyle(.boar(cleared ? .link : .danger))
                 .contentTransition(.symbolEffect(.replace))
         }

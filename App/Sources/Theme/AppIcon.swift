@@ -33,7 +33,7 @@ struct AppIcon: Hashable, Sendable, ExpressibleByStringLiteral {
     var image: Image {
         switch source {
         case .system(let name): Image(systemName: name)
-        case .pack(let icon): Image(decorative: icon.symbolName)
+        case .pack(let icon): Image(icon.symbolName)
         }
     }
 }
@@ -50,38 +50,26 @@ extension Image {
 }
 
 extension View {
-    /// An icon beside text that names the control: hidden from VoiceOver, and with an empty label so UI tests and
-    /// accessibility inspectors don't see the symbol's own name (`hand.tap.fill`) either.
+    /// An icon beside a visible title that names the control: hidden from VoiceOver, and with an empty label so UI tests
+    /// and accessibility inspectors don't see the symbol's own name (`hand.tap.fill`) either. Never on an icon-only
+    /// control (`.labelStyle(.iconOnly)`): there the icon is the only element and the button would lose its name.
     func decorativeIcon() -> some View {
         accessibilityLabel(Text(verbatim: "")).accessibilityHidden(true)
     }
 }
 
-/// A decorative icon for a `Label`: the image, kept out of VoiceOver (see `decorativeIcon()`).
-struct AppIconView: View {
-    let icon: AppIcon
-
-    init(_ icon: AppIcon) {
-        self.icon = icon
-    }
-
-    var body: some View {
-        icon.image.decorativeIcon()
-    }
-}
-
-extension Label where Title == Text, Icon == AppIconView {
+extension Label where Title == Text, Icon == Image {
     init(_ title: LocalizedStringKey, icon: AppIcon) {
-        self.init { Text(title) } icon: { AppIconView(icon) }
+        self.init { Text(title) } icon: { icon.image }
     }
 
     @_disfavoredOverload
     init<S: StringProtocol>(_ title: S, icon: AppIcon) {
-        self.init { Text(title) } icon: { AppIconView(icon) }
+        self.init { Text(title) } icon: { icon.image }
     }
 }
 
-extension Button where Label == SwiftUI.Label<Text, AppIconView> {
+extension Button where Label == SwiftUI.Label<Text, Image> {
     init(_ title: LocalizedStringKey, icon: AppIcon, role: ButtonRole? = nil, action: @escaping () -> Void) {
         self.init(role: role, action: action) { SwiftUI.Label(title, icon: icon) }
     }
@@ -92,7 +80,7 @@ extension Button where Label == SwiftUI.Label<Text, AppIconView> {
     }
 }
 
-extension ContentUnavailableView where Label == SwiftUI.Label<Text, AppIconView>, Description == Text?, Actions == EmptyView {
+extension ContentUnavailableView where Label == SwiftUI.Label<Text, Image>, Description == Text?, Actions == EmptyView {
     init(_ title: LocalizedStringKey, icon: AppIcon, description: Text? = nil) {
         self.init { SwiftUI.Label(title, icon: icon) } description: { description }
     }
