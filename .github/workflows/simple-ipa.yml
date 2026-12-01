@@ -89,6 +89,13 @@ jobs:
           test -d "$app"
           mkdir -p dist/stage/Payload
           cp -R "$app" dist/stage/Payload/
+          # On a release tag the app reports the tag's version (About, the sideload helper); the IPA is unsigned, so
+          # its Info.plist can still change. PRs keep project.yml's version.
+          if [[ "$GITHUB_REF" == refs/tags/simple-v* ]]; then
+            plist="dist/stage/Payload/BoarSimple.app/Info.plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" "$plist"
+          fi
           ipa="BOAR-Simple-$VERSION.ipa"
           (cd dist/stage && zip -qry -X "../$ipa" Payload)
           rm -rf dist/stage
