@@ -80,6 +80,9 @@ iPhone. The current phase is the road to TestFlight: Android's look on every scr
 
 Want to try it before then? Build it from source.
 
+On an iPhone without a developer account, the simple edition comes as an IPA you can sideload:
+[Install BOAR Simple](docs/install-simple.md).
+
 ## Build from source
 
 You need a Mac with Xcode 27, [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.46.0, and a clone of
