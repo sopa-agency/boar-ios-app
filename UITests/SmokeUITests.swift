@@ -64,11 +64,14 @@ final class SmokeUITests: BoarUITestCase {
         launch()
         openMenu()
         auditLabels("menu")
-        // The first demo chat.
-        let firstChat = app.collectionViews.cells.matching(NSPredicate(format: "label != ''")).element(boundBy: 0)
+        // The first demo chat: the first row under the day headers (Today, Yesterday, Earlier), past the screens above them.
+        let days = ["Today", "Yesterday", "Earlier"].map(text).filter(\.exists)
+        XCTAssertFalse(days.isEmpty, "no day header over the saved chats\n\(app.debugDescription)")
+        let top = days.map(\.frame.maxY).min() ?? 0
         let row = app.collectionViews.firstMatch.cells.allElementsBoundByIndex.first { cell in
-            cell.isHittable && cell.frame.minY > text("Chats").frame.maxY
-        } ?? firstChat
+            cell.isHittable && cell.frame.minY >= top
+        }
+        guard let row else { return XCTFail("no saved chat under \(top)\n\(app.debugDescription)") }
         tap(row, "the first saved chat")
         XCTAssertTrue(app.textFields[L("Ask BOAR")].waitForExistence(timeout: 5), "the chat didn't open")
         dismissKeyboard()
@@ -238,14 +241,19 @@ final class SmokeUITests: BoarUITestCase {
         assertRunning()
     }
 
-    /// A confirmation dialog's Cancel, or a tap outside it.
+    /// A confirmation dialog's Cancel, or a tap outside it. On iPhone the dialog is a popover by its row, with no Cancel:
+    /// the tap lands below the popover (or above it, when it sits low), never on it.
     private func cancelDialog() {
         let cancel = app.buttons[L("Cancel")].firstMatch
         if cancel.waitForExistence(timeout: 2) && cancel.isHittable {
             cancel.tap()
         } else {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+            let window = app.windows.firstMatch.frame
+            let dialog = app.sheets.firstMatch.exists ? app.sheets.firstMatch.frame : .zero
+            let y = window.maxY - dialog.maxY > 120 ? (dialog.maxY + window.maxY) / 2 : max(dialog.minY / 2, 150)
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.midX, dy: y)).tap()
         }
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 3), "the dialog didn't close")
         assertRunning()
     }
 
