@@ -639,12 +639,32 @@
         }
       }
     },
+    "%lld waiting questions were dropped: the new chat was not started." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld perguntas na fila foram descartadas: a conversa nova não foi começada."
+          }
+        }
+      }
+    },
     "%lld waiting questions were dropped: they need that model too." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld perguntas na fila foram descartadas: elas também precisam desse modelo."
+          }
+        }
+      }
+    },
+    "%lld waiting questions were dropped: they were asked in the chat you left." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld perguntas na fila foram descartadas: eram da conversa que você deixou."
           }
         }
       }

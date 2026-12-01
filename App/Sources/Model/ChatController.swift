@@ -61,6 +61,10 @@ final class ChatController {
     var pruneNote: PruneNote?
     @ObservationIgnored private var prunedQuestion: PrunedQuestion?
     @ObservationIgnored private var pruneAccepted = false
+    /// Counts chat switches: a load started in one chat doesn't send its held question into another (android `chatEpoch`).
+    @ObservationIgnored private var chatEpoch = 0
+    /// The held question a load is under way for: a chat switch drops it, and its options, at the switch (android `loadHeld`).
+    @ObservationIgnored private var loadHeld: String?
     /// A short message over the chat (Toast.tsx): the new tone, a reused question.
     var toast: String?
     /// Setup's first question (android ChatViewModel prefill): the chat puts it in the field, unsent, and clears this.
@@ -223,15 +227,21 @@ final class ChatController {
     private func load(held: String?, risky: RiskyLoad? = nil, fromNote: Bool = false) {
         loadingModel = true
         let services = services
+        let epoch = chatEpoch
+        loadHeld = held
         Task {
             let loaded = await services.activeSession() != nil
             let crash = services.loadGuard.consume()
+            if self.chatEpoch == epoch { self.loadHeld = nil }
             self.loadingModel = false
             self.loadCrash = crash
             if crash != nil || services.backend == .remote { self.refreshModel() }
             if !loaded, crash == nil, let risky { self.riskyLoad = risky }
+            // Another chat opened while it loaded: the switch already dropped the held question and its options (BOAR-68b);
+            // this stale load touches nothing a newer question may have set.
+            if held != nil && self.chatEpoch != epoch { }
             // The held question keeps its place: first, before any that waited behind it.
-            if loaded, let held { self.send(held, limit: nil, fromQueue: true) }
+            else if loaded, let held { self.send(held, limit: nil, fromQueue: true) }
             // Loaded with nothing held: questions waiting behind the note start now (validator Q-3).
             else if loaded, fromNote { self.runNext() }
             // A failed load: the waiting questions need that model too, so they go with it, said once.
@@ -295,6 +305,9 @@ final class ChatController {
 
     func newChat() {
         guard job == nil else { return }
+        // From a saved chat, or a blank one whose first question waits for the model load or a note: "New chat" leaves it,
+        // so it isn't asked later in the new one (android BOAR-68).
+        if sessionId != nil || loadHeld != nil || heldQuestion != nil || prunedQuestion != nil { chatEpoch += 1; dropWaitingForSwitch() }
         sessionId = nil
         messages = []
         error = nil
@@ -303,6 +316,8 @@ final class ChatController {
 
     func openSession(_ id: String) {
         guard job == nil, id != sessionId else { return }
+        chatEpoch += 1
+        dropWaitingForSwitch()
         Task {
             let records = (try? await services.background { try $0.chats.messages(sessionId: id) }) ?? []
             self.messages = records.map { r in
@@ -441,6 +456,9 @@ final class ChatController {
 
     /// Starts the oldest waiting question, if any.
     private func runNext() {
+        // The prune note is asking: the queue waits for its answer (resumePruned runs it, pruneCancel drops it), or a waiting
+        // question would skip the note and its answer would prune the chats it listed.
+        guard prunedQuestion == nil else { return }
         guard let next = flow.takeNext(running: job != nil) else { return }
         send(next, limit: nil, fromQueue: true)
     }
@@ -448,6 +466,25 @@ final class ChatController {
     /// The load note closed, or the model didn't load: the waiting questions need that model too, so they go, said once.
     private func dropQueueWithNote() {
         if let n = flow.dropWithNote() { toast = String(localized: "\(n) waiting questions were dropped: they need that model too.") }
+    }
+
+    /// The waiting questions go, and the toast says how many and why (`extra`: held questions dropped with them).
+    private func dropQueue(extra: Int = 0, _ message: (Int) -> String) {
+        if let n = flow.drop(extra: extra) { toast = message(n) }
+    }
+
+    /// Another chat opened, or a new one, while questions waited behind a note (BOAR-68): a question runs in the chat it was
+    /// asked in or not at all, so the held and waiting questions go, said once. The notes stay about the model.
+    private func dropWaitingForSwitch() {
+        let held = [heldQuestion, prunedQuestion?.text, loadHeld].compactMap { $0 }.count
+        if held == 0 && flow.isEmpty { return }
+        loadHeld = nil
+        heldQuestion = nil
+        prunedQuestion = nil
+        pruneAccepted = false
+        dropOnce()
+        pruneNote = nil
+        dropQueue(extra: held) { n in String(localized: "\(n) waiting questions were dropped: they were asked in the chat you left.") }
     }
 
     /// `limit` overrides the answer's token limit (the "Allow more and redo" note); nil uses the setting.
@@ -462,7 +499,7 @@ final class ChatController {
         guard !q.isEmpty else { return }
         // Everything here runs on the main actor, so no question can land between an answer's end and the next waiting
         // question's start: `job` clears and `runNext` follows with no suspension between (android's `handoff`, Q-2).
-        switch flow.admit(q, running: job != nil, fromQueue: fromQueue, behindNote: heldQuestion != nil && noteUp, noteUp: noteUp) {
+        switch flow.admit(q, running: job != nil, fromQueue: fromQueue, behindNote: heldQuestion != nil && noteUp, noteUp: noteUp, behindPrune: prunedQuestion != nil) {
         case .start:
             break
         case .queued(let startNow):
@@ -526,13 +563,16 @@ final class ChatController {
         prunedQuestion = nil
         dropOnce()
         pruneNote = nil
+        // Questions that waited behind it go too, said once: each would start the same new chat and ask again (BOAR-68).
+        dropQueue { n in String(localized: "\(n) waiting questions were dropped: the new chat was not started.") }
     }
 
+    /// The held question keeps its place, first, before any sent while the note asked (BOAR-68); they follow it.
     private func resumePruned() {
         let held = prunedQuestion
         prunedQuestion = nil
         pruneNote = nil
-        if let held { send(held.text, limit: held.limit) } else { pruneAccepted = false }
+        if let held { send(held.text, limit: held.limit, fromQueue: true) } else { pruneAccepted = false; runNext() }
     }
 
     /// Asks `answerId`'s question again with a higher token limit, for this answer only (the setting stays as it is).

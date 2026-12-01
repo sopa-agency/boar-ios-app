@@ -245,6 +245,19 @@ struct PromptQueueFlowTests {
         #expect(f.isEmpty)
     }
 
+    /// behind the prune note a question waits and nothing starts; a drop counts the held questions too (android BOAR-68)
+    @Test func behindThePruneNoteAQuestionWaitsAndADropCountsTheHeldOnes() {
+        let f = flow()
+        #expect(f.admit("second", running: false, fromQueue: false, behindNote: false, noteUp: false, behindPrune: true) == .queued(startNow: false))
+        // The held question itself, once the note is answered, starts first.
+        #expect(f.admit("first", running: false, fromQueue: true, behindNote: false, noteUp: false, behindPrune: false) == .start)
+        #expect(f.drop(extra: 1) == 2)
+        #expect(f.isEmpty)
+        // Nothing waits: only the held questions are counted, and none at all says nothing.
+        #expect(f.drop(extra: 2) == 2)
+        #expect(f.drop() == nil)
+    }
+
     /// Stop-all, a deleted open chat and the PIN's erase clear it; Clear queue and ✕ too
     @Test func clearRemoveAndMerge() throws {
         let f = flow()

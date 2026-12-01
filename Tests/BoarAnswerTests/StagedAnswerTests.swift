@@ -198,8 +198,11 @@ struct StagedAnswerTests {
         let model = Model("Hello there.", "More.")
         let s = StagedAnswer(retrieve: { _, _ in Issue.record("searched"); return [] }, classify: { _ in "greeting" }, retrievalIrrelevant: { $0 == "greeting" })
         let events = try await collect(s.answer(req(), load: { model }, shouldStop: { false }))
-        #expect(steps(events) == [.intro, .details])
+        // Its own topic, no sources and an intro that ended by itself: the intro is the answer (android BOAR-78).
+        #expect(steps(events) == [.intro])
+        #expect(model.prompts.count == 1)
         let d = try done(events)
+        #expect(d.text == "Hello there.")
         #expect(d.sources.isEmpty && d.unsupported == nil && d.retrievalMs == nil && d.times.sourcesMs == nil)
     }
 

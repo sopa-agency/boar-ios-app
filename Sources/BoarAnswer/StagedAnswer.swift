@@ -166,12 +166,15 @@ public struct StagedAnswer: Sendable {
         var sources: [Chunk] = []
         var keyFacts: [KeyFact] = []
         var retrievalMs: Double?
+        // The question found sources with its own words (not the earlier question's): it is on its own topic.
+        var foundOwn = false
         if !retrievalIrrelevant(task) {
             emit(.step(.sources))
             let found = try await FollowUp.search(req.query, history: req.history, textOf: { (c: Chunk) in "\(c.title) \(c.body)" }) {
                 try await retrieve($0, AnswerPipeline.answerContextChunks)
             }
             sources = Compress.forAnswer(found.searchedFor, found.chunks, taskType: task).chunks
+            foundOwn = found.searchedFor == req.query && !found.chunks.isEmpty
             keyFacts = Self.keyFacts(found.searchedFor, sources)
             let ms = now()
             retrievalMs = ms
@@ -221,7 +224,16 @@ public struct StagedAnswer: Sendable {
         }
 
         var details = ""
-        if let detailsReminder = req.detailsReminder, !introText.isEmpty, !fullAnswer, !shouldStop() {
+        // BOAR-78 (android F3, 25 Nov): "quanto e 20% de 300" after a Brazil/Russia question wrote its details on Brazil
+        // and Russia, the earlier turns being the only material. A question on its own topic (not a follow-up, by the
+        // same rule the search uses) gets details from the intro alone; with no sources and an intro that ended by
+        // itself, the intro is the answer. An intro cut at its cap (code, a translation) still goes on. A short question
+        // with no name of its own ("what is photosynthesis?") is a follow-up only when its own words found nothing.
+        let plan = FollowUp.plan(req.query, req.history)
+        let ownTopic = plan.direct == nil && (plan.fallback == nil || foundOwn)
+        let introEnded = metrics?.stopReason != "length"
+        if let detailsReminder = req.detailsReminder, !introText.isEmpty, !fullAnswer, !shouldStop(),
+           !(ownTopic && sources.isEmpty && introEnded) {
             if !sources.isEmpty {
                 emit(.step(.research))
                 let added = try await moreSources(req.query, introText, sources)
@@ -233,10 +245,12 @@ public struct StagedAnswer: Sendable {
             }
             if !shouldStop() {
                 emit(.step(.details))
-                // The intro stays in the conversation as the model's own turn, so the details go on from it.
+                // The intro stays in the conversation as the model's own turn, so the details go on from it; earlier
+                // turns only for a follow-up.
+                let earlier = ownTopic ? nil : req.history
                 let history = ConversationHistory(
-                    summary: req.history?.summary,
-                    turns: (req.history?.turns ?? []) + [ConversationTurn(role: "user", text: req.query), ConversationTurn(role: "assistant", text: introText)]
+                    summary: earlier?.summary,
+                    turns: (earlier?.turns ?? []) + [ConversationTurn(role: "user", text: req.query), ConversationTurn(role: "assistant", text: introText)]
                 )
                 metrics = try await generate(
                     session, Self.prompt(session, Self.detailsAsk, sources, req.systemPrompt, history, detailsReminder, languageOf: req.query),

@@ -46,6 +46,12 @@ struct ScorecardTests {
         let bad = row(#"{"query":"Quais são as três montanhas mais altas?","answer":"The highest is Everest at 8,000 m [3].","retrievedTitles":["Mount Everest"]}"#)
         #expect(Set(Scorecard.check(bad, r).filter { $0.ok == false }.map(\.rule)) == ["language", "citesOnlyRealSources", "numbers", "cards", "minChartPoints"])
         #expect(Scorecard.numbersIn("Dá 99,9 Wh.") == [99.9])
+        // android X6, 30 Nov: a formula has no words to tell its language; that isn't a wrong language (pt-sug-q3).
+        let formula = row(#"{"query":"Quanto é 30 °C em Fahrenheit?","answer":"30 °C = 86 °F (°F = °C × 9/5 + 32).","retrievedTitles":[]}"#)
+        #expect(Scorecard.check(formula, TopicRules(language: "pt")).allSatisfy { $0.ok == true }, "\(Scorecard.check(formula, TopicRules(language: "pt")))")
+        // android PR #138: an empty answer (a search-only row, a failed run) doesn't pass the language check.
+        let empty = row(#"{"query":"Quanto é 30 °C em Fahrenheit?","answer":"","retrievedTitles":[]}"#)
+        #expect(Scorecard.check(empty, TopicRules(language: "pt")).first { $0.rule == "language" }?.ok == false)
         #expect(Scorecard.numbersIn("27.000 mAh a 3,7 V") == [27000, 3.7])
         let short = TopicRules(keptShort: true)
         #expect(Scorecard.check(row(#"{"personalityId":"succinct","answer":"x"}"#), short).map(\.ok) == [true])

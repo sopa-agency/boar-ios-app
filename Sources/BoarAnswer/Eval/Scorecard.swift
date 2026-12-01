@@ -98,6 +98,8 @@ public enum Scorecard {
                          checks: checks, toRead: q?.toRead ?? "")
     }
 
+    /// Words of 2+ letters, for the language check's "too few words to tell".
+    private static let letterWords = try! NSRegularExpression(pattern: #"\p{L}{2,}"#)
     // Java's \d is ASCII only.
     private static let citation = try! NSRegularExpression(pattern: #"\[([0-9]{1,3})\]"#)
     private static let number = try! NSRegularExpression(pattern: #"(?<![0-9.,])[0-9]+(?:[.,][0-9]+)*"#)
@@ -167,7 +169,12 @@ public enum Scorecard {
             case .other?: "other"
             case nil: nil
             }
-            out.append(Check("language", got == want.lowercased(), got ?? "unclear"))
+            // A formula or a number has no words to tell its language ("30 °C = 86 °F (°F = °C × 9/5 + 32)."): not a wrong
+            // language (android X6, 30 Nov). Fewer than 3 words of 2+ letters and no clear language: passes, said so. Not
+            // an empty answer, though: a search-only or failed row has no language at all (android PR #138).
+            let words = Self.letterWords.numberOfMatches(in: answer, range: NSRange(answer.startIndex..., in: answer))
+            if got == nil && words < 3 && !answer.allSatisfy(\.isWhitespace) { out.append(Check("language", true, "too few words to tell")) }
+            else { out.append(Check("language", got == want.lowercased(), got ?? "unclear")) }
         }
         let sources = row.list("retrievedTitles")
         if r.citesOnlyRealSources {
