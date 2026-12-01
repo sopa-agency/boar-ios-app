@@ -65,8 +65,19 @@ struct SimpleOnboardingView: View {
 
     private var start: some View {
         VStack(spacing: 10) {
-            bigButton("Get started", action: begin)
-            if let bytes = downloadBytes {
+            if let shortfall = shortfallBytes {
+                // Not enough room: say how much is needed before a download that would only be refused.
+                Label("BOAR needs about \(ByteCountFormatter.string(fromByteCount: shortfall, countStyle: .file)) more free space. Free some space on your \(Platform.deviceNoun), then check again.",
+                      systemImage: "exclamationmark.triangle")
+                    .boarText("ui.subtext")
+                    .foregroundStyle(.boar(.danger))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+                bigButton("Check Again", action: flow.refreshPlans)
+            } else {
+                bigButton("Get started", action: begin)
+            }
+            if shortfallBytes == nil, let bytes = downloadBytes {
                 Text("Downloads about \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)) once. Use Wi‑Fi.")
                     .boarText("ui.subtext")
                     .foregroundStyle(Color(palette.textMuted))
@@ -80,6 +91,11 @@ struct SimpleOnboardingView: View {
     /// What the default package still has to download, once the plans are known.
     private var downloadBytes: Int64? {
         flow.plans.first { $0.package == .essential }.map(\.downloadBytes).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// What is missing from the free space for the default package, when the plans say it doesn't fit.
+    private var shortfallBytes: Int64? {
+        flow.plans.first { $0.package == .essential }.map(\.shortfallBytes).flatMap { $0 > 0 ? $0 : nil }
     }
 
     private func begin() {
@@ -102,7 +118,9 @@ struct SimpleOnboardingView: View {
                     .boarText("ui.subtext")
                     .foregroundStyle(.boar(.danger))
                     .multilineTextAlignment(.center)
-                bigButton("Try Again", action: flow.retryIndex)
+                // The library step can fail for a file that went missing (the search model): Try Again checks the files
+                // again, downloads what is not there and builds the library, where retryIndex would only repeat the failure.
+                bigButton("Try Again", action: flow.retry)
             } else {
                 ProgressView(value: fraction)
                     .tint(Color(palette.textAccentEmerald))

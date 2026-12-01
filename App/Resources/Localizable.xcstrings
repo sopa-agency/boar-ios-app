@@ -2306,12 +2306,32 @@
         }
       }
     },
+    "BOAR can't download this right now. Try again later, or update the app." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR não consegue baixar isso agora. Tente mais tarde ou atualize o app."
+          }
+        }
+      }
+    },
     "BOAR Couldn't Finish This Answer" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "O BOAR não conseguiu terminar esta resposta"
+          }
+        }
+      }
+    },
+    "BOAR has reached its storage limit and can't download more. Reinstalling BOAR starts it fresh." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR chegou ao limite de armazenamento e não pode baixar mais. Reinstalar o BOAR recomeça do zero."
           }
         }
       }
@@ -2432,6 +2452,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O BOAR ainda está respondendo. Pare a resposta e escolha %@ de novo."
+          }
+        }
+      }
+    },
+    "BOAR needs about %@ more free space. Free some space on your %@, then check again." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR precisa de cerca de %@ a mais de espaço livre. Libere espaço no seu %@ e confira de novo."
           }
         }
       }
@@ -2872,6 +2902,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À mão"
+          }
+        }
+      }
+    },
+    "Check Again" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conferir de novo"
           }
         }
       }

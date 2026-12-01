@@ -531,6 +531,20 @@ extension SetupFlow {
 }
 #endif
 
+#if DEBUG
+extension SetupFlow {
+    /// UI audit (`-uiScreen setup-failed / setup-nospace`): the download stopped on a network error, or on a full disk.
+    func debugShowFailure(noSpace: Bool) {
+        debugShowInstall(indexing: false)
+        let error: Error = noSpace
+            ? AssetStore.DownloadError.storage(message: "", refused: StorageBudget.Refused(
+                reason: .disk, projectedBytes: 0, message: "", neededBytes: 1_300_000_000, freeDiskBytes: 400_000_000))
+            : AssetStore.DownloadError.network("offline")
+        update(downloads[1].asset.id) { $0.error = DownloadErrorText.message(error); $0.storage = noSpace }
+    }
+}
+#endif
+
 /// Lets through at most one call per `interval` (and every forced one), from any thread.
 final class Throttle: Sendable {
     private let interval: TimeInterval

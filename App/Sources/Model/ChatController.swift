@@ -1395,10 +1395,21 @@ extension ChatController {
     func debugShowFailure(question: String, noModel: Bool) {
         var item = ChatItem(id: "debug-failed", role: "assistant", text: "")
         item.failureNoModel = noModel
+        self.noModel = noModel
         item.failure = noModel
             ? Self.noModelFailure
             : "The model stopped unexpectedly while writing the answer."
         messages += [ChatItem(id: "debug-failed-question", role: "user", text: question), item]
+    }
+
+    /// UI audit (`-uiScreen chat-risky`): the may-not-fit note for the only model.
+    func debugShowRisky() {
+        riskyLoad = RiskyLoad(modelId: "qwen3-4b-instruct-2507-q4km", onlyModel: true)
+    }
+
+    /// UI audit (`-uiScreen chat-empty-no-model`): the home screen with no model to answer with.
+    func debugShowNoModel() {
+        noModel = true
     }
 
     /// UI audit (`-uiScreen chat-load-crash`): the notice after a model closed the app while loading.

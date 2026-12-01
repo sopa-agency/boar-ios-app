@@ -455,6 +455,24 @@ extension ModelsController {
 /// text: the engine's messages are English and name the file, which the row already does.
 enum DownloadErrorText {
     static func message(_ error: Error) -> String {
+        if Edition.isSimple, let text = simpleMessage(error) { return text }
+        return plainMessage(error)
+    }
+
+    /// BOAR Simple has no Models screen and no way to import a file or remove a model: the causes whose text sends people
+    /// there say what happens instead. Nil for the rest (no connection, no space, a stop), which read the same everywhere.
+    private static func simpleMessage(_ error: Error) -> String? {
+        switch DownloadFailure(error) {
+        case .noSource, .offlineBuild, .sizeChanged, .gated:
+            return String(localized: "BOAR can't download this right now. Try again later, or update the app.")
+        case .budgetWithDownloads, .budget:
+            return String(localized: "BOAR has reached its storage limit and can't download more. Reinstalling BOAR starts it fresh.")
+        default:
+            return nil
+        }
+    }
+
+    private static func plainMessage(_ error: Error) -> String {
         switch DownloadFailure(error) {
         case .noSource: return String(localized: "Not available for download yet. Import the file instead.")
         case .offlineBuild: return String(localized: "This build of BOAR has no network access. Import the file instead.")
