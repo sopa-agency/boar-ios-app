@@ -80,7 +80,9 @@ final class BoarServices: @unchecked Sendable {
             kb: knowledgeBase,
             packs: { packs.open(catalog: catalogBox.withLock { $0 } ?? catalog) },
             embed: { text in try await embedder.embed(text, catalog: catalogBox.withLock { $0 } ?? catalog) },
-            lexicon: { lexicon.lexicon }
+            lexicon: { lexicon.lexicon },
+            // BOAR Simple's guide is the only truthful answer to "what can you do?" and the like, named BOAR or not.
+            selfQuestions: Edition.isSimple
         )
         host = SessionHost(settings: settings, loadGuard: loadGuard, topology: topology, totalRamBytes: totalRamBytes, filesDir: filesDir) {
             catalogBox.withLock { $0 } ?? catalog
@@ -262,13 +264,17 @@ final class BoarServices: @unchecked Sendable {
     private func syncBoarPackLocked() async -> Int {
         do {
             var guides: [String: String] = [:]
-            // Every boar-guide-<lang>.md the bundle ships, as Android lists its assets: a new language is just a new file.
+            // Every guide the bundle ships for this edition, as Android lists its assets: a new language is just a new file.
+            // The full app reads boar-guide-<lang>.md and boar-faq.json; BOAR Simple its own boar-simple-guide-<lang>.md and
+            // boar-simple-faq.json, written for what it has. The ids carry a hash of the text, so the sync below swaps a
+            // previous edition's passages for these.
+            let guidePrefix = Edition.isSimple ? "boar-simple-guide-" : "boar-guide-"
             for url in Bundle.main.urls(forResourcesWithExtension: "md", subdirectory: nil) ?? [] {
                 let name = url.deletingPathExtension().lastPathComponent
-                guard name.hasPrefix("boar-guide-") else { continue }
-                guides[String(name.dropFirst("boar-guide-".count))] = try String(contentsOf: url, encoding: .utf8)
+                guard name.hasPrefix(guidePrefix) else { continue }
+                guides[String(name.dropFirst(guidePrefix.count))] = try String(contentsOf: url, encoding: .utf8)
             }
-            let faq = AppPaths.bundled("boar-faq", ext: "json").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+            let faq = AppPaths.bundled(Edition.isSimple ? "boar-simple-faq" : "boar-faq", ext: "json").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
             let catalog = catalog, embedder = embedder
             return try await knowledgeBase.syncBoar(try BoarPack.passages(guides: guides, faqJson: faq)) { try await embedder.embed($0, catalog: catalog) }
         } catch {

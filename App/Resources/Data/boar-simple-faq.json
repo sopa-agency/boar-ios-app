@@ -1,0 +1,105 @@
+{
+ "about": "The BOAR Simple FAQ: the entries of the full app's FAQ that hold for BOAR Simple, written for it (BOAR-121). Same format as boar-faq.json.",
+ "source": {
+  "en": "BOAR FAQ, for BOAR Simple",
+  "pt": "FAQ do BOAR, para o BOAR Simple"
+ },
+ "entries": [
+  {
+   "id": "what",
+   "en": {
+    "q": "What is the BOAR app?",
+    "a": "A local AI assistant and offline search engine for phones. The model runs 100% on the device, in airplane mode, without sending questions, history or data to outside servers."
+   },
+   "pt": {
+    "q": "O que é o aplicativo BOAR?",
+    "a": "Um assistente de IA local e um motor de pesquisa offline para celulares. O modelo roda 100% no próprio aparelho, em modo avião, sem enviar perguntas, histórico ou dados para servidores externos."
+   },
+   "checked": "ok for BOAR Simple"
+  },
+  {
+   "id": "offline",
+   "en": {
+    "q": "How does BOAR work without internet?",
+    "a": "The language model runs on the phone's processor and memory. What it says comes from the model itself and from the built-in library, a set of Wikipedia articles downloaded once, when you first open the app."
+   },
+   "pt": {
+    "q": "Como o BOAR funciona sem internet?",
+    "a": "O modelo de linguagem roda no processador e na memória do celular. O que ele diz vem do próprio modelo e da biblioteca embutida, um conjunto de artigos da Wikipedia baixado uma única vez, na primeira abertura do app."
+   },
+   "checked": "ok for BOAR Simple"
+  },
+  {
+   "id": "telemetry",
+   "en": {
+    "q": "Does the app send telemetry or track the user?",
+    "a": "No. There is no telemetry, no tracking, no account and no collection servers. Your questions and chats stay on the phone."
+   },
+   "pt": {
+    "q": "O app envia telemetria ou rastreia o usuário?",
+    "a": "Não. Não há telemetria, rastreamento, conta nem servidores de coleta. Suas perguntas e conversas ficam no celular."
+   },
+   "checked": "ok for BOAR Simple"
+  },
+  {
+   "id": "battery",
+   "en": {
+    "q": "Does BOAR drain the battery or heat up the phone?",
+    "a": "Yes, while it writes an answer. Running a model on the device itself demands a lot from the processor, so battery use and heat are comparable to a heavy game for those moments."
+   },
+   "pt": {
+    "q": "O BOAR gasta bateria ou esquenta o celular?",
+    "a": "Sim, enquanto escreve uma resposta. Rodar um modelo no próprio aparelho exige muito do processador, então o consumo de bateria e o calor são comparáveis aos de um jogo pesado nesses momentos."
+   },
+   "checked": "ok for BOAR Simple"
+  },
+  {
+   "id": "hallucinations",
+   "en": {
+    "q": "How does BOAR deal with hallucinations?",
+    "a": "BOAR answers from its library and lists the numbered sources above the answer, so you can open each one and check it. When the library does not hold the answer, BOAR says so instead of guessing. Like any small model it can still be wrong: check the sources for anything important."
+   },
+   "pt": {
+    "q": "Como o BOAR lida com alucinações?",
+    "a": "O BOAR responde a partir da biblioteca e lista as fontes numeradas acima da resposta, para você abrir cada uma e conferir. Quando a biblioteca não tem a resposta, ele diz isso em vez de chutar. Como qualquer modelo pequeno, ainda pode errar: confira as fontes no que for importante."
+   },
+   "checked": "ok for BOAR Simple"
+  },
+  {
+   "id": "chats",
+   "en": {
+    "q": "Where are my chats kept? Is there a cloud backup?",
+    "a": "On the phone only, in the menu's chat list. There is no cloud backup. With the lock on, your chats are stored encrypted. Settings → Delete Everything erases them all."
+   },
+   "pt": {
+    "q": "Onde ficam minhas conversas? Há backup na nuvem?",
+    "a": "Só no celular, na lista de conversas do menu. Não há backup na nuvem. Com o bloqueio ligado, suas conversas ficam guardadas criptografadas. Em Configurações → Apagar Tudo, todas são apagadas."
+   },
+   "checked": "ok for BOAR Simple"
+  },
+  {
+   "id": "token",
+   "en": {
+    "q": "Do I need to buy the $BOAR token to use the app?",
+    "a": "No. The app is free and open source (MIT license), with no subscription and no token required."
+   },
+   "pt": {
+    "q": "Preciso comprar o token $BOAR para usar o app?",
+    "a": "Não. O app é gratuito, de código aberto (licença MIT), sem assinatura e sem exigir nenhum token."
+   },
+   "checked": "ok for BOAR Simple"
+  },
+  {
+   "id": "changes",
+   "en": {
+    "q": "How do I change how BOAR works?",
+    "a": "BOAR Simple has one way of working, on purpose: the answer model and the library are chosen for your phone at first start, and nothing needs to be added or switched afterwards. Settings has the lock, Appearance, Delete Everything and About BOAR."
+   },
+   "pt": {
+    "q": "Como mudo o jeito que o BOAR funciona?",
+    "a": "O BOAR Simple tem um jeito só de funcionar, de propósito: o modelo de resposta e a biblioteca são escolhidos para o seu celular na primeira abertura, e depois não é preciso adicionar nem trocar nada. As Configurações têm o bloqueio, a Aparência, Apagar Tudo e Sobre o BOAR."
+   },
+   "checked": "ok for BOAR Simple"
+  }
+ ]
+}
