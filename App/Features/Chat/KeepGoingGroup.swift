@@ -34,7 +34,7 @@ struct KeepGoingGroup: View {
             broken: last.failure != nil || last.stopped || last.timedOut,
             instant: r?.tool != nil && r?.tokens == 0, canBypass: speaker?.canBypass == true,
             style: r?.style, deepResearch: r?.path == "deep", cut: last.cutAt != nil, keptShort: r?.styleNote != nil,
-            hasSources: !last.sources.isEmpty), followUps: follow)
+            hasSources: !last.sources.isEmpty, smallTalk: ShortAnswer.isSmallTalk(question)), followUps: follow)
         // BOAR Simple has one answer style and no Deep Research: only Continue and Ask BOAR stay of the steps.
         if Edition.isSimple, next.step == .deeper || next.step == .research { next.step = nil }
         return next
