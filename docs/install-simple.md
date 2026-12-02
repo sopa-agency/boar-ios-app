@@ -22,8 +22,9 @@ Both use a free Apple ID, which has two limits from Apple:
 
 1. Download the latest `BOAR-Simple-<version>.ipa` from the
    [Releases page](https://github.com/sopa-agency/boar-ios-app/releases) (the prereleases named
-   "BOAR Simple", tag `simple-v…`, such as `BOAR-Simple-0.1.0.ipa` in "BOAR Simple 0.1.0"). Do it on the iPhone (Safari) if you can. Otherwise download it on the computer and
-   send it to the phone with AirDrop or iCloud Drive.
+   "BOAR Simple", tag `simple-v…`, such as `BOAR-Simple-0.1.0.ipa` in "BOAR Simple 0.1.0"). Do it on
+   the iPhone (Safari) if you can. Otherwise download it on the computer and send it to the phone with
+   AirDrop or iCloud Drive.
 2. Have an Apple ID ready. It does not have to be the one used on the phone.
 
 ## Option 1: AltStore
