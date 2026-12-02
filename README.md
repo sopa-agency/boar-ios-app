@@ -68,20 +68,26 @@ What's in the app today:
 | **Answers** | Retrieval from the on-device library, answer styles, Deep Research with follow-ups, citations you can open |
 | **Your documents** | PDF, text, Markdown, CSV, JSON and photos of pages (read on the phone with Vision), then "ask about them" |
 | **Models** | llama.cpp with GGUF models (Qwen3 1.7B or 4B, picked from the device's memory), the Hugging Face browser, and Apple's on-device model on iPhones with Apple Intelligence |
-| **Boar Labs** | Calculator, Facts, Distance, Cohazard, Guard, Polyglot, Lunar, Daily Quiz, Nomad, Vitals, Press ([docs/labs-ios.md](docs/labs-ios.md)) |
+| **Plugins** | Calculator, Facts, Distance, Cohazard, Guard, Polyglot, Lunar, Daily Quiz, Nomad, Vitals, Press, Cards, and Designer in alpha ([docs/labs-ios.md](docs/labs-ios.md)) |
 | **Apple extras** | Face ID or Touch ID lock, "Ask BOAR" in Siri and Shortcuts, chats in Spotlight, dictation on iOS 26 |
 | **Mac** | The same sources built natively for macOS 26: one window, menus and shortcuts, Metal |
 
 ## Status
 
-BOAR for iPhone isn't on the App Store yet. The Android port (2.0.0-rc2) is done and tested on an
-iPhone. The current phase is the road to TestFlight: Android's look on every screen, performance on
-4 GB iPhones, and the App Store listing. The Mac app follows the iPhone release.
+BOAR for iPhone isn't on the App Store yet. It follows the Android app release by release: the
+Android 2.0.0 line is ported and tested on an iPhone, and the 2.1.0 changes are next. The Mac app
+follows the iPhone release.
 
 Want to try it before then? Build it from source.
 
-On an iPhone without a developer account, the simple edition comes as an IPA you can sideload:
-[Install BOAR Simple](docs/install-simple.md) (draft: not yet tested end to end on an iPhone).
+### BOAR Simple
+
+This repo builds a second iPhone app from the same code: **BOAR Simple**, a stripped-down edition
+(chat with text and voice, sources, a lock, a theme) where we try ideas before anything reaches the
+full app. It doesn't follow Android screen by screen, and it changes without notice. It comes as an
+IPA you can sideload on an iPhone without a developer account, from the
+[GitHub releases](https://github.com/sopa-agency/boar-ios-app/releases) tagged `simple-v*`:
+[Install BOAR Simple](docs/install-simple.md).
 
 ## Build from source
 
@@ -118,7 +124,7 @@ Exact commands, the repo layout and the rules for contributors: [AGENTS.md](AGEN
 | Path | What |
 |---|---|
 | [`Sources/`](Sources) | The engine, in Swift: routing, retrieval and packs, models, the answer pipeline, llama.cpp, Apple's model. No UI code. |
-| [`App/`](App) | The SwiftUI app: one source tree, two targets (`Boar` for iPhone and iPad, `BoarMac`) |
+| [`App/`](App) | The SwiftUI app: one source tree, three targets (`Boar` for iPhone and iPad, `BoarSimple`, `BoarMac`) |
 | [`Tests/`](Tests) | Swift Testing suites, including the golden parity tests |
 | [`Fixtures/`](Fixtures) | Golden fixtures from the Android engine, pinned in `Fixtures/SOURCE_SHA` |
 | [`docs/`](docs) | Labs, performance, the benchmark screen, and the privacy draft for iOS ([docs/legal/](docs/legal)) |

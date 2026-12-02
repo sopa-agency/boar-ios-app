@@ -2,7 +2,7 @@
 
 > **Draft for review.** Everything App Store Connect will ask for BOAR on iPhone, iPad and Mac, prepared before the
 > paid Apple account exists (phase 3), so the submission is copy and paste on launch day. Checked against this repo's
-> code on 2026-11-11. English first; the Portuguese listing waits (PT is backlog). No brand book or claims playbook is
+> code on 2026-11-11. Only the full app goes to the App Store; BOAR Simple stays a sideloaded IPA on GitHub. English first; the Portuguese listing waits (PT is backlog). No brand book or claims playbook is
 > published for BOAR yet: the copy only repeats what the README already claims and can be measured.
 
 ## App information
@@ -81,13 +81,13 @@ AES-GCM for locked chats, HTTPS for downloads), which Apple treats as exempt. No
 >
 > MORE
 > • Choose another model, or find one on Hugging Face.
-> • Boar Labs: optional experiments such as a calculator and Boar Press, which turns answers into a PDF.
+> • Plugins: optional extras such as a calculator and Press, which turns answers into a PDF.
 > • Siri and Shortcuts: "Ask BOAR".
 > • Light and dark themes.
 >
 > The library is made of Wikipedia articles (CC BY-SA 4.0). BOAR is open source (MIT).
 
-Before submitting, check every feature named above is in the build being sent (Labs list, Siri, photo import), and
+Before submitting, check every feature named above is in the build being sent (Plugins list, Siri, photo import), and
 replace nothing with a number that wasn't measured on a device.
 
 **Keywords** (100 max, commas, no spaces after them, no app names or trademarks):
