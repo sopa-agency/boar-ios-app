@@ -29,6 +29,14 @@ struct KeepGoingTests {
         #expect(pt == "Continuar")
     }
 
+    /// iPhone test, 2 Dec: "Continue" under "good morning" had the model ramble about the conversation itself.
+    @Test func aReplyToSmallTalkOffersNothing() {
+        for style in ["succinct", "detailed"] {
+            let n = KeepGoing.of(.init(style: style, hasSources: true, smallTalk: true), followUps: two)
+            #expect(n.step == nil && n.followUps.isEmpty, Comment(rawValue: style))
+        }
+    }
+
     @Test func fromTheModelInDetailedResearchThis() {
         #expect(KeepGoing.of(.init(style: "detailed", hasSources: true), followUps: two).step == .research)
     }

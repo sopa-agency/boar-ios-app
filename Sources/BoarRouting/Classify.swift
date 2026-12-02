@@ -47,6 +47,9 @@ public enum Classify {
     // ONE greeting phrase, trailing punctuation only; anchored per segment (see isGreeting), not per query.
     private static let greetingPhrase = JsRegex(
         #"^(hi|hiya|hello|hey+|hey there|howdy|g'?day|yo|sup|wake up|good (morning|afternoon|evening|night)|how(?:'s| is| are) it going|how goes it|how are you|what'?s (up|good)|thanks?( you)?|thank you|(thanks|thank you)( (so|very) much| a lot| again)?|many thanks|much appreciated|(i )?appreciate it|thx|ty|tysm|cheers|you'?re welcome|you bet|no problem|np|that (helps|helped)|that'?s (helpful|great|perfect)|sounds (good|great)|makes sense|got it|perfect|great|awesome|bye|goodbye|see ya|see you|cya|ttyl|talk (to you )?later|ok(ay)?|cool|nice"#
+            // A "test" message checks that the app answers (iPhone test, 2 Dec): as a question it searched the library and
+            // went on from the previous answer, so "teste" after a Great Wall question got the Great Wall again.
+            + #"|test(e|es|ing|ando)?( (1 2 3|123|1 2|um dois tr[eê]s))?"#
             // Portuguese and Spanish greetings, thanks and goodbyes (owner's list, Oct 20); each still the whole segment.
             + #"|oi+e?|ol[aá]|e a[ií]|eai|fala a[ií]|fala chefe|bom dia|boa (tarde|noite)|tudo (bem|bom|certo)|beleza|blz|obrigad[oa]( pela ajuda)?|obrigad[aã]o|valeu( demais)?|de nada|tmj|tchau|flw|at[eé] (mais|logo)"#
             + #"|hola|buenas|qu[eé] (tal|onda)|buenos d[ií]as|buenas (tardes|noches)|todo bien|por nada|de acuerdo|gracias|chao|hasta luego|nos vemos|adi[oó]s"#

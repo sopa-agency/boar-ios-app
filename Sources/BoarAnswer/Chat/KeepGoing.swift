@@ -32,9 +32,12 @@ public enum KeepGoing {
         /// The app kept it short on purpose (a health or seed-phrase question): no "deeper".
         public var keptShort: Bool
         public var hasSources: Bool
+        /// The reply to a greeting, thanks or "test" (`ShortAnswer.isSmallTalk` of the question): there is nothing to go on
+        /// from. "Continue" under "good morning" had the model ramble about the conversation (iPhone test, 2 Dec).
+        public var smallTalk: Bool
 
         public init(broken: Bool = false, instant: Bool = false, canBypass: Bool = false, style: String? = nil, deepResearch: Bool = false,
-                    cut: Bool = false, keptShort: Bool = false, hasSources: Bool = false) {
+                    cut: Bool = false, keptShort: Bool = false, hasSources: Bool = false, smallTalk: Bool = false) {
             self.broken = broken
             self.instant = instant
             self.canBypass = canBypass
@@ -43,6 +46,7 @@ public enum KeepGoing {
             self.cut = cut
             self.keptShort = keptShort
             self.hasSources = hasSources
+            self.smallTalk = smallTalk
         }
     }
 
@@ -66,7 +70,7 @@ public enum KeepGoing {
 
     /// The table of t9 0235, row by row.
     public static func of(_ a: Answer, followUps: [String]) -> Next {
-        if a.broken { return Next(step: nil, followUps: []) }
+        if a.broken || a.smallTalk { return Next(step: nil, followUps: []) }
         if a.instant { return Next(step: a.canBypass ? .ask : nil, followUps: []) }
         let step: Step? = if a.cut || a.deepResearch || a.keptShort {
             nil

@@ -15,6 +15,18 @@ struct SummarizeTests {
         }
     }
 
+    /// iPhone test, 2 Dec: the small model wrote "GreatWallHistoryMoon".
+    @Test func wordsRunTogetherGetTheirSpacesBack() {
+        #expect(Summarize.cleanTitle("GreatWallHistoryMoon") == "Great Wall History Moon")
+        #expect(Summarize.cleanTitle("\"MinorBurnTreatment\"") == "Minor Burn Treatment")
+        // Accented letters are letters too (review of #78).
+        #expect(Summarize.cleanTitle("HistóriaDaMuralhaDaChina") == "História Da Muralha Da China")
+        #expect(Summarize.cleanTitle("ReaçãoAlérgicaPicadaAbelha") == "Reação Alérgica Picada Abelha")
+        for kept in ["iPhone", "McDonald", "Treating A Minor Burn", "NASA Moon Landing", "BOAR"] {
+            #expect(Summarize.cleanTitle(kept) == kept, Comment(rawValue: kept))
+        }
+    }
+
     @Test func promptsAndSettingsAsSummarizeTs() async throws {
         // The recorded title input is English's: the phone's language decides a message that can't tell (AnswerLanguage),
         // so it is set here, not read from the Mac running the tests.

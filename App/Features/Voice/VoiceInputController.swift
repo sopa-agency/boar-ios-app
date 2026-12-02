@@ -70,6 +70,8 @@ final class VoiceInputController {
             } catch {
                 self.error = Self.message(error)
                 Self.log.error("dictation: \(String(describing: error), privacy: .public)")
+                // Whatever failed, the next tap starts clean instead of finding the transcriber still "running".
+                await voice.cancel()
             }
             if heard { onRecognized?() }
             state = .idle
@@ -102,7 +104,8 @@ final class VoiceInputController {
         case .microphonePermissionDenied?: String(localized: "BOAR needs the microphone for dictation. Allow it in Settings → Privacy & Security → Microphone.")
         case .speechUnavailable?, .unsupportedLocale?: String(localized: "On-device dictation isn't available on this \(Platform.deviceNoun).")
         case .assetsUnavailable?: String(localized: "The English speech model couldn't be downloaded. Try again when online.")
-        default: error.localizedDescription
+        // The rest (no audio format, already running, the recognizer's own errors) read as "error 5" to the user.
+        default: String(localized: "Dictation stopped unexpectedly. Tap the microphone to try again.")
         }
     }
 }

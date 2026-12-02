@@ -35,6 +35,16 @@ struct AnswerPathTests {
         }
     }
 
+    /// iPhone test, 2 Dec: "teste" searched the library and went on from the previous answer (the Great Wall).
+    @Test func aTestMessageIsSmallTalkButAQuestionAboutATestIsNot() {
+        for q in ["teste", "Teste!", "test", "testing", "testando", "teste 123", "testing 1 2 3", "oi, teste"] {
+            #expect(AnswerPath.isSmallTalk(q), "\(q)")
+        }
+        for q in ["teste de gravidez", "what is a Turing test?", "test cricket", "como funciona o teste do pezinho?"] {
+            #expect(!AnswerPath.isSmallTalk(q), "\(q)")
+        }
+    }
+
     @Test func aGreetingWithAQuestionOrAWordThatCanStartARequestIsNotSmallTalk() {
         for q in ["oi, compare X e Y", "hola, resume este PDF", "bonjour, qui était Napoléon?", "show", "later", "bitte",
                   "vale", "top", "boa tarde, qual a capital da Austrália?"] {
