@@ -4136,6 +4136,16 @@
         }
       }
     },
+    "Dictation stopped unexpectedly. Tap the microphone to try again." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ditado parou de repente. Toque no microfone para tentar de novo."
+          }
+        }
+      }
+    },
     "Did astronauts walk on the Moon before 1970?" : {
       "localizations" : {
         "pt" : {
