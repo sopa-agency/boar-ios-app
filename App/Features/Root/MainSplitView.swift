@@ -6,11 +6,15 @@ struct MainSplitView: View {
     let chat: ChatController
     @State private var compactColumn: NavigationSplitViewColumn = .detail
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+    #if os(iOS)
+    /// Read here, outside the split: inside it the sidebar column can report compact on a full-screen iPad (review of #79).
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
 
     var body: some View {
         @Bindable var model = model
         NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
-            SessionsSidebar(chat: chat)
+            SessionsSidebar(chat: chat, themed: listThemed)
                 #if os(macOS)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 320)
                 #else
@@ -36,6 +40,15 @@ struct MainSplitView: View {
             }
         }
         .debugSidebar($compactColumn)
+    }
+
+    /// The chat list is a screen of its own (iPhone, or an iPad app in a narrow window): it takes the theme's colors.
+    private var listThemed: Bool {
+        #if os(iOS)
+        sizeClass == .compact
+        #else
+        false
+        #endif
     }
 }
 

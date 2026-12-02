@@ -18,15 +18,10 @@ struct SessionsSidebar: View {
     @State private var pendingDelete: ChatSession?
     @State private var undoTask: Task<Void, Never>?
 
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
     /// The list in the theme's colors and fonts, as the chat and Settings are (iPhone test of BOAR Simple, 2 Dec: Dark
     /// showed the chat list black and gray beside a Moonlight-blue chat). Only where the list is a screen of its own: a
     /// selected row beside its chat (iPad, regular width) keeps the system highlight, which a row background would hide.
-    private var themed: Bool { sizeClass == .compact }
-    #else
-    private let themed = false
-    #endif
+    let themed: Bool
 
     /// The saved chats without the one waiting for its Undo.
     private var kept: [ChatSession] { model.sessions.filter { $0.id != pendingDelete?.id } }
