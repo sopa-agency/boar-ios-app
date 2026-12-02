@@ -173,11 +173,16 @@ public actor VoiceTranscriber {
         guard engine == nil, analyzer == nil else { throw VoiceTranscriberError.alreadyRunning }
         guard await AVAudioApplication.requestRecordPermission() else { throw VoiceTranscriberError.microphonePermissionDenied }
         do {
-            return try await startedMicrophone()
+            // Cancelled while the permission prompt was up (it makes the scene inactive, and that cancels dictation) or by a
+            // send: cancel() ran before anything existed, so stop here rather than turn the microphone on for nobody.
+            try Task.checkCancellation()
+            let stream = try await startedMicrophone()
+            try Task.checkCancellation()
+            return stream
         } catch {
             // A start that failed halfway kept its analyzer (or engine), so every later tap threw alreadyRunning and hid the
             // real error (iPhone test, 2 Dec: "VoiceTranscriberError error 5" on each try).
-            Self.log.error("microphone start failed: \(String(describing: error), privacy: .public)")
+            if !(error is CancellationError) { Self.log.error("microphone start failed: \(String(describing: error), privacy: .public)") }
             await cancel()
             #if os(iOS)
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

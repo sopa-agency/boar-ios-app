@@ -17,8 +17,8 @@ public enum Summarize {
         return line.isEmpty ? "New chat" : line
     }
 
-    private static let gluedWords = Rx("^(?:[A-Z][a-z]+){3,}\\z")
-    private static let wordStart = Rx("(?<=[a-z])(?=[A-Z])")
+    private static let gluedWords = Rx("^(?:\\p{Lu}\\p{Ll}+){3,}\\z")
+    private static let wordStart = Rx("(?<=\\p{Ll})(?=\\p{Lu})")
 
     /// "No punctuation" read as no spaces either: the small model titled a Great Wall chat "GreatWallHistoryMoon" (iPhone
     /// test, 2 Dec). Three or more capitalized words run together get their spaces back; "iPhone" or "McDonald" stay.
