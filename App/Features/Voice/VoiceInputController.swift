@@ -80,8 +80,9 @@ final class VoiceInputController {
                 }
             } catch is CancellationError {
             } catch {
-                self.error = Self.message(error)
                 Self.log.error("dictation: \(String(describing: error), privacy: .public)")
+                // A cancelled start failing late says nothing over the dictation that replaced it (review of #79).
+                if run == current { self.error = Self.message(error) }
                 // Whatever failed, the next tap starts clean instead of finding the transcriber still "running".
                 await voice.cancel()
             }
