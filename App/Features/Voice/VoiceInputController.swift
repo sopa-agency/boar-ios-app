@@ -80,8 +80,10 @@ final class VoiceInputController {
 
     /// Ends the dictation; the last words are finalized into the text.
     func stop() {
-        guard state == .listening || state == .preparing else {
-            if case .installing = state { cancel() }
+        // Still preparing, nothing heard yet: a second tap means "never mind". stop() found nothing to stop then, and the
+        // microphone came on anyway once the start finished (review of #78). cancel() ends the start (it checks).
+        guard state == .listening else {
+            if state == .preparing { cancel() } else if case .installing = state { cancel() }
             return
         }
         state = .finishing
