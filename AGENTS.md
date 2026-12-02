@@ -1,15 +1,28 @@
 # boar-ios — native iOS BOAR
 
-TL;DR: SwiftUI app + a Swift port of the android-native Kotlin engine. The Android app is the product and leads; iOS follows it in behaviour, screens and look. The golden fixtures in `Fixtures/golden/` are the parity contract. Apple AI frameworks plug in behind one model seam in `BoarCore`. iOS first; the Mac target comes after the iPhone app is on the App Store.
+TL;DR: SwiftUI app + a Swift port of the android-native Kotlin engine. The Android app is the product and leads; the full iOS app follows it in behaviour, screens and look. The golden fixtures in `Fixtures/golden/` are the parity contract. Apple AI frameworks plug in behind one model seam in `BoarCore`. iOS first; the Mac target comes after the iPhone app is on the App Store.
+
+## Two editions, one source tree
+
+| | **BOAR** (target `Boar`) | **BOAR Simple** (target `BoarSimple`) |
+|---|---|---|
+| Role | The official app, headed for the App Store | Biel's test bed: a stripped-down app where he tries what he wants |
+| Follows | Android `main`, commit by commit (Rules below) | Biel's calls; Android parity isn't required |
+| Ships as | App Store (not yet); releases tagged `ios-v*` | Unsigned IPA on GitHub: a `simple-v<major>.<minor>[.<patch>]` tag on a `main` commit runs `.github/workflows/simple-ipa.yml` and cuts a prerelease ([docs/install-simple.md](docs/install-simple.md)) |
+| Bundle id | `team.sopa.boar.native` | `team.sopa.boar.native.simple` (installs beside the full app, own data) |
+
+- Both are built from the same `App/` sources on `main`; there is no long-lived branch per edition. BoarSimple adds the `BOAR_SIMPLE` compilation condition, and the places that compose screens ask `Edition` (`App/Sources/Platform/Edition.swift`).
+- A Simple experiment never changes the full app: put it behind `Edition.isSimple` (or `#if BOAR_SIMPLE`), and build both targets before calling it done. An engine change for Simple's sake must keep the golden tests green.
+- If a Simple experiment should reach the full app, it goes to Android first ([rferrari/boar-app](https://github.com/rferrari/boar-app)) and comes back as a port.
 
 ## Setup
 
 - **Owner: Biel** (GitHub `Bielcx`). Contributions go through PRs.
 - **Machine-specific notes:** if a git-ignored `AGENTS.local.md` exists, read it after this file (build host, signing team, test devices, private links).
 - **Never commit personal or infrastructure data** to this public repo: hostnames, IPs, usernames, SSH key paths, device UDIDs, Apple Team IDs, keychain/password paths, private links or chat ids. Put them in `AGENTS.local.md`, a git-ignored `Local.xcconfig`, or `~/.config/boar/local.env` (read by the scripts).
-- **Android reference:** `rferrari/boar-app`, branch **`main`** (android-native was merged into main; 2.0.0-rc2 on 2026-10-25). Local clone at `../boar-app` with remote `upstream`; Biel can't push there. Run `git -C ../boar-app fetch upstream` before reading it.
-- **Status (2026-11-05): phase 2, port of Android rc2, done**, on branch `port/android-rc2` (pushed, no PR yet). Ported: engine (golden fixtures green against rc2), Personal Files, robustness (25 MB cap, free memory in the background, load guard), Settings, Portuguese for every string, Boar Labs core + Calculator, Facts, Distance, Cohazard, Guard, Polyglot, Lunar, Daily Quiz, Nomad, Vitals, Press (`docs/labs-ios.md`). Hands-on test on Biel's iPhone 14 Pro passed on 2026-11-05 (Qwen3 1.7B at 14–19 tok/s; Labs, Personal Files, Nomad, Vitals, memory release; jetsam limit 3 GB). Boar Designer moved to phase 3 (Biel, 2026-11-05): Image Playground vs sd.cpp in-process is decided after phase 3 measures memory (3 GB jetsam limit on the 6 GB iPhone). Old catalog keys: `scripts/prune-strings.py` after clean builds of both apps. Language focus (Biel, 2026-11-05): English first; Portuguese is backlog (keep new strings translated when cheap, don't spend work on PT quality). Big Boar goes to phase 3; Wisp stays paused as on Android.
-- Git: line endings are LF (`core.autocrlf false` in this clone; keep it). Commit in small steps, then stop and wait for Biel's OK; open a PR only when he asks.
+- **Android reference:** `rferrari/boar-app`, branch **`main`** (2.1.0 on 2026-12-02). Local clone at `../boar-app` with remote `upstream`; Biel can't push there. Run `git -C ../boar-app fetch upstream` before reading it. `Fixtures/SOURCE_SHA` is the Android commit the port has caught up to.
+- **Language:** English first. Every new string still gets Portuguese (reuse Android's wording), but PT quality is backlog. Old catalog keys: `scripts/prune-strings.py` after clean builds of every app target.
+- Git: line endings are LF (`core.autocrlf false` in this clone; keep it). Commit in small steps, then stop and wait for Biel's OK; open a PR only when he asks. Merged branches are deleted on GitHub automatically.
 - **Testing without a device:** Without a device, test on the iPhone 17 simulator instead: GGUFs in `~/shared-models/models` are APFS-cloned into the app container's `Library/Application Support/BOAR/models/`; debug launch arguments drive the app without taps (`-uiImport <file>`, `-uiStyle <id>`, `-uiAsk "q1 || q2"`, `-uiScreen <name>` incl. `lab-<id>` and `source-reader`, and any setting as `-boar.settings.<key> <json>`); answers are read from the chat SQLite. Killing the app (relaunch, reinstall) less than a minute after a model loaded counts as a load kill and blocks the model: wait 60 s or answer once before, or remove `boar.settings.loadCrashedIds` from the app's preferences plist (keys contain dots: edit with Python's plistlib, then `killall cfprefsd` in the simulator).
 
 
@@ -21,6 +34,7 @@ bash scripts/fetch-llama.sh                                              # pinne
 swift test --scratch-path .build/<your-name> --filter <Target>Tests      # engine tests on the Mac host
 bash scripts/test.sh --scratch-path .build/<your-name>                  # whole package: timing suite (LabTimingTests) runs alone after the rest
 xcodegen generate && xcodebuild -project Boar.xcodeproj -scheme Boar -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath .build/DerivedData build
+xcodebuild -project Boar.xcodeproj -scheme BoarSimple -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath .build/DerivedData build   # BOAR Simple
 xcodebuild -project Boar.xcodeproj -scheme BoarMac -destination 'platform=macOS' -derivedDataPath .build/DerivedData CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build   # native Mac app (ad-hoc signed, sandboxed)
 ```
 
@@ -36,26 +50,26 @@ xcodebuild -project Boar.xcodeproj -scheme BoarMac -destination 'platform=macOS'
 | `Sources/BoarLlama` | llama.cpp session over the C API, conforms to the model seam | `Engine.kt`, `cpp/boar_jni.cpp` |
 | `Sources/BoarAppleAI` | Apple on-device model (Foundation Models) and iOS 27 extras behind the same seam | — |
 | `Sources/BoarRemote` | "Mac on Your Network": llama-server on another computer (OpenAI-compatible streaming) behind the same seam; only generation goes there, search and chats stay on the device | — |
-| `App/` | SwiftUI app (XcodeGen `project.yml`): one source tree, two targets, `Boar` (iOS/iPadOS) and `BoarMac` (native macOS, `App/Mac/` holds its plist and entitlements) | `app/src/main/java/.../` |
+| `App/` | SwiftUI app (XcodeGen `project.yml`): one source tree, three targets, `Boar` (iOS/iPadOS), `BoarSimple` (iOS/iPadOS, see Two editions) and `BoarMac` (native macOS, `App/Mac/` holds its plist and entitlements) | `app/src/main/java/.../` |
 | `Fixtures/golden/` | golden fixtures copied from android-native at `Fixtures/SOURCE_SHA` | `engine/src/test/` |
 
 `.ref/` is a read-only copy of the Kotlin source (refresh with `scripts/sync-reference.sh`). Never edit it.
 
 ## Rules
 
-- **Android leads.** Every Android change on `upstream/main` is either ported or skipped with a written reason. Weekly: `scripts/sync-reference.sh` (now defaults to `upstream/main`), list the android-native commits since `Fixtures/SOURCE_SHA`, port them. On 2026-11-04 the fixtures moved from `f174f35c` (2026-10-15) to `6c52c623` (2.0.0-rc2, 2026-10-25) and every golden suite passes; the engine ports so far are routing, Personal Files retrieval, answer styles and Deep Research's follow-ups. Still open from that range: the app side of Personal Files, the labs listed as not ported in `docs/labs-ios.md`, PIN erase, memory release, and the rest of the UI. Some were ported before the hand-over, so compare behaviour, not commit counts.
+- **Android leads (full app).** Every Android change on `upstream/main` is either ported or skipped with a written reason in the PR that catches up. Weekly: `scripts/sync-reference.sh` (defaults to `upstream/main`), list the android-native commits since `Fixtures/SOURCE_SHA` (`git -C ../boar-app log --no-merges --reverse <sha>..upstream/main -- android-native`), port them by feature, then move `SOURCE_SHA` and the fixtures forward. Compare behaviour, not commit counts: some changes were ported before the commits that carry them.
 - **Parity first.** Port behaviour exactly, including string handling, regex semantics, rounding and ordering. Each Kotlin golden test gets a Swift Testing counterpart that reads the same fixture. A failing golden is a bug in the port, never a reason to edit the fixture.
 - Tests find fixtures relative to `#filePath` (repo root → `Fixtures/golden`), no SwiftPM resources.
 - The engine (`Sources/*`) never imports SwiftUI or UIKit and never imports from `App/`.
 - Swift 6 language mode, strict concurrency. Async/await; token streams are `AsyncThrowingStream`; mutable shared state lives in actors. No Combine, no completion handlers in new code.
-- Tests use Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest. The one exception is the UI smoke test in `UITests/` (target BoarUITests), which uses XCTest because Swift Testing can't drive `XCUIApplication`.
+- Tests use Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest. The one exception is the UI tests in `UITests/` (target BoarUITests), which use XCTest because Swift Testing can't drive `XCUIApplication`.
 - Logging: `os.Logger(subsystem: "team.sopa.boar", category: <module>)`, no `print`.
 - Deployment target iOS 18.0 (2026-10-19, for testers on iOS 18; the Mac target stays 26.0). iOS 26 APIs (Liquid Glass, Foundation Models, SpeechAnalyzer, RecognizeDocumentsRequest, navigationSubtitle, safeAreaBar, close-role buttons) go behind `#available(iOS 26.0, *)` or the shims in `App/Sources/Platform/PlatformModifiers.swift` (`glassOrMaterial`, `prominentGlassButtonStyle`, `bottomBar`, `navigationSubtitleIfAvailable`, `SheetCloseButton`); dictation goes through `Dictation` (unsupported before 26). iOS 27 APIs (Core AI, Spotlight search tool, image prompts, the Foundation Models `LanguageModel` protocol) go behind `if #available(iOS 27, macOS 27, *)`.
 - Dependencies: llama.cpp XCFramework and zstd only. No third-party UI or utility packages.
 
 ## App conventions (Apple patterns)
 
-**Android's look, Apple's pieces** (Biel, 2026-11-04; replaces r4to's "stock Apple UI, no brand"). Someone holding both phones sees the same app; an iPhone user still gets iPhone behaviour.
+**Android's look, Apple's pieces.** Someone holding both phones sees the same app; an iPhone user still gets iPhone behaviour.
 
 - **Same as Android:** screens and their order, flows, copy (EN and PT), the Boar icon pack, the mascot where Android shows it, the themes and their tokens (`ui/theme/ThemeTokens.kt`, `Theme.kt`, `ExtraThemes.kt` in `.ref/android-native/app/...`), the BOAR fonts (`res/font`), accents and glyphs. Compare each screen with an Android capture side by side before calling it done.
 - **Apple's pieces:** navigation and back gestures, sheets, lists and forms, keyboard and text input, menus, the share sheet, file and photo pickers, Face ID, haptics, Dynamic Type, VoiceOver, and Liquid Glass where the system applies it. Never draw Android chrome (Material top bars, FABs, snackbars, ripples) on iOS.
@@ -65,11 +79,11 @@ xcodebuild -project Boar.xcodeproj -scheme BoarMac -destination 'platform=macOS'
 - SwiftUI + Observation: `@Observable` models injected with `.environment`, `@State` for view-owned state, `@Bindable` for bindings. No `ObservableObject`.
 - Navigation: `NavigationSplitView` (sessions sidebar → chat), `NavigationStack` inside; sheets for setup/settings flows; `Form` for settings; `ContentUnavailableView` for empty states; `ShareLink`; `.fileImporter` and `PhotosPicker` for documents.
 - Standard system components so Liquid Glass applies; no custom navigation chrome. SF Symbols, Dynamic Type, VoiceOver labels, light and dark.
-- Strings in a String Catalog (`Localizable.xcstrings`), English source, **Portuguese required** for every new string (Android's PT is in `res/values-pt/strings*.xml`; reuse its wording). Every string had PT on 2026-11-04. `xcodebuild` doesn't add new keys to the catalog: compare the build's `*.stringsdata` with the catalog to find missing ones. Answer style names come from `personalities.json` and are catalog keys added by hand (`Personality.displayLabel`). The language follows the system (iOS Settings → BOAR → Language).
+- Strings in a String Catalog (`Localizable.xcstrings`), English source, Portuguese for every new string (Android's PT is in `res/values-pt/strings*.xml`; reuse its wording). `xcodebuild` doesn't add new keys to the catalog: compare the build's `*.stringsdata` with the catalog to find missing ones. Answer style names come from `personalities.json` and are catalog keys added by hand (`Personality.displayLabel`). The language follows the system (iOS Settings → BOAR → Language).
 - Security: PIN lock becomes LocalAuthentication (Face ID / passcode); secrets in the Keychain; CryptoKit for the text cipher.
 - Downloads: background `URLSession`; models live in Application Support, excluded from backup.
 - Voice: SpeechAnalyzer / SpeechTranscriber on device. OCR: Vision document recognition. Siri: App Intents + App Shortcuts ("Ask BOAR").
-- Bundle id `team.sopa.boar.native` for now (it coexisted with the old Expo build). The final id is a phase-0 decision and can't change after the first App Store Connect upload. The signing team comes from the git-ignored `Local.xcconfig` (r4to's copy didn't come with the repo; Biel's is made in phase 1).
+- Bundle ids: `team.sopa.boar.native` (full) and `team.sopa.boar.native.simple`. The full app's final id is still open and can't change after the first App Store Connect upload. The signing team comes from the git-ignored `Local.xcconfig`.
 
 ## Mac app
 
@@ -81,7 +95,7 @@ xcodebuild -project Boar.xcodeproj -scheme BoarMac -destination 'platform=macOS'
 - llama.cpp uses Metal on the Mac by default (`BOAR_METAL=0` turns it off).
 - UI capture without stealing focus: `scripts/mac-capture.sh <out> chat,models [light|dark]` (launches a second, demo instance in the background with `-uiDemo -uiScreen … -uiSnapshot 7 -uiAppearance <mode>` at 1240×800, or `EXTRA="-uiSize 1040x600"`), captures only its window with `screencapture -l`, and quits only demo instances). The Settings and About windows are separate scenes: capture them live.
 
-## Boar Labs
+## Plugins (formerly Boar Labs)
 
 - Android's `app/src/labs/plugins/<id>` maps to `App/Features/Labs/Plugins/<Name>Lab.swift` (registered in `Labs.registry`, same `order` as `plugin.properties`); the lab's logic goes in the engine with its Kotlin test ported. `docs/labs-ios.md` lists what's ported, the deliberate differences and what each remaining lab would take.
 - Slots: `answerTool` (before the model, `LabTools.slotRank` order: Cohazard, Polyglot, then the grid), `answerCheck` (a finished model answer, `LabTools.checksAnswer`), or only a page (`content()`, sections in the lab page's Form). A classified tile with code takes it as `inner` (the Daily Quiz).

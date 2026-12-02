@@ -4,6 +4,10 @@
 > (version 0.9.1, 20 October 2026). It says it will cover the iPhone version before one is released. This file lists
 > what that policy has to say differently or add for the iOS and Mac apps, checked against this repo's code on
 > 2026-11-06, so the policy's owners can merge it there. The App Store also needs the policy's public URL.
+>
+> It covers the full app (`Boar`, `BoarMac`). BOAR Simple, the sideloaded test edition, collects less: it can't turn on
+> "Mac on Your Network" and never asks for the local network, and its plugins are only Calculator, Distance,
+> Facts and the carbon-monoxide alert.
 
 ## Already true on iOS, same words as Android
 

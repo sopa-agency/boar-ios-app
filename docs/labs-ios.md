@@ -1,6 +1,7 @@
 # Plugins on iOS (formerly Boar Labs)
 
-Where each Android lab stands on iOS (2026-11-05), and what the rest would take. Android's labs live in
+Where each Android lab stands in the full iOS app, and what the rest would take. BOAR Simple keeps only Calculator,
+Distance, Facts and the carbon-monoxide alert, as instant answers with no page (`Edition.simplePlugins`). Android's labs live in
 `app/src/labs/plugins/<id>` (one folder per lab, `plugin.properties` for id, order and status); the iOS labs are
 `App/Features/Labs/Plugins/<Name>Lab.swift`, registered in `Labs.registry`, with their logic in the engine
 (`Sources/BoarRouting`, `Sources/BoarAnswer/Labs`, `Sources/BoarRAG`) and the Kotlin tests ported next to it.
@@ -160,7 +161,7 @@ restart after a crash in a lab (an iOS app can't relaunch itself; the next launc
 
 ## Not ported: what each would take
 
-### Boar Designer (`image`): possible, large, with a decision first
+### Boar Designer (`image`): alpha on Image Playground; Android's own engine not ported
 
 **Decided 2026-11-12 (Biel):** Image Playground, offered only where Apple Intelligence is on (iOS 18+, iPhone 15 Pro and
 later); no in-process engine, as 683 MB for this lab isn't worth it. The rest of this section is the analysis behind it.
@@ -233,9 +234,6 @@ experts from storage.
 - Needs BigMoeOnEdge built as an XCFramework behind the model seam, like `BoarLlama`.
 - Mapping a 12 GB file on an iPhone likely needs the extended virtual addressing entitlement (and maybe the increased
   memory limit one); whether a free Personal Team can sign them is unchecked. Speed on the iPhone 14 Pro is unknown.
-- Recommendation: leave it for phase 3, after the paid developer account, with a measured run on the cabled iPhone.
-- **Decided 2026-11-12 (Biel):** the last item of the full version. Measured on the iPhone once the paid account exists;
-  if it doesn't run well, the full version ships without it.
 
 ### Boar Wisp (`colibri`): skip, as Android does
 
