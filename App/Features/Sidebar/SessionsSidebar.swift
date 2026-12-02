@@ -18,6 +18,16 @@ struct SessionsSidebar: View {
     @State private var pendingDelete: ChatSession?
     @State private var undoTask: Task<Void, Never>?
 
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The list in the theme's colors and fonts, as the chat and Settings are (iPhone test of BOAR Simple, 2 Dec: Dark
+    /// showed the chat list black and gray beside a Moonlight-blue chat). Only where the list is a screen of its own: a
+    /// selected row beside its chat (iPad, regular width) keeps the system highlight, which a row background would hide.
+    private var themed: Bool { sizeClass == .compact }
+    #else
+    private let themed = false
+    #endif
+
     /// The saved chats without the one waiting for its Undo.
     private var kept: [ChatSession] { model.sessions.filter { $0.id != pendingDelete?.id } }
 
@@ -53,60 +63,66 @@ struct SessionsSidebar: View {
     var body: some View {
         @Bindable var model = model
         List(selection: $model.selection) {
-            // BOAR Simple's sidebar is the chat list only: no Knowledge, Models or Plugins rows.
-            if !Edition.isSimple {
-                Section {
-                    ForEach(AppScreen.sidebarCases) { screen in
-                        Label(screen.title, icon: screen.symbol)
-                            .tag(SidebarItem.screen(screen))
-                    }
-                    // Android's drawer entry: only while Boar Labs is on (Settings → Advanced).
-                    if Labs.shared.labsOn {
-                        Label(AppScreen.labs.title, icon: AppScreen.labs.symbol)
-                            .tag(SidebarItem.screen(.labs))
+            Group {
+                // BOAR Simple's sidebar is the chat list only: no Knowledge, Models or Plugins rows.
+                if !Edition.isSimple {
+                    Section {
+                        ForEach(AppScreen.sidebarCases) { screen in
+                            Label(screen.title, icon: screen.symbol)
+                                .tag(SidebarItem.screen(screen))
+                        }
+                        // Android's drawer entry: only while Boar Labs is on (Settings → Advanced).
+                        if Labs.shared.labsOn {
+                            Label(AppScreen.labs.title, icon: AppScreen.labs.symbol)
+                                .tag(SidebarItem.screen(.labs))
+                        }
                     }
                 }
-            }
 
-            if searchable {
-                Section {
-                    TextField("Search Chats", text: $query)
-                        .focused($searching)
-                        .submitLabel(.search)
-                        .autocorrectionDisabled()
-                        .accessibilityLabel("Search Chats")
-                }
-            }
-            if groups.isEmpty {
-                Section {
-                    if kept.isEmpty {
-                        Text("Your chats appear here.")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("No chats match.")
-                            .foregroundStyle(.secondary)
+                if searchable {
+                    Section {
+                        TextField("Search Chats", text: $query)
+                            .focused($searching)
+                            .submitLabel(.search)
+                            .autocorrectionDisabled()
+                            .accessibilityLabel("Search Chats")
                     }
-                } header: {
-                    Text("Chats")
-                } footer: {
-                    Label("Works without internet", icon: Symbols.offline)
                 }
-            }
-            ForEach(groups, id: \.group) { entry in
-                Section {
-                    ForEach(entry.sessions) { session in
-                        row(session)
-                    }
-                } header: {
-                    Text(title(entry.group))
-                } footer: {
-                    if entry.group == groups.last?.group {
+                if groups.isEmpty {
+                    Section {
+                        if kept.isEmpty {
+                            Text("Your chats appear here.")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("No chats match.")
+                                .foregroundStyle(.secondary)
+                        }
+                    } header: {
+                        Text("Chats")
+                    } footer: {
                         Label("Works without internet", icon: Symbols.offline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                ForEach(groups, id: \.group) { entry in
+                    Section {
+                        ForEach(entry.sessions) { session in
+                            row(session)
+                        }
+                    } header: {
+                        Text(title(entry.group))
+                    } footer: {
+                        if entry.group == groups.last?.group {
+                            Label("Works without internet", icon: Symbols.offline)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
+            .modifier(SidebarRows(themed: themed))
         }
         .listStyle(.sidebar)
+        .modifier(SidebarTheme(themed: themed))
         // Android's drawer footer: the bars stay at the bottom while the chats scroll.
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
@@ -303,5 +319,23 @@ private struct UndoBar: View {
         .background(.bar)
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// The chat list's background and text in the theme (`themed`), or the system sidebar's.
+private struct SidebarTheme: ViewModifier {
+    let themed: Bool
+
+    func body(content: Content) -> some View {
+        if themed { content.boarListBackground().boarFormText() } else { content }
+    }
+}
+
+/// The chat list's rows on the theme's cards (`themed`).
+private struct SidebarRows: ViewModifier {
+    let themed: Bool
+
+    func body(content: Content) -> some View {
+        if themed { content.boarListRows() } else { content }
     }
 }
