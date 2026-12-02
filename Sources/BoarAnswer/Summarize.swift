@@ -13,8 +13,17 @@ public enum Summarize {
     /// generateSessionTitle's clean-up: first line, edge quotes removed, at most 60 characters; "New chat" when empty.
     public static func cleanTitle(_ text: String) -> String {
         let stripped = edgeQuote.replace(JsString.trim(text), with: "")
-        let line = stripped.components(separatedBy: "\n")[0].u16Take(60)
+        let line = unglued(stripped.components(separatedBy: "\n")[0]).u16Take(60)
         return line.isEmpty ? "New chat" : line
+    }
+
+    private static let gluedWords = Rx("^(?:[A-Z][a-z]+){3,}\\z")
+    private static let wordStart = Rx("(?<=[a-z])(?=[A-Z])")
+
+    /// "No punctuation" read as no spaces either: the small model titled a Great Wall chat "GreatWallHistoryMoon" (iPhone
+    /// test, 2 Dec). Three or more capitalized words run together get their spaces back; "iPhone" or "McDonald" stay.
+    static func unglued(_ title: String) -> String {
+        gluedWords.containsMatch(in: title) ? wordStart.replace(title, with: " ") : title
     }
 
     public static func title(_ generator: any StageGenerator, firstUserMessage: String, timeoutMs: Int64? = nil) async throws -> String {
