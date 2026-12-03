@@ -104,9 +104,9 @@ final class AppModel {
     private var boarverse: Bool { services?.vault.enabled ?? Self.launchBoarverse }
     private static let launchBoarverse: Bool = {
         #if DEBUG
-        if DebugLaunch.boarverse { return LabsBuild.experimental }
+        if DebugLaunch.boarverse { return TruffleVault.available }
         #endif
-        return LabsBuild.experimental && AppPaths.defaults.bool(forKey: TruffleVault.enabledKey)
+        return TruffleVault.isOn(stored: AppPaths.defaults.object(forKey: TruffleVault.enabledKey) as? Bool)
     }()
 
     /// BOAR Simple offers System, Light and Dark: any other stored theme shows as System.

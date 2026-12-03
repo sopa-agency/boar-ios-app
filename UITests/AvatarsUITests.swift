@@ -1,7 +1,7 @@
 import XCTest
 
-/// Boar Avatars by the normal path: Boarverse on in Experimental, the grid from Settings, an avatar equipped there and back
-/// to BOAR's own from the Display row; Boarverse off again at the end (it's stored outside the demo's files).
+/// Boar Avatars by the normal path: Boarverse on with no switch (hidden since Nov 28, 88fe258b), the grid from Settings,
+/// an avatar equipped there and back to BOAR's own from the Display row.
 final class AvatarsUITests: BoarUITestCase {
     func testSwitchGridEquip() {
         // Cosmo unlocked on top of what the first open gives (tactical, and stealth and hacker in a debug build).
@@ -11,10 +11,8 @@ final class AvatarsUITests: BoarUITestCase {
         tap(button("Settings"), "Settings")
         XCTAssertTrue(app.navigationBars[L("Settings")].waitForExistence(timeout: 5), "Settings didn't open")
 
-        // Boarverse, in Display & Theme.
-        let boarverse = reveal(app.switches["settings.boarverse"].firstMatch, "Boarverse")
-        if boarverse.value as? String != "1" { tapSwitch(boarverse) }
-        XCTAssertTrue(waitValue(boarverse) { $0 == "1" }, "Boarverse didn't turn on")
+        // Boarverse is on with no switch in Display & Theme.
+        XCTAssertFalse(app.switches["settings.boarverse"].exists, "the Boarverse switch is shown")
 
         // The grid: the count, then Cosmo equipped.
         tap(app.buttons["settings.avatars"].firstMatch, "Open Boar Avatars")
@@ -38,12 +36,6 @@ final class AvatarsUITests: BoarUITestCase {
         okIconAlert()
         XCTAssertTrue(app.buttons["vault.pick.boar"].firstMatch.isSelected, "BOAR's own isn't picked")
         auditLabels("settings with avatars")
-
-        // Off again: the avatar section goes away.
-        let off = reveal(app.switches["settings.boarverse"].firstMatch, "Boarverse")
-        tapSwitch(off)
-        XCTAssertTrue(waitValue(off) { $0 == "0" }, "Boarverse didn't turn off")
-        XCTAssertFalse(app.buttons["settings.avatars"].exists, "Boar Avatars still in Settings with Boarverse off")
     }
 
     /// A build with BOAR_LAUNCHER_ICONS switches the app icon at Equip, and iOS says so in an alert of its own: OK it

@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Display & theme (android SettingsScreen): the theme (System plus Android's picker: Campfire, Moonlight, and Boar
 /// Avatars' while Boarverse is on), the Boar Avatar strip while Boarverse is on (android `AvatarPicker`, under the
-/// theme; no section of its own), haptics, speed while answering, and the Boarverse switch (android 2.1.0: here, no
-/// Experimental section any more).
+/// theme; no section of its own), haptics, speed while answering, and the Boarverse switch while it's shown (android
+/// 2.1.0: here, no Experimental section any more; hidden since Nov 28, 88fe258b, with Boarverse on).
 struct SettingsDisplaySection: View {
     @Environment(AppModel.self) private var model
     let bridge: SettingsBridge
@@ -31,8 +31,8 @@ struct SettingsDisplaySection: View {
             Toggle(isOn: bridge.binding({ $0.showLiveSpeed }, { $0.showLiveSpeed = $1 })) {
                 SettingsLabel("Show speed while answering", symbol: "speedometer")
             }
-            // Boarverse: Boar Avatars to unlock and wear, only in a build with plugins.
-            if let vault, LabsBuild.experimental {
+            // Boarverse: Boar Avatars to unlock and wear; the switch is hidden and Boarverse on since Nov 28 (adam).
+            if let vault, TruffleVault.switchShown, TruffleVault.available {
                 Toggle(isOn: Binding(get: { vault.enabled }, set: { vault.setEnabled($0) })) {
                     SettingsLabel("Boarverse", symbol: Symbols.avatars)
                 }
@@ -46,7 +46,7 @@ struct SettingsDisplaySection: View {
             BoarFooter {
                 Text("System follows your \(Platform.deviceNoun)'s appearance: Moonlight when dark, Paper when light.")
                 Text("Tokens per second, at the top of the chat while BOAR writes.")
-                if vault != nil, LabsBuild.experimental {
+                if vault != nil, TruffleVault.switchShown, TruffleVault.available {
                     Text("Unlock boar avatars as you use BOAR and wear them in the chat; some unlock new themes.")
                 }
                 // android ThemePicker: how many themes Boar Avatars still keeps closed.
