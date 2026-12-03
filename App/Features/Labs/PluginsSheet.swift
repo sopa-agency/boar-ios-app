@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The chat header icon's sheet (android `LabHooks.HeaderBadges`): the last three plugins used among those on, newest
-/// first, each opening its page; the plugins switched off from their pages (and an off safety plugin) under OFF, one tap
-/// from their switch; and Manage plugins, the list with every switch. The rest of the plugins are one tap away there.
+/// first, each opening its page; and Manage plugins, the list with every switch. The rest of the plugins are one tap away
+/// there. No Off list since Nov 28 (adam: "show cohazard as off, lets remove that, dont need", 8b1fbe30); the icon's
+/// own rules (`Labs.headerIconShown`) still count the plugins switched off from their pages.
 ///
 /// A tap on a plugin closes the sheet and opens its page over the chat with Done, as Android closes the sheet and
 /// navigates to the page (`go("lab:id")`).
@@ -23,19 +24,6 @@ struct PluginsSheet: View {
                     }
                 } header: {
                     Text("RECENT PLUGINS")
-                }
-                let off = labs.offListed
-                if !off.isEmpty {
-                    Section {
-                        ForEach(off, id: \.id) { lab in
-                            Button { model.openPluginFromList(lab.id) } label: {
-                                SheetRow(lab: lab, trailing: String(localized: "Off"), off: true)
-                            }
-                            .listRowButton()
-                        }
-                    } header: {
-                        Text("OFF")
-                    }
                 }
                 // The list with every switch, in every profile (t9 1725).
                 Section {
@@ -69,7 +57,6 @@ struct PluginsSheet: View {
 private struct SheetRow: View {
     let lab: any LabPlugin
     let trailing: String?
-    var off = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -88,7 +75,7 @@ private struct SheetRow: View {
             if let trailing {
                 Text(verbatim: trailing)
                     .font(.boar("mono.xs").weight(.bold))
-                    .foregroundStyle(.boar(off ? .muted : .success))
+                    .foregroundStyle(.boar(.success))
             }
         }
         .contentShape(Rectangle())

@@ -3466,6 +3466,16 @@
         }
       }
     },
+    "Collapsed" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recolhido"
+          }
+        }
+      }
+    },
     "Collect answers from any chat into a basket, then compile them into a PDF or a Markdown file." : {
       "localizations" : {
         "pt" : {
@@ -5082,6 +5092,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exercício e saúde: quanto um adulto precisa, e por quê"
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expandido"
           }
         }
       }
@@ -12465,6 +12485,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pensa antes de responder, precisa de mais memória"
+          }
+        }
+      }
+    },
+    "This %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este %@"
           }
         }
       }

@@ -36,13 +36,13 @@ import Testing
 
     @Test func theAdvancedSettingsAreInEvaluationFromTheModelCatalog() {
         let e = section(en, "Evaluation and device setup")
-        #expect(e.contains("advanced settings") && e.contains("Model Catalog") && e.contains("Device setup"))
+        #expect(e.contains("advanced settings") && e.contains("Model Catalog") && e.contains("Models Evaluation") && e.contains("Device setup"))
         for row in ["presets", "Max output tokens", "Adaptive routing", "Staged quotes", "Free memory when I leave BOAR", "Show technical details",
                     "Debug log", "Reset to Auto"] {
             #expect(e.contains(row), "en: \(row)")
         }
         let p = section(pt, "Avaliação e ajustes do aparelho")
-        #expect(p.contains("configurações avançadas") && p.contains("Catálogo de Modelos") && p.contains("Ajustes do aparelho"))
+        #expect(p.contains("configurações avançadas") && p.contains("Catálogo de Modelos") && p.contains("Avaliação de Modelos") && p.contains("Ajustes do aparelho"))
         for row in ["predefinições", "Máximo de tokens de saída", "Roteamento adaptativo", "Citações em etapas", "Liberar memória quando eu sair do BOAR",
                     "Mostrar detalhes técnicos", "Log de depuração", "Voltar ao Automático"] {
             #expect(p.contains(row), "pt: \(row)")

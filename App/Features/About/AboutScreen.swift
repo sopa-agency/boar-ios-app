@@ -6,7 +6,11 @@ import SwiftUI
 /// plugins on, the knowledge packs, the core team and the credits. Addresses copy on tap or press and hold; nothing opens
 /// from here.
 struct AboutScreen: View {
+    /// Optional: the Mac's About window has no model, so no device rows there.
+    @Environment(AppModel.self) private var model: AppModel?
     @State private var copied = false
+    /// This phone, folded (android `phoneOpen`): its rows read memory and storage only while open.
+    @State private var deviceOpen = false
     @State private var copies = 0
 
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—" }
@@ -47,6 +51,32 @@ struct AboutScreen: View {
                     AboutInfoRow("Checked before it loads", "BOAR checks each model against your \(Platform.deviceNoun)'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in the plugin settings.")
                 } header: {
                     AboutHeader(title: "Measure it yourself", symbol: "speedometer")
+                }
+            }
+
+            // This phone (adam, Nov 28: "i miss the this phone", 8b1fbe30): its hardware, what BOAR uses now, the
+            // benchmarks run (Advanced's iPhone & Storage rows). Folded: it reads memory and storage only while open.
+            if !Edition.isSimple, let services = model?.services {
+                Section {
+                    Button {
+                        withAnimation { deviceOpen.toggle() }
+                    } label: {
+                        HStack {
+                            AboutHeader(title: "This \(Platform.deviceNoun)", symbol: "cpu")
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.down")
+                                .rotationEffect(.degrees(deviceOpen ? 180 : 0))
+                                .foregroundStyle(.boar(.muted))
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(deviceOpen ? Text("Expanded") : Text("Collapsed"))
+                    .accessibilityIdentifier("about.thisDevice")
+                }
+                if deviceOpen {
+                    DeviceInfoSections(services: services)
                 }
             }
 
