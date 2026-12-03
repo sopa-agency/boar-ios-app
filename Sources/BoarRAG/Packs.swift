@@ -17,6 +17,7 @@ public enum Packs {
         .ethspecs: "Ethereum specs",
         .ethereumorg: "ethereum.org",
         .bips: "Bitcoin BIPs",
+        .ptwiki: "Wikipedia",
     ]
 
     /// Format of a pack from its meta table, or nil when it isn't a pack for this app's embedding model.
@@ -41,6 +42,7 @@ public enum Packs {
         switch source {
         case .enwikivoyage: host = "en.wikivoyage.org"
         case .enwikibooks: host = "en.wikibooks.org"
+        case .ptwiki: host = "pt.wikipedia.org"
         default: host = "en.wikipedia.org"
         }
         return "https://\(host)/wiki/\(JsUri.encodeURIComponent(title.replacingOccurrences(of: " ", with: "_")))"
@@ -53,7 +55,7 @@ public enum Packs {
         return Chunk(
             chunkId: "pack:\(packId):\(h.chunkId)",
             docId: "pack:\(packId):a\(h.articleId)",
-            title: h.source == .enwiki ? h.title : "\(label): \(h.title)",
+            title: h.source == .enwiki || h.source == .ptwiki ? h.title : "\(label): \(h.title)",
             body: h.section.isEmpty ? h.text : "\(h.section): \(h.text)",
             source: "\(label) \u{2014} \(articleUrl(h.title, h.source, url: h.url))\(license)",
             score: h.score,

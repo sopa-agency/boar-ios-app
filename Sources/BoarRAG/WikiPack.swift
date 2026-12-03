@@ -21,6 +21,8 @@ public final class WikiPack: @unchecked Sendable {
     private let hasMeta: Bool
     /// Sources besides Wikipedia and Wikivoyage in a multi-source pack: their titles count as names too.
     private let topicSources: [PackSource]
+    /// The pack's Wikipedia: pt.wikipedia for a Portuguese pack (meta.language "pt"), else en.wikipedia.
+    public let wikiSource: PackSource
 
     private let lock = NSRecursiveLock()
     private var _tuning = PackTuning()
@@ -46,10 +48,11 @@ public final class WikiPack: @unchecked Sendable {
 
     private init(
         db: any SqlDatabase, zstd: any Zstd, meta: [String: String], nIndexed: Double, hasRedirects: Bool, hasDf: Bool, hasMeta: Bool,
-        topicSources: [PackSource]
+        topicSources: [PackSource], wikiSource: PackSource
     ) {
         self.db = db; self.zstd = zstd; self.meta = meta; self.nIndexed = nIndexed
         self.hasRedirects = hasRedirects; self.hasDf = hasDf; self.hasMeta = hasMeta; self.topicSources = topicSources
+        self.wikiSource = wikiSource
     }
 
     public var tuning: PackTuning {
@@ -121,8 +124,9 @@ public final class WikiPack: @unchecked Sendable {
     }
 
     /// Article id for a title: exact (case-insensitive), then redirects, then (fuzzy) a title search.
-    public func resolveTitle(_ title: String, fuzzy: Bool = true, source: PackSource = .enwiki) throws -> Int64? {
-        try lock.withLock {
+    public func resolveTitle(_ title: String, fuzzy: Bool = true, source: PackSource? = nil) throws -> Int64? {
+        let source = source ?? wikiSource
+        return try lock.withLock {
             let key = "\(fuzzy ? "f" : "x"):\(source.key):\(title)"
             if let r = resolved[key] { return r.id }
             let src = Int64(Self.sources.firstIndex(of: source) ?? -1)
@@ -293,7 +297,7 @@ public final class WikiPack: @unchecked Sendable {
             for s in content { weight[s.stem] = s.idf }
             var total = content.reduce(0.0) { $0 + $1.idf }
             if total == 0.0 { total = 1.0 }
-            let sources: [PackSource] = (WikiPackText.travelIntent.contains(query) ? [.enwikivoyage, .enwiki] : [.enwiki, .enwikivoyage]) + topicSources
+            let sources: [PackSource] = (WikiPackText.travelIntent.contains(query) ? [.enwikivoyage, wikiSource] : [wikiSource, .enwikivoyage]) + topicSources
             var found: [Named] = []
             var used: [String] = []
             let travel = WikiPackText.isTravelQuestion(query)
@@ -508,17 +512,23 @@ public final class WikiPack: @unchecked Sendable {
     public func close() { db.close() }
 
     /// Index = articles.source code written by scripts/build-wiki-pack.mjs.
-    static let sources: [PackSource] = [.enwiki, .enwikivoyage, .enwikibooks, .appropedia, .usgov, .eips, .ethspecs, .ethereumorg, .bips]
+    static let sources: [PackSource] = [.enwiki, .enwikivoyage, .enwikibooks, .appropedia, .usgov, .eips, .ethspecs, .ethereumorg, .bips, .ptwiki]
+
+    /// Keyword-index tokenizers a pack may name in meta.tokenizer (the builder's per-language choice).
+    static let tokenizers: Set<String> = ["porter unicode61 remove_diacritics 2", "unicode61 remove_diacritics 2"]
+    static let defaultTokenizer = "porter unicode61 remove_diacritics 2"
 
     public static func open(db: any SqlDatabase, zstd: any Zstd) throws -> WikiPack {
         let meta = Dictionary(
             try db.query("SELECT key, value FROM meta") { ($0.string(0)!, $0.string(1) ?? "") }, uniquingKeysWith: { $1 }
         )
         if meta["format"] != "boar-knowledge-pack" || meta["formatVersion"] != "2" { throw PackError(description: "not a format-2 knowledge pack") }
+        // The question is stemmed like the pack's index: a Portuguese pack has no English (Porter) stemmer.
+        let tokenizer = meta["tokenizer"].flatMap { tokenizers.contains($0) ? $0 : nil } ?? defaultTokenizer
         try db.exec(
             """
             CREATE VIRTUAL TABLE IF NOT EXISTS temp.fts_v USING fts5vocab(main, fts, row);
-            CREATE VIRTUAL TABLE IF NOT EXISTS temp.qtok USING fts5(x, tokenize='porter unicode61 remove_diacritics 2');
+            CREATE VIRTUAL TABLE IF NOT EXISTS temp.qtok USING fts5(x, tokenize='\(tokenizer)');
             CREATE VIRTUAL TABLE IF NOT EXISTS temp.qtok_v USING fts5vocab(temp, qtok, row);
             """
         )
@@ -526,13 +536,13 @@ public final class WikiPack: @unchecked Sendable {
         var topicSources: [PackSource] = []
         if tables.contains("article_meta") {
             topicSources = try db.query("SELECT DISTINCT source FROM articles") { $0.int(0) }
-                .compactMap { sources.indices.contains($0) ? sources[$0] : nil }.filter { $0 != .enwiki && $0 != .enwikivoyage }
+                .compactMap { sources.indices.contains($0) ? sources[$0] : nil }.filter { $0 != .enwiki && $0 != .enwikivoyage && $0 != .ptwiki }
         }
         var indexed = 1.0
         if let s = meta["indexedChunks"], let d = Double(s), d != 0.0, !d.isNaN { indexed = d }
         return WikiPack(
             db: db, zstd: zstd, meta: meta, nIndexed: indexed, hasRedirects: tables.contains("redirects"), hasDf: tables.contains("df"),
-            hasMeta: tables.contains("article_meta"), topicSources: topicSources
+            hasMeta: tables.contains("article_meta"), topicSources: topicSources, wikiSource: meta["language"] == "pt" ? .ptwiki : .enwiki
         )
     }
 

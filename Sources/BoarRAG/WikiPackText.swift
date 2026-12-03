@@ -2,7 +2,7 @@ import Foundation
 
 /// Which source library a format-2 pack article comes from.
 public enum PackSource: String, Sendable, CaseIterable, Hashable {
-    case enwiki, enwikivoyage, enwikibooks, appropedia, usgov, eips, ethspecs, ethereumorg, bips
+    case enwiki, enwikivoyage, enwikibooks, appropedia, usgov, eips, ethspecs, ethereumorg, bips, ptwiki
 
     /// The id the TS uses ("enwiki", "enwikivoyage", …).
     public var key: String { rawValue }
