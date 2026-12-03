@@ -15,7 +15,8 @@ import Testing
     }
 
     /// Each pack opened from a private copy, so the fixture file is never written.
-    static let opened = OpenedPacks()
+    /// wikiPack.ts has the fixed named-title gate (0.5); the app scales it with the pack's size (WikiPackGateTests).
+    static let opened = OpenedPacks(fixedGate: true)
 
     static func pack(_ name: String) throws -> WikiPack { try opened.pack(name) }
 
@@ -104,6 +105,10 @@ final class OpenedPacks: @unchecked Sendable {
     private let lock = NSLock()
     private var packs: [String: WikiPack] = [:]
     private var dir: URL?
+    /// Pins the named-title gate at wikiPack.ts's fixed 0.5 (the golden suites).
+    private let fixedGate: Bool
+
+    init(fixedGate: Bool = false) { self.fixedGate = fixedGate }
 
     func pack(_ name: String) throws -> WikiPack {
         lock.lock(); defer { lock.unlock() }
@@ -111,6 +116,7 @@ final class OpenedPacks: @unchecked Sendable {
         if dir == nil { dir = try Fixtures.tempDir("packs") }
         let path = try Fixtures.tempCopy(of: Fixtures.packs.appendingPathComponent("\(name).sqlite"), in: dir!)
         let p = try WikiPack.open(db: SqliteDatabase(path: path), zstd: ZstdDecoder())
+        if fixedGate { p.tuning.namedMinShare = WikiPackText.namedMinShareFull }
         packs[name] = p
         return p
     }

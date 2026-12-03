@@ -13,12 +13,18 @@ import Testing
         func copy(_ name: String) throws -> String { try Fixtures.tempCopy(of: Fixtures.packs.appendingPathComponent(name), in: tmp) }
         let kb = try KnowledgeBase(db: SqliteDatabase(path: copy("kb.sqlite")))
         let zstd = ZstdDecoder()
+        // retrieve.ts's packs have the fixed named-title gate (0.5); the app scales it with the pack's size (WikiPackGateTests).
+        func wiki(_ name: String) throws -> WikiPack {
+            let p = try WikiPack.open(db: SqliteDatabase(path: copy(name)), zstd: zstd)
+            p.tuning.namedMinShare = WikiPackText.namedMinShareFull
+            return p
+        }
         // knowledgePacks(): local pack files in name order.
         let packs: [OpenPack] = [
-            .format2("local-dest", try WikiPack.open(db: SqliteDatabase(path: copy("dest.sqlite")), zstd: zstd)),
+            .format2("local-dest", try wiki("dest.sqlite")),
             .format1("local-fixture", try SqliteDatabase(path: copy("format1.sqlite"))),
-            .format2("local-mini", try WikiPack.open(db: SqliteDatabase(path: copy("mini.sqlite")), zstd: zstd)),
-            .format2("local-sources", try WikiPack.open(db: SqliteDatabase(path: copy("sources.sqlite")), zstd: zstd)),
+            .format2("local-mini", try wiki("mini.sqlite")),
+            .format2("local-sources", try wiki("sources.sqlite")),
         ]
         let lexicon = RagTextGoldenTests.lexicon
         let r = Retriever(kb: kb, packs: { packs }, embed: { GoldenEmbedding.hashVec($0) }, lexicon: { lexicon })

@@ -201,6 +201,7 @@ public enum BoarPack {
     private static let pin = Rx(b + "(?:PIN|pin lock|pin code|bloqueio por pin|c[óo]digo pin)" + e)
 
     /// The floor for a BOAR passage: the semantic search's, not the answer gate's 0.7 (a PT question reads PT text lower).
+    /// bge-small's; another search model passes its own (`SearchModelFloors.minSemanticSimilarity`).
     public static let minSimilarity = RagPure.minSemanticSimilarity
 
     /// BOAR's passages for a question in `lang` (t9 0233): the question's language first when it has a good one (at or

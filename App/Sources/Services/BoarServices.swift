@@ -85,7 +85,9 @@ final class BoarServices: @unchecked Sendable {
             embed: { text in try await embedder.embed(text, catalog: catalogBox.withLock { $0 } ?? catalog) },
             lexicon: { lexicon.lexicon },
             // BOAR Simple's guide is the only truthful answer to "what can you do?" and the like, named BOAR or not.
-            selfQuestions: Edition.isSimple
+            selfQuestions: Edition.isSimple,
+            // The search model's own similarity floors (bge-small's today).
+            floors: SearchModelFloors.forModel(embeddingSha)
         )
         moreOfArticle = MoreOfArticle(
             kb: knowledgeBase,

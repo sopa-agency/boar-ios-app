@@ -25,26 +25,32 @@ public final class Retriever: Sendable {
     private let lexicon: @Sendable () -> PtLexicon.Lexicon
     /// BOAR's guide also answers questions that ask the assistant about itself without naming it (`BoarPack.aboutBoar`).
     private let selfQuestions: Bool
+    /// The similarity floors of the search model that embedded the knowledge base and the packs
+    /// (`SearchModelFloors.forModel` of its SHA-256). bge-small's are today's.
+    private let floors: SearchModelFloors
 
     public init(
         kb: KnowledgeBase, packs: @escaping @Sendable () -> [OpenPack], embed: @escaping @Sendable (String) async throws -> [Float],
-        lexicon: @escaping @Sendable () -> PtLexicon.Lexicon, selfQuestions: Bool = false
+        lexicon: @escaping @Sendable () -> PtLexicon.Lexicon, selfQuestions: Bool = false, floors: SearchModelFloors = .bgeSmall
     ) {
         self.kb = kb; self.packs = packs; self.embed = embed; self.lexicon = lexicon; self.selfQuestions = selfQuestions
+        self.floors = floors
     }
 
     /// Embeds with a core `TextEmbedder` (an empty vector means "no embedding model": only keyword search runs).
     public convenience init(
         kb: KnowledgeBase, packs: @escaping @Sendable () -> [OpenPack], embedder: any TextEmbedder, lexicon: @escaping @Sendable () -> PtLexicon.Lexicon,
-        selfQuestions: Bool = false
+        selfQuestions: Bool = false, floors: SearchModelFloors = .bgeSmall
     ) {
-        self.init(kb: kb, packs: packs, embed: { try await embedder.embed($0) }, lexicon: lexicon, selfQuestions: selfQuestions)
+        self.init(kb: kb, packs: packs, embed: { try await embedder.embed($0) }, lexicon: lexicon, selfQuestions: selfQuestions, floors: floors)
     }
 
     /// `params`: fusion weights and similarity floors; the default is the retrieval the golden tests pin.
     public func retrieve(
         _ query: String, topK: Int = 6, queryVec: [Float]? = nil, includeWikiPacks: Bool = true, params: RetrievalParams = .default
     ) async throws -> [Chunk] {
+        // The model's own floors replace bge-small's defaults; floors set by hand stay.
+        let params = params.withModelFloors(floors)
         if !params.ownOnly {
             // A question about BOAR itself: its own passages (guide and FAQ, BoarPack) first, then the search as before.
             if !BoarPack.aboutBoar(query, selfQuestions: selfQuestions) { return OwnFiles.dropCoveredCards(try await retrieveAll(query, topK, queryVec, includeWikiPacks, params)) }
@@ -53,8 +59,8 @@ public final class Retriever: Sendable {
             let lang = AnswerLanguage.of(query) == .pt ? "pt" : "en"
             // A question to BOAR about itself reads "What BOAR is" and "Plugins" first: every BOAR passage is a candidate.
             let boar = BoarPack.selfQuestion(query)
-                ? BoarPack.forSelfQuestion(try kb.boarSearch(query, queryVec: vec, limit: Self.selfCandidates), lang: lang, max: Self.selfMax)
-                : Array(BoarPack.rank(try kb.boarSearch(query, queryVec: vec, limit: topK * 2), lang: lang).prefix(Self.boarMax))
+                ? BoarPack.forSelfQuestion(try kb.boarSearch(query, queryVec: vec, limit: Self.selfCandidates), lang: lang, max: Self.selfMax, minSimilarity: floors.minSemanticSimilarity)
+                : Array(BoarPack.rank(try kb.boarSearch(query, queryVec: vec, limit: topK * 2), lang: lang, minSimilarity: floors.minSemanticSimilarity).prefix(Self.boarMax))
             let rest = OwnFiles.dropCoveredCards(try await retrieveAll(query, topK, vec, includeWikiPacks, params))
             var seen = Set<String>()
             return Array((boar + rest).filter { seen.insert($0.chunkId).inserted }.prefix(max(0, topK)))
@@ -121,7 +127,10 @@ public final class Retriever: Sendable {
                 if let r = try? Packs.searchFormat1(db, packId: id, query: query, queryVec: vec, limit: topK * 2, explain: explain, minSimilarity: params.minSemanticSimilarity) { f1.append(r) }
             case .format2(let id, let pack):
                 guard includeWikiPacks else { continue }
-                let opts = PackSearchOptions(titles: titles ?? [], k: topK, action: action, explain: explain, queryVec: vec)
+                let opts = PackSearchOptions(
+                    titles: titles ?? [], k: topK, action: action, explain: explain, queryVec: vec,
+                    semanticKeep: floors.packSemanticKeep, meaningFloor: floors.packMeaningFloor
+                )
                 if let r = try? pack.searchDetailed(query, opts) { wiki.append((id, r.hits)) }
             }
         }
