@@ -43,8 +43,8 @@ struct AboutScreen: View {
             if !Edition.isSimple {
                 Section {
                     AboutInfoRow("Every answer records how it ran", "The model, time to the first word, tokens per second, memory and sources.")
-                    AboutInfoRow("Measure your own \(Platform.deviceNoun)", "Settings, Advanced, Benchmark (Pro profile).")
-                    AboutInfoRow("Checked before it loads", "BOAR checks each model against your \(Platform.deviceNoun)'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in Experimental.")
+                    AboutInfoRow("Measure your own \(Platform.deviceNoun)", "Settings, Advanced, Benchmark.")
+                    AboutInfoRow("Checked before it loads", "BOAR checks each model against your \(Platform.deviceNoun)'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in the plugin settings.")
                 } header: {
                     AboutHeader(title: "Measure it yourself", symbol: "speedometer")
                 }

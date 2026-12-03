@@ -2416,12 +2416,12 @@
         }
       }
     },
-    "BOAR checks each model against your %@'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in Experimental." : {
+    "BOAR checks each model against your %@'s memory. Downloads stay within a 50 GB storage budget; in Pro you can change it in the plugin settings." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O BOAR confere cada modelo com a memória do seu %@. Os downloads ficam dentro de um limite de 50 GB de armazenamento; no Pro dá para mudar isso em Experimental."
+            "value" : "O BOAR confere cada modelo com a memória do seu %@. Os downloads ficam dentro de um limite de 50 GB de armazenamento; no Pro dá para mudar isso nas configurações dos plugins."
           }
         }
       }
@@ -10615,12 +10615,12 @@
         }
       }
     },
-    "Settings, Advanced, Benchmark (Pro profile)." : {
+    "Settings, Advanced, Benchmark." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurações, Avançado, Benchmark (perfil Pro)."
+            "value" : "Configurações, Avançado, Benchmark."
           }
         }
       }
@@ -12650,12 +12650,12 @@
         }
       }
     },
-    "Tinker with the engine in Advanced tweaks." : {
+    "Tinker with the engine in Settings › Advanced › Engine Tweaks." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexa no motor nos Ajustes avançados."
+            "value" : "Mexa no motor em Configurações › Avançado › Ajustes do motor."
           }
         }
       }
