@@ -9,8 +9,14 @@ import Testing
         #expect(f.answerMinSimilarity == 0.7)
         #expect(f.packSemanticKeep == 0.7)
         #expect(f.packMeaningFloor == nil)
-        #expect(RetrievalParams.default.withModelFloors(f) == .default)
-        for m in RetrievalMode.allCases { #expect(m.params().withModelFloors(f) == m.params()) }
+        for m in RetrievalMode.allCases {
+            let p = m.params().withModelFloors(f)
+            var expected = m.params()
+            expected.minSemanticFloor = 0.55; expected.answerMinFloor = 0.7
+            #expect(p == expected)
+            #expect(p.minSemanticSimilarity == m.params().minSemanticSimilarity)
+            #expect(p.answerMinSimilarity == m.params().answerMinSimilarity)
+        }
     }
 
     @Test func anUnknownSearchModelGetsBgeSmallsFloors() {
@@ -30,8 +36,15 @@ import Testing
     }
 
     @Test func floorsSetByHandAreKept() {
-        let custom = RetrievalParams(minSemanticSimilarity: 0.6, answerMinSimilarity: 0.75)
+        let custom = RetrievalParams(minSemanticFloor: 0.6, answerMinFloor: 0.75)
         #expect(custom.withModelFloors(.graniteR2) == custom)
+    }
+
+    @Test func floorsSetByHandToBgeSmallsValuesAreKeptToo() {
+        let custom = RetrievalParams(minSemanticFloor: RagPure.minSemanticSimilarity, answerMinFloor: RagPure.answerMinSimilarity)
+        let p = custom.withModelFloors(.graniteR2)
+        #expect(p.minSemanticSimilarity == RagPure.minSemanticSimilarity)
+        #expect(p.answerMinSimilarity == RagPure.answerMinSimilarity)
     }
 
     @Test func withR2sFloorsAWeakPassageNoLongerReachesTheModel() {

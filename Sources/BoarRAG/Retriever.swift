@@ -47,12 +47,14 @@ public final class Retriever: Sendable {
 
     /// Loads what the first search would otherwise load, so it can run when the app opens or a pack is installed: the
     /// Portuguese-to-English names' index (F3: 3.6 s of the first Portuguese search), the knowledge base's embeddings and
-    /// each pack's lead vectors (most of the first search's 2 s). Each is read once; a search that arrives meanwhile waits
-    /// for the part it needs instead of reading it again. Idempotent; run it off the main thread.
+    /// each pack's lead vectors when the search model has a meaning floor (most of the first search's 2 s). Each is read
+    /// once; a search that arrives meanwhile waits for the part it needs instead of reading it again. Idempotent; run it
+    /// off the main thread.
     public func warmUp() {
         PtLexicon.prepare(lexicon())
         try? kb.warmUp()
-        for p in packs() { if case .format2(_, let pack) = p { pack.warmUp() } }
+        // The lead vectors serve only the meaning path: without a meaning floor they would be held for nothing.
+        if floors.packMeaningFloor != nil { for p in packs() { if case .format2(_, let pack) = p { pack.warmUp() } } }
     }
 
     /// What one search computes once for both its passes: a text's embedding, and the knowledge base's results for a text

@@ -215,6 +215,19 @@ import Testing
         #expect(lexicon.titleIndexBuilds == builds + 1)
     }
 
+    @Test func withoutAMeaningFloorTheWarmUpAndTheSearchesLeaveTheLeadVectorsUnread() async throws {
+        let kb = try kb()
+        let enPack = try englishPack()
+        let en = OpenPack.format2("local-mini-en", enPack)
+        let lexicon = RagTextGoldenTests.lexicon
+        let retriever = Retriever(kb: kb, packs: { [en] }, embed: Self.hashEmbed, lexicon: { lexicon }, floors: .bgeSmall)
+        retriever.warmUp()
+        #expect(enPack.leadMatrixLoads == 0)
+        #expect(kb.vectorLoads == 1)
+        _ = try await retriever.retrieve("What is a black hole?", topK: 6)
+        #expect(enPack.leadMatrixLoads == 0)
+    }
+
     @Test func aSearchThatArrivesDuringTheWarmUpGetsTheSameResultAndNothingIsLoadedTwice() async throws {
         let q = "O que é um buraco negro e como funciona uma vacina?"
         func retriever(_ kb: KnowledgeBase, _ en: OpenPack, _ lexicon: PtLexicon.Lexicon) -> Retriever {

@@ -52,12 +52,12 @@ public struct SearchModelFloors: Sendable, Equatable {
 }
 
 extension RetrievalParams {
-    /// These params with the model's knowledge-base floors in place of bge-small's defaults. Floors set by hand (a custom
-    /// mode, Personal Files) are kept as they are.
+    /// These params with the model's knowledge-base floors where none was set. Floors set by hand (a custom mode) are kept
+    /// as they are, even when they equal bge-small's.
     public func withModelFloors(_ floors: SearchModelFloors) -> RetrievalParams {
         var p = self
-        if minSemanticSimilarity == RagPure.minSemanticSimilarity { p.minSemanticSimilarity = floors.minSemanticSimilarity }
-        if answerMinSimilarity == RagPure.answerMinSimilarity { p.answerMinSimilarity = floors.answerMinSimilarity }
+        p.minSemanticFloor = minSemanticFloor ?? floors.minSemanticSimilarity
+        p.answerMinFloor = answerMinFloor ?? floors.answerMinSimilarity
         return p
     }
 }
