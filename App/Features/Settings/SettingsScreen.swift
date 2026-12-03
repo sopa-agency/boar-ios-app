@@ -13,6 +13,7 @@ struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     let services: BoarServices
     @State private var bridge: SettingsBridge
+    @State private var touring = false
 
     init(services: BoarServices) {
         self.services = services
@@ -32,6 +33,11 @@ struct SettingsScreen: View {
                 } label: {
                     SettingsLabel("Advanced", symbol: "gearshape.2.fill", color: .gray)
                 }
+                // The setup tour on its own: no download above it, Done comes back here.
+                Button(action: openTour) {
+                    SettingsLabel("BOAR Tour", symbol: "sparkles", color: .purple)
+                        .foregroundStyle(.primary)
+                }
                 NavigationLink {
                     AboutScreen()
                 } label: {
@@ -45,9 +51,14 @@ struct SettingsScreen: View {
         .debugPush("settings-advanced") { AdvancedSettingsScreen(services: services, bridge: bridge) }
         .debugPush("settings-engine") { EngineTweaksScreen(services: services, bridge: bridge) }
         .debugPush("device-info") { DeviceInfoScreen(services: services) }
+        .sheet(isPresented: $touring) { SetupTour(services: services, bridge: bridge, flow: nil) }
         .onDisappear {
             // The tone, Deep Research, technical details and model may have changed.
             Task { await model.chat?.refreshSettings() }
         }
+    }
+
+    private func openTour() {
+        touring = true
     }
 }

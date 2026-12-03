@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// setup, setup-model, setup-knowledge, setup-run (the recommended package, installed without taps; with
 /// `-uiResetLibrary YES` it first removes the indexed seed articles and the collection files, never models, chats or
-/// documents; `-uiResetLibrary index` removes only the indexed seed articles), setup-install, setup-index, chat-empty, chat-error, chat-no-model, chat-load-crash, chat, chat-top, chat-streaming, chat-retrieving, chat-research,
+/// documents; `-uiResetLibrary index` removes only the indexed seed articles), setup-install, setup-index, setup-tour (`-uiTourPage n` picks the page), chat-empty, chat-error, chat-no-model, chat-load-crash, chat, chat-top, chat-streaming, chat-retrieving, chat-research,
 /// sidebar, citation-sheet, receipt, tone-sheet, models, model-detail, models-downloading, models-browse, documents,
 /// settings, settings-advanced, settings-engine, device-info, evaluation, about, lock.
 @MainActor
@@ -69,7 +69,7 @@ enum DebugRouter {
         // Not a fresh phone (no -uiDemo): the wizard again, as Settings → Recovery opens it.
         if case .ready = model.phase { model.reopenSetup() }
         try? await Task.sleep(for: .milliseconds(500))
-        if screen == "setup-install" || screen == "setup-index" {
+        if screen == "setup-install" || screen == "setup-index" || screen == "setup-tour" {
             model.setup?.debugShowInstall(indexing: screen == "setup-index")
             return
         }

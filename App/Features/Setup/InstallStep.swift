@@ -5,6 +5,7 @@ import SwiftUI
 struct InstallStep: View {
     @Environment(AppModel.self) private var model
     let flow: SetupFlow
+    @State private var touring = false
 
     private var title: LocalizedStringKey {
         if flow.finished { "Ready" } else if flow.allPresent { "Preparing Library" } else { "Installing" }
@@ -16,6 +17,23 @@ struct InstallStep: View {
                 SetupDoneSection(flow: flow)
             } else {
                 InstallProgressSection(flow: flow, title: title)
+                // While it downloads or indexes: the tour sets BOAR up, with the download live on top.
+                Section {
+                    Button(action: openTour) {
+                        Label {
+                            VStack(alignment: .leading) {
+                                Text("Set Up BOAR While You Wait")
+                                Text("Answer style, theme, lock and voice. About 2 minutes.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "slider.horizontal.3")
+                        }
+                    }
+                } header: {
+                    Text("While You Wait")
+                }
                 Section {
                     ForEach(flow.downloads) { d in
                         DownloadRow(progress: d)
@@ -60,5 +78,16 @@ struct InstallStep: View {
         .onChange(of: flow.finished) { _, done in
             if done { AccessibilityNotification.Announcement(String(localized: "Setup finished. BOAR is ready.")).post() }
         }
+        // On the list, not inside the unfinished branch: the tour stays open while setup finishes under it.
+        .sheet(isPresented: $touring) {
+            if let services = model.services { SetupTour(services: services, flow: flow) }
+        }
+        #if DEBUG
+        .task { if DebugLaunch.screen == "setup-tour" { touring = true } }
+        #endif
+    }
+
+    private func openTour() {
+        touring = true
     }
 }
