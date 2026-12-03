@@ -14,7 +14,8 @@ enum DataPurge {
         DebugLog.clear()
         await services.host.unload()
         await services.embedder.unload()
-        services.reloadPacks()
+        // Packs closed, no warm-up: it would reopen the files and read the vectors this is about to delete.
+        services.packs.reload()
         _ = try? await services.background { s in
             try s.chats.clearAll()
             for c in try s.knowledgeBase.collections() { try s.knowledgeBase.deleteCollection(c.id) }

@@ -263,8 +263,10 @@ final class ModelsController {
             if a.kind == .corpus && a.format != "sqlite-pack" {
                 _ = try? await services.background { try $0.knowledgeBase.deleteSeedChunksWithPrefix(SeedCorpus.chunkIdPrefix(a.id)) }
             }
-            if a.kind == .corpus { services.reloadPacks() }
+            // Close the pack before its file goes; the warm-up comes after, or it would reopen the file being deleted.
+            if a.kind == .corpus { services.packs.reload() }
             services.assets.delete(a)
+            if a.kind == .corpus { services.warmUpSearch() }
             rows[a.id] = Row()
             toast = String(localized: "Deleted \(a.friendlyName)")
             refresh()
