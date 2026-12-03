@@ -22,3 +22,17 @@ import Testing
         #expect(try AppSource.portuguese("This %@") == "Este %@")
     }
 }
+
+/// Android PluginSheetNameTest (7aa91ac6; adam, 27 Nov): Press's row read "5 in <project>…" and its own name was
+/// squeezed out. The count is at most half the name's room and cut with an ellipsis.
+@Suite struct PluginSheetNameTests {
+    @Test func theCountNeverSqueezesTheNameOut() throws {
+        let sheet = try AppSource.text("App/Features/Labs/PluginsSheet.swift")
+        let row = try AppSource.slice(sheet, after: "private struct SheetRow: View {", before: "\n}\n")
+        #expect(row.contains("NameAndCount {"))
+        let count = try AppSource.slice(row, after: "Text(verbatim: trailing)", before: "}")
+        #expect(count.contains(".lineLimit(1)") && count.contains(".truncationMode(.tail)"))
+        let layout = try AppSource.slice(sheet, after: "private struct NameAndCount: Layout {", before: "\n}\n")
+        #expect(layout.contains("min(countIdeal, max(0, width - spacing) / 3)"))
+    }
+}

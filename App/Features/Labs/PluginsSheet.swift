@@ -61,24 +61,62 @@ private struct SheetRow: View {
     var body: some View {
         HStack(spacing: 12) {
             PluginArt(lab: lab, side: 32)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: lab.title)
-                    .font(.boar("ui.body"))
-                    .foregroundStyle(.boar(.primary))
-                    .lineLimit(1)
-                Text(verbatim: lab.body)
-                    .font(.boar("ui.caption"))
-                    .foregroundStyle(.boar(.muted))
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            if let trailing {
-                Text(verbatim: trailing)
-                    .font(.boar("mono.xs").weight(.bold))
-                    .foregroundStyle(.boar(.success))
+            // The count takes at most half the name's room, on one line with an ellipsis, so a long one ("5 in
+            // <project>…") never squeezes the name out (adam, 27 Nov; android 7aa91ac6).
+            NameAndCount {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: lab.title)
+                        .font(.boar("ui.body"))
+                        .foregroundStyle(.boar(.primary))
+                        .lineLimit(1)
+                    Text(verbatim: lab.body)
+                        .font(.boar("ui.caption"))
+                        .foregroundStyle(.boar(.muted))
+                        .lineLimit(1)
+                }
+                if let trailing {
+                    Text(verbatim: trailing)
+                        .font(.boar("mono.xs").weight(.bold))
+                        .foregroundStyle(.boar(.success))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
             }
         }
         .contentShape(Rectangle())
+    }
+}
+
+/// The name on the left, filling what's left; the count on the right at its own width, but never more than half the
+/// name's room, a third of the row (android `Modifier.weight(0.5f, fill = false)` beside the name's `weight(1f)`).
+private struct NameAndCount: Layout {
+    var spacing: CGFloat = 12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let widths = split(proposal.width, subviews)
+        let heights = subviews.indices.map { subviews[$0].sizeThatFits(ProposedViewSize(width: widths[$0], height: nil)).height }
+        return CGSize(width: proposal.width ?? widths.reduce(0, +) + gap(subviews), height: heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = split(bounds.width, subviews)
+        if let name = subviews.first {
+            name.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: widths[0], height: nil))
+        }
+        if subviews.count > 1 {
+            subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: ProposedViewSize(width: widths[1], height: nil))
+        }
+    }
+
+    private func gap(_ subviews: Subviews) -> CGFloat { subviews.count > 1 ? spacing : 0 }
+
+    /// The count's width (its ideal, at most a third), then the name's (the rest).
+    private func split(_ width: CGFloat?, _ subviews: Subviews) -> [CGFloat] {
+        guard subviews.count > 1 else { return [width ?? subviews.first?.sizeThatFits(.unspecified).width ?? 0] }
+        let countIdeal = subviews[1].sizeThatFits(.unspecified).width
+        guard let width else { return [subviews[0].sizeThatFits(.unspecified).width, countIdeal] }
+        let count = min(countIdeal, max(0, width - spacing) / 3)
+        return [max(0, width - spacing - count), count]
     }
 }
 
