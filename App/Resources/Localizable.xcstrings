@@ -8453,16 +8453,6 @@
         }
       }
     },
-    "OFF" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DESL."
-          }
-        }
-      }
-    },
     "OFFLINE" : {
       "localizations" : {
         "pt" : {
