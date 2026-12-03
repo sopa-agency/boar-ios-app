@@ -167,6 +167,12 @@ final class EvalRunner: Sendable {
         store.writeMeta(meta)
         onStart(runId)
         say("[EVAL] run \(runId): \(configs.map(\.id).joined(separator: ", ")) × \(perConfig) answers" + (plan.map { " (preset \($0.preset.name))" } ?? ""))
+        // As the app does when it opens (BoarServices.warmUpSearch): the first question's search doesn't build the
+        // Portuguese names' index or read the vectors. Timed here, apart from the searches.
+        let warm = ContinuousClock.now
+        let retriever = services.retriever
+        await Task.detached(priority: .userInitiated) { retriever.warmUp() }.value
+        say("[EVAL] search warm-up \(Int((ContinuousClock.now - warm) / .milliseconds(1))) ms")
 
         configLoop: for (ci, config) in configs.enumerated() {
             var session: LlamaSession?

@@ -35,6 +35,6 @@ enum KnowledgeIndexer {
             await embedder.close()
             throw error
         }
-        services.packs.reload()
+        services.reloadPacks()
     }
 }

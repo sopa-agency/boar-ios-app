@@ -14,6 +14,7 @@ enum DataPurge {
         DebugLog.clear()
         await services.host.unload()
         await services.embedder.unload()
+        // Packs closed, no warm-up: it would reopen the files and read the vectors this is about to delete.
         services.packs.reload()
         _ = try? await services.background { s in
             try s.chats.clearAll()
@@ -27,6 +28,8 @@ enum DataPurge {
             AppPaths.markFilesDir(s.filesDir)
             return ()
         }
+        // Closed again: a search running meanwhile may have reopened a pack whose file is now gone.
+        services.packs.reload()
         Labs.shared.eraseUserData(.everything)
         // Boar Designer's pictures (android EVERYTHING scope deletes them too; Clear Chats keeps them).
         DesignerGallery.shared.erase()

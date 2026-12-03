@@ -123,18 +123,33 @@ public enum PtLexicon {
         public var count: Int { keys.count }
         public subscript(key: String) -> String? { index[key].map { values[$0] } }
 
-        /// `lexicon.values.associateBy { normalizeKey(it) }`: the last value wins; built once.
+        /// How many times the English-names index was built (tests: warm-up then a search builds it once).
+        public var titleIndexBuilds: Int { lock.withLock { builds } }
+        private var builds = 0
+
+        /// `lexicon.values.associateBy { normalizeKey(it) }`: the last value wins; built once, held by this lexicon (the
+        /// app has one for its whole life). Building it takes seconds on a phone (173 K names), so `PtLexicon.prepare`
+        /// builds it when the app opens; a search that arrives meanwhile waits for the same index.
         func englishTitle(_ normalized: String) -> String? {
             lock.lock(); defer { lock.unlock() }
-            if titleIndex == nil {
-                var m: [String: String] = [:]
-                m.reserveCapacity(values.count)
-                for v in values { m[PtLexicon.normalizeKey(v)] = v }
-                titleIndex = m
-            }
-            return titleIndex![normalized]
+            return titles()[normalized]
+        }
+
+        fileprivate func prepare() { lock.withLock { _ = titles() } }
+
+        private func titles() -> [String: String] {
+            if let t = titleIndex { return t }
+            var m: [String: String] = [:]
+            m.reserveCapacity(values.count)
+            for v in values { m[PtLexicon.normalizeKey(v)] = v }
+            titleIndex = m
+            builds += 1
+            return m
         }
     }
+
+    /// Builds `lexicon`'s English-names index now (the search's warm-up), not on the first Portuguese question; idempotent.
+    public static func prepare(_ lexicon: Lexicon) { lexicon.prepare() }
 
     private static let qualifier = Rx("\(Js.ws)*\\([^)]*\\)\(Js.ws)*$")
     private static let spaces = Rx("\(Js.ws)+")

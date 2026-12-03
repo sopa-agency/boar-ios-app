@@ -186,7 +186,7 @@ import Testing
         #expect(RetrievalMode.balanced.params() == .default)
         #expect(RetrievalMode.keyword.params() == keyword)
         #expect(RetrievalMode.meaning.params() == meaning)
-        let custom = RetrievalParams(lexicalWeight: 0.3, semanticWeight: 0.7, minSemanticSimilarity: 0.6, answerMinSimilarity: 0.75)
+        let custom = RetrievalParams(lexicalWeight: 0.3, semanticWeight: 0.7, minSemanticFloor: 0.6, answerMinFloor: 0.75)
         #expect(RetrievalMode.custom.params(custom: custom) == custom)
         #expect(RetrievalMode.custom.params() == .default)
     }

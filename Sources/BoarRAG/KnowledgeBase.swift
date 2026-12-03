@@ -1,5 +1,6 @@
 import BoarCore
 import Foundation
+import Synchronization
 
 public struct CollectionDoc: Sendable, Equatable {
     public var title: String
@@ -24,6 +25,19 @@ public final class KnowledgeBase: Sendable {
     }
 
     private let db: any SqlDatabase
+
+    /// Every passage's embedding (BOAR's own left out, as the search leaves them out), in the order the search reads them.
+    private struct Vectors: Sendable {
+        var writes: Int64, dataVersion: Int64, ids: [String], collections: [String?], vecs: [[Float]]
+    }
+
+    /// The embeddings in memory; the lock is held while they are read, so a search that arrives meanwhile waits for them.
+    private let held = Mutex<Vectors?>(nil)
+    /// Bumped after every change to the passages through this object.
+    private let writes = Atomic<Int64>(0)
+    private let loads = Atomic<Int>(0)
+    /// How many times the embeddings were read into memory (tests: a change reads them again, a search alone doesn't).
+    public var vectorLoads: Int { loads.load(ordering: .relaxed) }
 
     public init(db: any SqlDatabase) throws {
         self.db = db
@@ -56,6 +70,7 @@ public final class KnowledgeBase: Sendable {
                 args: [.text(chunk.chunkId), .blob(Self.toBlob(embedding)), .integer(Int64(embedding.count))]
             )
         }
+        changed()
     }
 
     /// Seed chunks (bundled corpus and corpus packs, not imported documents).
@@ -82,6 +97,7 @@ public final class KnowledgeBase: Sendable {
             try db.execute("DELETE FROM chunk_embeddings WHERE chunk_id IN (\(seed))", args: args)
             try db.execute(seed.replacingOccurrences(of: "SELECT chunk_id FROM", with: "DELETE FROM"), args: args)
         }
+        changed()
     }
 
     private static let globSpecials = Rx("[*?\\[\\]]")
@@ -91,11 +107,13 @@ public final class KnowledgeBase: Sendable {
     public func deleteSeedChunksWithPrefix(_ prefix: String) throws -> Int64 {
         let pattern = Self.globSpecials.replace(prefix, with: "") + "*"
         let seed = "SELECT chunk_id FROM chunks WHERE collection_id IS NULL AND chunk_id GLOB ?"
-        return try db.transaction {
+        let n = try db.transaction {
             try db.execute("DELETE FROM chunks_fts WHERE chunk_id IN (\(seed))", args: [.text(pattern)])
             try db.execute("DELETE FROM chunk_embeddings WHERE chunk_id IN (\(seed))", args: [.text(pattern)])
             return try db.execute(seed.replacingOccurrences(of: "SELECT chunk_id FROM", with: "DELETE FROM"), args: [.text(pattern)])
         }
+        changed()
+        return n
     }
 
     public func collections() throws -> [Collection] {
@@ -210,6 +228,7 @@ public final class KnowledgeBase: Sendable {
             try db.execute("DELETE FROM chunks WHERE collection_id = ?", args: [.text(id)])
             try db.execute("DELETE FROM custom_collections WHERE id = ?", args: [.text(id)])
         }
+        changed()
     }
 
     /// BM25 keyword search over the question's content words, gated by term coverage (no numeric bm25 floor:
@@ -239,25 +258,93 @@ public final class KnowledgeBase: Sendable {
     }
 
     /// Brute-force cosine search over the stored embeddings, with a similarity floor (minSemanticSimilarity by default).
-    /// `ownOnly`: the user's collections only.
+    /// `ownOnly`: the user's collections only. The embeddings are held in memory (`warmUp`, or the first search), as a
+    /// pack's lead vectors are: reading them from the database on every search was most of this scan's time (F3: 122 ms
+    /// an English question, 210 ms a Portuguese one). Any change to the passages reads them again; whether a collection
+    /// is switched on is read on each search.
     public func semanticSearch(
         _ queryVec: [Float], limit: Int, minSimilarity: Double = RagPure.minSemanticSimilarity, ownOnly: Bool = false
     ) throws -> [Chunk] {
+        guard let v = try vectors() else { return try semanticSearchSql(queryVec, limit: limit, minSimilarity: minSimilarity, ownOnly: ownOnly) }
+        let active = Set(try db.query("SELECT id FROM custom_collections WHERE active = 1", args: []) { $0.string(0)! })
+        var scored: [(String, Double)] = []
+        for i in v.ids.indices {
+            let c = v.collections[i]
+            if let c { if !active.contains(c) { continue } } else if ownOnly { continue }
+            scored.append((v.ids[i], RagPure.cosine(queryVec, v.vecs[i])))
+        }
+        return try keptPassages(scored, limit: limit, minSimilarity: minSimilarity)
+    }
+
+    /// `semanticSearch` on the database: a knowledge base too large to hold in memory.
+    private func semanticSearchSql(_ queryVec: [Float], limit: Int, minSimilarity: Double, ownOnly: Bool) throws -> [Chunk] {
+        // Ranked on the ids and embeddings alone; only the passages kept are read whole. Reading every passage's title and
+        // body on each search (thousands of rows, a few MB of text) was a large part of this scan's time.
         let scored = try db.query(
             """
-            SELECT c.chunk_id, c.doc_id, c.title, c.body, e.embedding
+            SELECT c.chunk_id, e.embedding
             FROM chunk_embeddings e
             JOIN chunks c ON c.chunk_id = e.chunk_id
             LEFT JOIN custom_collections cc ON cc.id = c.collection_id
             WHERE (c.collection_id IS NULL OR cc.active = 1)\(ownOnly ? Self.ownOnlyClause : "")\(Self.notBoarC)
             """,
             args: []
-        ) { r in
-            let sim = RagPure.cosine(queryVec, Self.fromBlob(r.blob(4)!))
-            return Chunk(chunkId: r.string(0)!, docId: r.string(1)!, title: r.string(2) ?? "", body: r.string(3) ?? "", score: sim, matchType: .semantic, similarity: sim)
-        }
-        return Array(scored.stableSorted { $0.score > $1.score }.filter { $0.score >= minSimilarity }.prefix(max(0, limit)))
+        ) { r in (r.string(0)!, RagPure.cosine(queryVec, Self.fromBlob(r.blob(1)!))) }
+        return try keptPassages(scored, limit: limit, minSimilarity: minSimilarity)
     }
+
+    private func keptPassages(_ scored: [(String, Double)], limit: Int, minSimilarity: Double) throws -> [Chunk] {
+        let kept = Array(scored.stableSorted { $0.1 > $1.1 }.filter { $0.1 >= minSimilarity }.prefix(max(0, limit)))
+        if kept.isEmpty { return [] }
+        var rows: [String: (String, String, String)] = [:]
+        for (id, doc, title, body) in try db.query(
+            "SELECT chunk_id, doc_id, title, body FROM chunks WHERE chunk_id IN (\(kept.map { _ in "?" }.joined(separator: ",")))",
+            args: kept.map { .text($0.0) }, map: { ($0.string(0)!, $0.string(1)!, $0.string(2) ?? "", $0.string(3) ?? "") }
+        ) { rows[id] = (doc, title, body) }
+        return kept.compactMap { (id, sim) in
+            rows[id].map { Chunk(chunkId: id, docId: $0.0, title: $0.1, body: $0.2, score: sim, matchType: .semantic, similarity: sim) }
+        }
+    }
+
+    /// SQLite's count of changes made by other connections to the file (an evaluation runner's own connection, say).
+    private func dataVersion() -> Int64 { ((try? db.query("PRAGMA data_version", args: []) { $0.long(0) }) ?? []).first ?? 0 }
+
+    private func changed() { writes.add(1, ordering: .sequentiallyConsistent) }
+
+    /// The embeddings in memory, read again after a change; nil when there are too many to hold (the search reads the database).
+    private func vectors() throws -> Vectors? {
+        let w = writes.load(ordering: .sequentiallyConsistent)
+        let dv = dataVersion()
+        return try held.withLock { held -> Vectors? in
+            if let h = held, h.writes == w, h.dataVersion == dv { return h }
+            let n = try db.query("SELECT COUNT(*) FROM chunk_embeddings", args: []) { $0.long(0) }.first ?? 0
+            if n > Self.maxHeldVectors { held = nil; return nil }
+            var ids: [String] = [], collections: [String?] = [], vecs: [[Float]] = []
+            ids.reserveCapacity(Int(n)); collections.reserveCapacity(Int(n)); vecs.reserveCapacity(Int(n))
+            // The same join as the search's, without its filters, in the same order (a scan of chunk_embeddings): equal
+            // similarities keep the order they had.
+            _ = try db.query(
+                """
+                SELECT c.chunk_id, c.collection_id, e.embedding
+                FROM chunk_embeddings e
+                JOIN chunks c ON c.chunk_id = e.chunk_id
+                WHERE 1\(Self.notBoarC) ORDER BY e.rowid
+                """,
+                args: []
+            ) { r -> Int in
+                ids.append(r.string(0)!); collections.append(r.string(1)); vecs.append(Self.fromBlob(r.blob(2)!))
+                return 0
+            }
+            loads.add(1, ordering: .relaxed)
+            // Tagged with the counts read before the read: a change during it reads them again on the next search.
+            let v = Vectors(writes: w, dataVersion: dv, ids: ids, collections: collections, vecs: vecs)
+            held = v
+            return v
+        }
+    }
+
+    /// Reads the embeddings into memory now (when the app opens), not on the first search; idempotent.
+    public func warmUp() throws { _ = try vectors() }
 
     /// The documents of the switched-on collections, oldest collection first, with their file's name (the part's source)
     /// and their part count, cards left out (OwnFiles).
@@ -360,6 +447,8 @@ public final class KnowledgeBase: Sendable {
 
     /// Extra BM25 candidates so the coverage gate has something to choose from.
     public static let lexicalCandidateMultiplier = 4
+    /// Embeddings held in memory at most (384 floats each: 50 K is about 77 MB); a larger knowledge base is searched on disk.
+    public static let maxHeldVectors: Int64 = 50_000
     public static let file = "SQLite/aoair_knowledge.db"
 
     /// float32, little-endian (what the Expo app stored).

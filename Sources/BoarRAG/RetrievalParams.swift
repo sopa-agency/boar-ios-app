@@ -5,21 +5,27 @@ public struct RetrievalParams: Sendable, Equatable {
     public var lexicalWeight: Double
     /// Weight of the meaning (embedding) results in the fusion.
     public var semanticWeight: Double
-    /// Cosine floor for a semantic hit from the knowledge base or a format-1 pack to count.
-    public var minSemanticSimilarity: Double
-    /// Real similarity a knowledge-base or format-1 hit needs before it can reach the model.
-    public var answerMinSimilarity: Double
+    /// Cosine floor for a semantic hit from the knowledge base or a format-1 pack to count, set by hand. Nil: the search
+    /// model's own (SearchModelFloors, applied by `withModelFloors`); read it through `minSemanticSimilarity`.
+    public var minSemanticFloor: Double?
+    /// Real similarity a knowledge-base or format-1 hit needs before it can reach the model, set by hand; nil as above.
+    public var answerMinFloor: Double?
     /// The user's own files only (the Personal Files style): no library, no packs, and a meaning hit passes at
     /// `minSemanticSimilarity` instead of `answerMinSimilarity`, since nothing else can come back.
     public var ownOnly: Bool
 
     public init(
-        lexicalWeight: Double = 0.5, semanticWeight: Double = 0.5, minSemanticSimilarity: Double = RagPure.minSemanticSimilarity,
-        answerMinSimilarity: Double = RagPure.answerMinSimilarity, ownOnly: Bool = false
+        lexicalWeight: Double = 0.5, semanticWeight: Double = 0.5, minSemanticFloor: Double? = nil, answerMinFloor: Double? = nil,
+        ownOnly: Bool = false
     ) {
         self.lexicalWeight = lexicalWeight; self.semanticWeight = semanticWeight
-        self.minSemanticSimilarity = minSemanticSimilarity; self.answerMinSimilarity = answerMinSimilarity; self.ownOnly = ownOnly
+        self.minSemanticFloor = minSemanticFloor; self.answerMinFloor = answerMinFloor; self.ownOnly = ownOnly
     }
+
+    /// The floor in use: the one set by hand or by the search model, else bge-small's.
+    public var minSemanticSimilarity: Double { minSemanticFloor ?? RagPure.minSemanticSimilarity }
+    /// The answer floor in use, likewise.
+    public var answerMinSimilarity: Double { answerMinFloor ?? RagPure.answerMinSimilarity }
 
     public static let `default` = RetrievalParams()
 }

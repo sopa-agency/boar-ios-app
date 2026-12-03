@@ -2,7 +2,7 @@ import Foundation
 
 /// Which source library a format-2 pack article comes from.
 public enum PackSource: String, Sendable, CaseIterable, Hashable {
-    case enwiki, enwikivoyage, enwikibooks, appropedia, usgov, eips, ethspecs, ethereumorg, bips
+    case enwiki, enwikivoyage, enwikibooks, appropedia, usgov, eips, ethspecs, ethereumorg, bips, ptwiki
 
     /// The id the TS uses ("enwiki", "enwikivoyage", …).
     public var key: String { rawValue }
@@ -43,7 +43,7 @@ public struct PackHit: Sendable, Equatable {
     public var start: Int
     public var end: Int
     public var score: Double
-    /// "title": named by the question; "bm25": whole-index keyword hit.
+    /// "title": named by the question; "bm25": whole-index keyword hit; "meaning": found by its lead vector alone.
     public var via: String
     public var source: PackSource
     public var views: Int64
@@ -71,13 +71,21 @@ public struct PackSearchOptions: Sendable {
     public var minHits: Int
     public var queryVec: [Float]?
     public var expand: (@Sendable (String) -> [String])?
+    /// A keyword hit is kept on its article's lead similarity alone at this cosine (the search model's).
+    public var semanticKeep: Double
+    /// The search model's meaning floor for this pack's lead vectors (`SearchModelFloors.packMeaningFloor`). Set, and with
+    /// `queryVec` and lead vectors in the pack: the articles whose lead is closest to the question are a candidate list of
+    /// their own, merged with the keyword shortlist by reciprocal rank, and a keyword hit under the floor is dropped.
+    /// Nil: keyword candidates only, as before.
+    public var meaningFloor: Double?
 
     public init(
         titles: [String] = [], k: Int = 6, action: Bool? = nil, explain: Bool? = nil, minHits: Int = 2,
-        queryVec: [Float]? = nil, expand: (@Sendable (String) -> [String])? = nil
+        queryVec: [Float]? = nil, expand: (@Sendable (String) -> [String])? = nil,
+        semanticKeep: Double = WikiPackText.semanticKeep, meaningFloor: Double? = nil
     ) {
         self.titles = titles; self.k = k; self.action = action; self.explain = explain; self.minHits = minHits
-        self.queryVec = queryVec; self.expand = expand
+        self.queryVec = queryVec; self.expand = expand; self.semanticKeep = semanticKeep; self.meaningFloor = meaningFloor
     }
 }
 
@@ -86,7 +94,8 @@ public struct PackTuning: Sendable, Equatable {
     public var weights: [Double] = [2.0, 1.0, 1.0]
     /// Popularity prior: + prior × log10(1 + monthly views).
     public var prior: Double = 0.5
-    public var namedMinShare: Double = WikiPackText.namedMinShare
+    /// Nil: from the pack's size (`WikiPackText.namedMinShare(articles:)`).
+    public var namedMinShare: Double? = nil
     public var pool: Int = 80
     public var semanticWeight: Double = 0.0
     public init() {}
@@ -94,7 +103,25 @@ public struct PackTuning: Sendable, Equatable {
 
 /// The pure helpers of wikiPack.ts.
 public enum WikiPackText {
-    public static let namedMinShare = 0.5
+    public static let namedMinShareFull = 0.5
+    /// The gate for packs this small or smaller (a 49 K-article Encyclopedia core, a topic pack).
+    public static let namedMinShareSmall = 0.15
+    /// Packs up to here use `namedMinShareSmall`; from `namedShareFullArticles` up, `namedMinShareFull`.
+    public static let namedShareSmallArticles: Int64 = 50_000
+    public static let namedShareFullArticles: Int64 = 1_000_000
+
+    /// The share of the question's weight a title it names must hold to count as named, for a pack of `articles`.
+    /// The gate keeps everyday words that happen to be titles out ("Quick", "Main" and "Overview" are all articles in a
+    /// whole Wikipedia), so the fixed 0.5 was set on full-Wikipedia packs (millions of titles). A 49 K-article pack has
+    /// few such titles, and its idf makes ordinary words weigh more, so 0.5 drops real names ("Singapore" holds 0.22 of
+    /// "Give me a quick overview of Singapore…"). Measured on the Encyclopedia core (2 Dec 2026): 0.10–0.15 best, 0.5
+    /// loses 15 of 48 named articles. Between the two sizes the gate grows with log(articles).
+    public static func namedMinShare(articles: Int64) -> Double {
+        if articles >= namedShareFullArticles { return namedMinShareFull }
+        if articles <= namedShareSmallArticles { return namedMinShareSmall }
+        return namedMinShareSmall + (namedMinShareFull - namedMinShareSmall)
+            * log(Double(articles) / Double(namedShareSmallArticles)) / log(Double(namedShareFullArticles) / Double(namedShareSmallArticles))
+    }
     public static let semanticKeep = 0.7
     public static let longTailViews = 5000
     private static let stepsShare = 0.35

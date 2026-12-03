@@ -163,7 +163,7 @@ final class ModelsController {
                 services.settings.stampModel(AppSettings.modelAdded, a.id)
                 refresh()
                 if a.kind == .corpus && a.format != "sqlite-pack" { await index(a) }
-                if a.kind == .corpus { services.packs.reload() }
+                if a.kind == .corpus { services.reloadPacks() }
                 onModelChanged?()
             } catch is CancellationError {
                 // Cancelled by the user: the partial file and its resume data go too, so nothing is left half-downloaded.
@@ -263,8 +263,11 @@ final class ModelsController {
             if a.kind == .corpus && a.format != "sqlite-pack" {
                 _ = try? await services.background { try $0.knowledgeBase.deleteSeedChunksWithPrefix(SeedCorpus.chunkIdPrefix(a.id)) }
             }
+            // Close the pack before its file goes; the warm-up comes after, or it would reopen the file being deleted.
             if a.kind == .corpus { services.packs.reload() }
             services.assets.delete(a)
+            // A search running meanwhile may have reopened it: closed again now that the file is gone, then the warm-up.
+            if a.kind == .corpus { services.reloadPacks() }
             rows[a.id] = Row()
             toast = String(localized: "Deleted \(a.friendlyName)")
             refresh()

@@ -85,7 +85,9 @@ final class BoarServices: @unchecked Sendable {
             embed: { text in try await embedder.embed(text, catalog: catalogBox.withLock { $0 } ?? catalog) },
             lexicon: { lexicon.lexicon },
             // BOAR Simple's guide is the only truthful answer to "what can you do?" and the like, named BOAR or not.
-            selfQuestions: Edition.isSimple
+            selfQuestions: Edition.isSimple,
+            // The search model's own similarity floors (bge-small's today).
+            floors: SearchModelFloors.forModel(embeddingSha)
         )
         moreOfArticle = MoreOfArticle(
             kb: knowledgeBase,
@@ -287,6 +289,24 @@ final class BoarServices: @unchecked Sendable {
             return try await knowledgeBase.syncBoar(try BoarPack.passages(guides: guides, faqJson: faq)) { try await embedder.embed($0, catalog: catalog) }
         } catch {
             return 0
+        }
+    }
+
+    /// After a pack is downloaded or removed: the next search opens the current set, which is opened and warmed now.
+    func reloadPacks() {
+        packs.reload()
+        warmUpSearch()
+    }
+
+    /// Prepares the search in the background (Retriever.warmUp): the Portuguese names' index, the knowledge base's
+    /// embeddings and the packs' lead vectors, so the first question doesn't wait for them (android F3: 3.6 s of the first
+    /// Portuguese search, most of the first English one's 2 s). When the app opens and after a pack is installed or removed.
+    func warmUpSearch() {
+        let retriever = retriever
+        Task.detached(priority: .utility) {
+            let t0 = ContinuousClock.now
+            retriever.warmUp()
+            Self.log.info("search warm-up \(Int((ContinuousClock.now - t0) / .milliseconds(1)), privacy: .public) ms")
         }
     }
 

@@ -21,6 +21,11 @@ public final class WikiPack: @unchecked Sendable {
     private let hasMeta: Bool
     /// Sources besides Wikipedia and Wikivoyage in a multi-source pack: their titles count as names too.
     private let topicSources: [PackSource]
+    /// The pack's Wikipedia: pt.wikipedia for a Portuguese pack (meta.language "pt"), else en.wikipedia.
+    public let wikiSource: PackSource
+    /// Articles in the pack: the named-title gate scales with it.
+    public let articleCount: Int64
+    private let hasLeadVecs: Bool
 
     private let lock = NSRecursiveLock()
     private var _tuning = PackTuning()
@@ -46,10 +51,11 @@ public final class WikiPack: @unchecked Sendable {
 
     private init(
         db: any SqlDatabase, zstd: any Zstd, meta: [String: String], nIndexed: Double, hasRedirects: Bool, hasDf: Bool, hasMeta: Bool,
-        topicSources: [PackSource]
+        topicSources: [PackSource], wikiSource: PackSource, articleCount: Int64, hasLeadVecs: Bool
     ) {
         self.db = db; self.zstd = zstd; self.meta = meta; self.nIndexed = nIndexed
         self.hasRedirects = hasRedirects; self.hasDf = hasDf; self.hasMeta = hasMeta; self.topicSources = topicSources
+        self.wikiSource = wikiSource; self.articleCount = articleCount; self.hasLeadVecs = hasLeadVecs
     }
 
     public var tuning: PackTuning {
@@ -59,8 +65,21 @@ public final class WikiPack: @unchecked Sendable {
 
     private static let words = Rx("[\\p{L}\\p{N}]+")
 
-    /// [stem, idf] for the content words of `text`, stemmed by FTS5 itself.
+    /// [stem, idf] for the content words of `text`, stemmed by FTS5 itself. Remembered per text: a search asks for the same
+    /// words' stems again and again (the question, each title candidate twice, the English-names pass's query and its
+    /// titles, which are the same text), and each ask is a few statements on the pack. The pack is read-only.
     public func stems(_ text: String) throws -> [Stem] {
+        try lock.withLock {
+            if let s = stemsMemo[text] { return s }
+            let s = try stemsOf(text)
+            stemsMemo[text] = s
+            return s
+        }
+    }
+
+    private var stemsMemo = FifoCache<String, [Stem]>(max: 256)
+
+    private func stemsOf(_ text: String) throws -> [Stem] {
         try lock.withLock {
             let ws = Self.words.all(text.lowercased()).map(\.value).filter { $0.u16Count > 1 && !WikiPackText.stopwords.contains($0) }
             if ws.isEmpty { return [] }
@@ -121,8 +140,9 @@ public final class WikiPack: @unchecked Sendable {
     }
 
     /// Article id for a title: exact (case-insensitive), then redirects, then (fuzzy) a title search.
-    public func resolveTitle(_ title: String, fuzzy: Bool = true, source: PackSource = .enwiki) throws -> Int64? {
-        try lock.withLock {
+    public func resolveTitle(_ title: String, fuzzy: Bool = true, source: PackSource? = nil) throws -> Int64? {
+        let source = source ?? wikiSource
+        return try lock.withLock {
             let key = "\(fuzzy ? "f" : "x"):\(source.key):\(title)"
             if let r = resolved[key] { return r.id }
             let src = Int64(Self.sources.firstIndex(of: source) ?? -1)
@@ -293,7 +313,7 @@ public final class WikiPack: @unchecked Sendable {
             for s in content { weight[s.stem] = s.idf }
             var total = content.reduce(0.0) { $0 + $1.idf }
             if total == 0.0 { total = 1.0 }
-            let sources: [PackSource] = (WikiPackText.travelIntent.contains(query) ? [.enwikivoyage, .enwiki] : [.enwiki, .enwikivoyage]) + topicSources
+            let sources: [PackSource] = (WikiPackText.travelIntent.contains(query) ? [.enwikivoyage, wikiSource] : [wikiSource, .enwikivoyage]) + topicSources
             var found: [Named] = []
             var used: [String] = []
             let travel = WikiPackText.isTravelQuestion(query)
@@ -384,7 +404,18 @@ public final class WikiPack: @unchecked Sendable {
         try lock.withLock {
             let stems = try self.stems(query)
             let tuning = _tuning
-            var ids = try titlesInQuestion(query, stems).filter { $0.share >= tuning.namedMinShare }.map(\.id)
+            let gate = tuning.namedMinShare ?? WikiPackText.namedMinShare(articles: articleCount)
+            var named = try titlesInQuestion(query, stems).filter { $0.share >= gate }
+            // A title named with less than the full-size gate's share must also be close to the question by meaning, when
+            // the search model has a meaning floor: "ETH" names ETH Zurich in a question about staking ETH.
+            if let nameFloor = opts.meaningFloor, let queryVec = opts.queryVec, hasLeadVecs {
+                let weak = named.filter { $0.share < WikiPackText.namedMinShareFull }.map(\.id)
+                if !weak.isEmpty {
+                    let sim = try leadSimilarity(weak, queryVec)
+                    named = named.filter { n in n.share >= WikiPackText.namedMinShareFull || (sim[n.id] ?? 1.0) >= nameFloor }
+                }
+            }
+            var ids = named.map(\.id)
             for t in opts.titles {
                 if let id = try resolveTitle(t), !ids.contains(id) { ids.append(id) }
             }
@@ -398,7 +429,18 @@ public final class WikiPack: @unchecked Sendable {
             var keyword: [Candidate]? = nil
             if hits.count < limit {
                 var kw = try bm25Candidates(stems)
-                let sem = try opts.queryVec.map { try leadSimilarity(kw.map(\.articleId), $0) }
+                let floor = opts.meaningFloor
+                // The meaning path: the articles whose lead is closest to the question, merged with the keyword shortlist.
+                var meaning: [(Int64, Double)] = []
+                if let floor, let queryVec = opts.queryVec, hasLeadVecs { meaning = nearestLeads(queryVec, floor: floor, pool: Self.meaningPool) }
+                let sem: [Int64: Double]? = try opts.queryVec.map { v in
+                    var m = try leadSimilarity(kw.map(\.articleId), v)
+                    for (id, s) in meaning { m[id] = s }
+                    return m
+                }
+                var meaningOnly = Set<Int64>()
+                let meaningIds = Set(meaning.map(\.0))
+                if !meaning.isEmpty { kw = try mergeByRank(kw, meaning, &meaningOnly) }
                 let w = tuning.semanticWeight
                 if let sem, !sem.isEmpty, w > 0, !kw.isEmpty {
                     let known = sem.values.sorted()
@@ -411,8 +453,19 @@ public final class WikiPack: @unchecked Sendable {
                 for c in kw {
                     if hits.count >= limit { break }
                     if seen.contains(c.chunkId) { continue }
-                    let h = try materialize(c)
-                    let relevant = WikiPackText.coverage("\(h.title) \(h.text)", topicOrStems) >= 0.5 || (sem?[c.articleId] ?? 0.0) >= WikiPackText.semanticKeep
+                    var h = try materialize(c)
+                    if meaningOnly.contains(c.chunkId) { h.via = "meaning" }
+                    let s = sem?[c.articleId]
+                    let covered = WikiPackText.coverage("\(h.title) \(h.text)", topicOrStems) >= 0.5
+                    // With a meaning floor: an article the meaning path found (at or over the floor) is relevant; a keyword hit
+                    // whose article is far from the question is dropped even when its words match ("Quadratic function" for
+                    // quadratic funding); an article without a lead vector keeps the old test.
+                    let relevant: Bool
+                    if let floor, let s {
+                        relevant = meaningIds.contains(c.articleId) || s >= opts.semanticKeep || (covered && s >= floor)
+                    } else {
+                        relevant = covered || (s ?? 0.0) >= opts.semanticKeep
+                    }
                     let perArticle = hits.filter { $0.articleId == c.articleId }.count
                     if action && perArticle >= 3 { continue }
                     if relevant && !hits.contains(where: { WikiPackText.nearDuplicate($0.text, h.text) }) {
@@ -484,6 +537,128 @@ public final class WikiPack: @unchecked Sendable {
         return hits
     }
 
+    /// Every lead vector in memory (int8, one row per article) with its norm, read once: the meaning path's scan.
+    private struct LeadMatrix { var ids: [Int64]; var vecs: [Int8]; var norms: [Float]; var dims: Int }
+
+    /// Nil until first read; then `.some(nil)` when the pack has no usable lead vectors.
+    private var _leadMatrix: LeadMatrix?? = nil
+
+    /// How many times the lead vectors were read (tests: a warm-up and the searches after it read them once).
+    public var leadMatrixLoads: Int { lock.withLock { _leadMatrixLoads } }
+    private var _leadMatrixLoads = 0
+
+    /// Read once, on the warm-up or the first search, whichever comes first; the other waits for it (under the pack's lock).
+    private var leadMatrix: LeadMatrix? {
+        lock.withLock {
+            if let m = _leadMatrix { return m }
+            _leadMatrixLoads += 1
+            let m = readLeadMatrix()
+            _leadMatrix = .some(m)
+            return m
+        }
+    }
+
+    private func readLeadMatrix() -> LeadMatrix? {
+        guard let rows = try? db.query("SELECT article_id, vec FROM lead_vecs", args: [], map: { ($0.long(0), $0.blob(1)!) }), !rows.isEmpty else { return nil }
+        let dims = rows[0].1.count
+        var ids = [Int64](repeating: 0, count: rows.count)
+        var vecs = [Int8](repeating: 0, count: rows.count * dims)
+        var norms = [Float](repeating: 0, count: rows.count)
+        for (i, (id, v)) in rows.enumerated() {
+            // A shorter row fails the whole read, like Kotlin's arraycopy inside runCatching.
+            if v.count < dims { return nil }
+            ids[i] = id
+            var n = 0.0
+            v.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+                for d in 0..<dims { vecs[i * dims + d] = Int8(bitPattern: raw[d]) }
+                for b in raw { let x = Int(Int8(bitPattern: b)); n += Double(x * x) }
+            }
+            norms[i] = Float(n.squareRoot())
+        }
+        return LeadMatrix(ids: ids, vecs: vecs, norms: norms, dims: dims)
+    }
+
+    /// The `pool` articles whose lead vector is closest to `queryVec`, at or above `floor`, closest first. A brute-force
+    /// scan of every lead (49 K × 384 int8 ≈ 19 MB for the Encyclopedia core); the vectors are read on the first call.
+    public func nearestLeads(_ queryVec: [Float], floor: Double, pool: Int) -> [(Int64, Double)] {
+        lock.withLock {
+            guard let m = leadMatrix else { return [] }
+            // The same vector scanned again (a search's second pass with the same text, the same question asked twice): the
+            // scan's result is remembered for the last few vectors.
+            if let hit = scanMemo.first(where: { $0.floor == floor && $0.pool == pool && $0.vec == queryVec }) { return hit.result }
+            let r = scanLeads(m, queryVec, floor: floor, pool: pool)
+            _meaningScans += 1
+            scanMemo.insert(Scan(vec: queryVec, floor: floor, pool: pool, result: r), at: 0)
+            while scanMemo.count > Self.scanMemoSize { scanMemo.removeLast() }
+            return r
+        }
+    }
+
+    private struct Scan { var vec: [Float]; var floor: Double; var pool: Int; var result: [(Int64, Double)] }
+    private var scanMemo: [Scan] = []
+    private var _meaningScans = 0
+
+    /// Meaning scans run (tests: a vector already scanned isn't scanned again).
+    public var meaningScans: Int { lock.withLock { _meaningScans } }
+
+    /// Loads what the first search would otherwise load (the lead vectors), so it can run when the app opens; idempotent.
+    public func warmUp() { if hasLeadVecs { _ = leadMatrix } }
+
+    private func scanLeads(_ m: LeadMatrix, _ queryVec: [Float], floor: Double, pool: Int) -> [(Int64, Double)] {
+        guard pool > 0, queryVec.count == m.dims else { return [] }
+        var qn = 0.0
+        for x in queryVec { qn += Double(x * x) }
+        let qNorm = qn.squareRoot()
+        if qNorm == 0.0 { return [] }
+        // java.util.PriorityQueue's min-heap on the cosine, so ties come out in Kotlin's order.
+        var best = KotlinMinHeap<(Int64, Double)>(less: { $0.1 < $1.1 })
+        m.vecs.withUnsafeBufferPointer { vecs in
+            for i in m.ids.indices {
+                if m.norms[i] == 0 { continue }
+                var dot: Float = 0
+                let off = i * m.dims
+                for d in 0..<m.dims { dot += queryVec[d] * Float(vecs[off + d]) }
+                let cos = Double(dot) / (Double(m.norms[i]) * qNorm)
+                if cos < floor { continue }
+                if best.count < pool { best.add((m.ids[i], cos)) }
+                else if cos > best.peek!.1 { _ = best.poll(); best.add((m.ids[i], cos)) }
+            }
+        }
+        return best.items.stableSorted { $0.1 > $1.1 }
+    }
+
+    /// The keyword shortlist and the meaning list merged by reciprocal rank (k = 60) per article. An article keeps its
+    /// keyword passages; one only the meaning path found brings its lead passage.
+    private func mergeByRank(_ keyword: [Candidate], _ meaning: [(Int64, Double)], _ meaningOnly: inout Set<Int64>) throws -> [Candidate] {
+        var order: [Int64] = []
+        var byArticle: [Int64: [Candidate]] = [:]
+        for c in keyword {
+            if byArticle[c.articleId] == nil { order.append(c.articleId) }
+            byArticle[c.articleId, default: []].append(c)
+        }
+        var score: [Int64: Double] = [:]
+        for (r, id) in order.enumerated() { score[id] = 1.0 / Double(Self.rrfK + r + 1) }
+        for (r, (id, _)) in meaning.enumerated() { score[id] = (score[id] ?? 0.0) + 1.0 / Double(Self.rrfK + r + 1) }
+        var out: [Candidate] = []
+        let ranked = score.keys.sorted { a, b in score[a]! != score[b]! ? score[a]! > score[b]! : a > b }
+        for id in ranked {
+            if let own = byArticle[id] { out += own }
+            else if let c = try leadCandidate(id, meaning.first { $0.0 == id }!.1) { out.append(c); meaningOnly.insert(c.chunkId) }
+        }
+        return out
+    }
+
+    /// The article's lead chunk as a candidate (after its "Key facts:" box when it has one).
+    private func leadCandidate(_ articleId: Int64, _ score: Double) throws -> Candidate? {
+        let rows = try db.query("SELECT id, start, end FROM chunks WHERE article_id = ? ORDER BY id LIMIT 2", args: [.integer(articleId)]) {
+            ($0.long(0), $0.int(1), $0.int(2))
+        }
+        if rows.isEmpty { return nil }
+        let a = try article(articleId)
+        let lead = a.text.u16StartsWith("Key facts:", at: rows[0].1) && rows.count > 1 ? rows[1] : rows[0]
+        return Candidate(chunkId: lead.0, articleId: articleId, start: lead.1, end: lead.2, score: score)
+    }
+
     /// Cosine of each article's lead embedding to the question (articles without one are left out).
     public func leadSimilarity(_ ids: [Int64], _ queryVec: [Float]) throws -> [Int64: Double] {
         var seen = Set<Int64>(), distinct: [Int64] = []
@@ -508,17 +683,29 @@ public final class WikiPack: @unchecked Sendable {
     public func close() { db.close() }
 
     /// Index = articles.source code written by scripts/build-wiki-pack.mjs.
-    static let sources: [PackSource] = [.enwiki, .enwikivoyage, .enwikibooks, .appropedia, .usgov, .eips, .ethspecs, .ethereumorg, .bips]
+    static let sources: [PackSource] = [.enwiki, .enwikivoyage, .enwikibooks, .appropedia, .usgov, .eips, .ethspecs, .ethereumorg, .bips, .ptwiki]
+
+    /// Keyword-index tokenizers a pack may name in meta.tokenizer (the builder's per-language choice).
+    static let tokenizers: Set<String> = ["porter unicode61 remove_diacritics 2", "unicode61 remove_diacritics 2"]
+    static let defaultTokenizer = "porter unicode61 remove_diacritics 2"
+    /// Articles the meaning path brings (before the merge with the keyword shortlist).
+    public static let meaningPool = 30
+    /// Meaning scans remembered per pack (by vector).
+    private static let scanMemoSize = 4
+    /// Reciprocal-rank fusion constant.
+    private static let rrfK = 60
 
     public static func open(db: any SqlDatabase, zstd: any Zstd) throws -> WikiPack {
         let meta = Dictionary(
             try db.query("SELECT key, value FROM meta") { ($0.string(0)!, $0.string(1) ?? "") }, uniquingKeysWith: { $1 }
         )
         if meta["format"] != "boar-knowledge-pack" || meta["formatVersion"] != "2" { throw PackError(description: "not a format-2 knowledge pack") }
+        // The question is stemmed like the pack's index: a Portuguese pack has no English (Porter) stemmer.
+        let tokenizer = meta["tokenizer"].flatMap { tokenizers.contains($0) ? $0 : nil } ?? defaultTokenizer
         try db.exec(
             """
             CREATE VIRTUAL TABLE IF NOT EXISTS temp.fts_v USING fts5vocab(main, fts, row);
-            CREATE VIRTUAL TABLE IF NOT EXISTS temp.qtok USING fts5(x, tokenize='porter unicode61 remove_diacritics 2');
+            CREATE VIRTUAL TABLE IF NOT EXISTS temp.qtok USING fts5(x, tokenize='\(tokenizer)');
             CREATE VIRTUAL TABLE IF NOT EXISTS temp.qtok_v USING fts5vocab(temp, qtok, row);
             """
         )
@@ -526,18 +713,67 @@ public final class WikiPack: @unchecked Sendable {
         var topicSources: [PackSource] = []
         if tables.contains("article_meta") {
             topicSources = try db.query("SELECT DISTINCT source FROM articles") { $0.int(0) }
-                .compactMap { sources.indices.contains($0) ? sources[$0] : nil }.filter { $0 != .enwiki && $0 != .enwikivoyage }
+                .compactMap { sources.indices.contains($0) ? sources[$0] : nil }.filter { $0 != .enwiki && $0 != .enwikivoyage && $0 != .ptwiki }
         }
         var indexed = 1.0
         if let s = meta["indexedChunks"], let d = Double(s), d != 0.0, !d.isNaN { indexed = d }
+        var articles = Int64(meta["articles"] ?? "").flatMap { $0 > 0 ? $0 : nil }
+        if articles == nil { articles = try db.query("SELECT COUNT(*) FROM articles") { $0.long(0) }.first }
         return WikiPack(
             db: db, zstd: zstd, meta: meta, nIndexed: indexed, hasRedirects: tables.contains("redirects"), hasDf: tables.contains("df"),
-            hasMeta: tables.contains("article_meta"), topicSources: topicSources
+            hasMeta: tables.contains("article_meta"), topicSources: topicSources, wikiSource: meta["language"] == "pt" ? .ptwiki : .enwiki,
+            articleCount: articles ?? 0, hasLeadVecs: tables.contains("lead_vecs")
         )
     }
 
     /// JavaScript's Number → string for the bm25 weights (2 → "2", 1.5 → "1.5").
     private static func jsNumber(_ x: Double) -> String { x == x.rounded(.down) && abs(x) < 1e15 ? String(Int64(x)) : "\(x)" }
+}
+
+/// java.util.PriorityQueue's binary min-heap (siftUp / siftDown as in the JDK), so a scan that keeps the best N and then
+/// sorts them stably sees ties in the same order as the Kotlin code.
+struct KotlinMinHeap<T> {
+    private(set) var items: [T] = []
+    let less: (T, T) -> Bool
+
+    init(less: @escaping (T, T) -> Bool) { self.less = less }
+
+    var count: Int { items.count }
+    var peek: T? { items.first }
+
+    mutating func add(_ x: T) {
+        items.append(x)
+        var k = items.count - 1
+        while k > 0 {
+            let parent = (k - 1) >> 1
+            let e = items[parent]
+            if !less(x, e) { break }
+            items[k] = e
+            k = parent
+        }
+        items[k] = x
+    }
+
+    mutating func poll() -> T? {
+        guard let result = items.first else { return nil }
+        let x = items.removeLast()
+        let n = items.count
+        if n > 0 {
+            var k = 0
+            let half = n >> 1
+            while k < half {
+                var child = 2 * k + 1
+                var c = items[child]
+                let right = child + 1
+                if right < n && less(items[right], c) { child = right; c = items[child] }
+                if !less(c, x) { break }
+                items[k] = c
+                k = child
+            }
+            items[k] = x
+        }
+        return result
+    }
 }
 
 /// A small insertion-ordered cache (Kotlin's LinkedHashMap with removeEldestEntry): the oldest insertion goes first.
