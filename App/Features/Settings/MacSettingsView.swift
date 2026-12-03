@@ -54,6 +54,7 @@ private struct MacSettingsTabs: View {
                     if SettingsPart.tone.shown(in: profile) { SettingsToneSection(services: services, bridge: bridge) }
                     if SettingsPart.memory.shown(in: profile) { SettingsMemorySection(services: services, bridge: bridge) }
                     SettingsDisplaySection(bridge: bridge, profile: profile)
+                    SettingsAnswersSection(services: services, bridge: bridge)
                     if SettingsPart.voice.shown(in: profile) { SettingsVoiceSection(bridge: bridge) }
                 }
                 .formStyle(.grouped)

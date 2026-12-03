@@ -51,7 +51,10 @@ public final class Retriever: Sendable {
             let vec: [Float]
             if let queryVec { vec = queryVec } else { vec = try await embed(query) }
             let lang = AnswerLanguage.of(query) == .pt ? "pt" : "en"
-            let boar = Array(BoarPack.rank(try kb.boarSearch(query, queryVec: vec, limit: topK * 2), lang: lang).prefix(Self.boarMax))
+            // A question to BOAR about itself reads "What BOAR is" and "Plugins" first: every BOAR passage is a candidate.
+            let boar = BoarPack.selfQuestion(query)
+                ? BoarPack.forSelfQuestion(try kb.boarSearch(query, queryVec: vec, limit: Self.selfCandidates), lang: lang, max: Self.selfMax)
+                : Array(BoarPack.rank(try kb.boarSearch(query, queryVec: vec, limit: topK * 2), lang: lang).prefix(Self.boarMax))
             let rest = OwnFiles.dropCoveredCards(try await retrieveAll(query, topK, vec, includeWikiPacks, params))
             var seen = Set<String>()
             return Array((boar + rest).filter { seen.insert($0.chunkId).inserted }.prefix(max(0, topK)))
@@ -170,6 +173,10 @@ public final class Retriever: Sendable {
 
     /// BOAR's own passages an answer about it gets at most, before the rest of the search.
     public static let boarMax = 3
+    /// A self-question looks at all of BOAR's passages (guide and FAQ, a few hundred) to find its pinned sections.
+    public static let selfCandidates = 1000
+    /// A self-question's BOAR passages: the pinned sections and the search's best.
+    public static let selfMax = 5
     private static let disambigTitle = Rx("(?i)\\(disambiguation\\)\\z")
     private static let refers = Rx("(?i)\(Js.b0)may (also )?refer to\(Js.b1)")
 

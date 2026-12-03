@@ -5,7 +5,7 @@ import Testing
 
 @testable import BoarAnswer
 
-/// Boar Staged answers: the steps' order, Stop between them, the research step and the number check (android StagedAnswerTest).
+/// Boar Staged answers: the steps' order, Stop, one generation and the number check (android StagedAnswerTest).
 struct StagedAnswerTests {
     /// A scripted model: reply n answers the n-th generation. `onCall` runs when a generation starts (a Stop pressed in it).
     private final class Model: TextModelSession, @unchecked Sendable {
@@ -43,7 +43,7 @@ struct StagedAnswerTests {
     private static let q = "How do volcanoes form?"
 
     private func req(details: String? = "Be thorough.") -> StagedRequest {
-        StagedRequest(query: Self.q, systemPrompt: "You are BOAR.", introReminder: "Keep it short.", detailsReminder: details, maxTokens: 512)
+        StagedRequest(query: Self.q, systemPrompt: "You are BOAR.", shortReminder: "Keep it short.", styleReminder: details, maxTokens: 512)
     }
 
     private func staged(_ found: @escaping @Sendable (String) -> [Chunk]) -> StagedAnswer {
@@ -64,7 +64,7 @@ struct StagedAnswerTests {
     }
 
     @Test func theCardsComeBeforeTheModelLoads() async throws {
-        let model = Model("Magma rises [1].", "Etna is 3,357 m [1].")
+        let model = Model("Magma rises [1]. Etna is 3,357 m [1].")
         let cards = LockedBox(false)
         let loadedAfterCards = LockedBox(false)
         // The stream is buffered, so the load waits (up to 2 s) for the consumer to have the cards in hand.
@@ -74,38 +74,56 @@ struct StagedAnswerTests {
             return model
         }, shouldStop: { false })) { if case .cards = $0 { cards.value = true } }
         #expect(loadedAfterCards.value)
-        #expect(steps(events) == [.sources, .intro, .research, .details, .check])
+        #expect(steps(events) == [.sources, .answer, .check])
         let d = try done(events)
-        #expect(d.text == "Magma rises [1].\n\nEtna is 3,357 m [1].")
+        #expect(d.text == "Magma rises [1]. Etna is 3,357 m [1].")
         #expect(d.unsupported == [])
-        // The details go on from the intro, the model's own turn.
-        #expect(model.prompts[1].contains("Magma rises [1]."))
-        #expect(model.prompts[1].contains(StagedAnswer.detailsAsk))
+        // One generation (no details turn since Dec 1), at the style's reminder.
+        #expect(model.prompts.count == 1)
+        #expect(model.prompts[0].contains("(Response style: Be thorough.)"))
     }
 
-    @Test func theResearchStepAddsPassagesFromArticlesNotYetReadNumberedAfterTheFirst() async throws {
-        let model = Model("Magma rises at plate boundaries.", "More [3].")
-        let events = try await collect(staged { $0 == Self.q ? [Self.volcano] : [Self.volcano, Self.plate] }.answer(req(), load: { model }, shouldStop: { false }))
-        #expect(try done(events).sources.map(\.docId) == ["volcano", "plates"])
-        #expect(model.prompts[1].contains("[2] Plate tectonics"))
+    /// android c9e44010: a question to BOAR about itself reads this phone's plugins with its sources.
+    @Test func aNoteReachesTheAnswersPrompt() async throws {
+        let model = Model("I can draw with Designer once it is on.")
+        let note = "BOAR's plugins on this phone:\n- Designer: OFF. Draws a picture."
+        var r = req(); r.note = note
+        _ = try await collect(staged { _ in [Self.volcano] }.answer(r, load: { model }, shouldStop: { false }))
+        #expect(model.prompts.count == 1)
+        #expect(model.prompts[0].contains("- Designer: OFF. Draws a picture."))
     }
 
-    /// Kotlin sets the flag from the collector after the intro's piece; the stream here is buffered, so the Stop is pressed as
-    /// the intro starts (same order: after the intro was asked, before the details).
-    @Test func stopAfterTheIntroKeepsTheIntroAndSkipsTheDetails() async throws {
+    /// android 0e8afbaa: "Who are you?" is a conversation, which skips the search; a self-question searches anyway.
+    @Test func aSelfQuestionSearchesEvenAsAConversation() async throws {
+        let searched = LockedBox(false)
+        let engine = StagedAnswer(retrieve: { _, _ in searched.value = true; return [Self.volcano] }, classify: { _ in "conversation" }, retrievalIrrelevant: { _ in true })
+        let model = Model("I'm BOAR.")
+        var r = req(); r.query = "Who are you?"
+        _ = try await collect(engine.answer(r, load: { model }, shouldStop: { false }))
+        #expect(searched.value)
+        let other = LockedBox(false)
+        let engine2 = StagedAnswer(retrieve: { _, _ in other.value = true; return [Self.volcano] }, classify: { _ in "conversation" }, retrievalIrrelevant: { _ in true })
+        r.query = "hello"
+        _ = try await collect(engine2.answer(r, load: { Model("Hi.") }, shouldStop: { false }))
+        #expect(!other.value)
+    }
+
+    /// Stop pressed while the answer is written (the stream is buffered, so it is pressed as the generation starts).
+    @Test func stopWhileTheAnswerIsWrittenKeepsWhatWasWritten() async throws {
         let stop = LockedBox(false)
-        let model = Model("Magma rises [1].", "never") { _ in stop.value = true }
+        let model = Model("Magma rises [1].") { _ in stop.value = true }
         let d = try await done(collect(staged { _ in [Self.volcano] }.answer(req(), load: { model }, shouldStop: { stop.value })))
         #expect(d.text == "Magma rises [1].")
         #expect(d.stopped)
         #expect(model.prompts.count == 1)
     }
 
-    @Test func aHealthQuestionKeptShortIsTheIntroAlone() async throws {
+    @Test func aHealthQuestionKeptShortIsOneShortAnswer() async throws {
         let model = Model("Cool the burn under running water [1].")
         let d = try await done(collect(staged { _ in [Self.volcano] }.answer(req(details: nil), load: { model }, shouldStop: { false })))
         #expect(model.prompts.count == 1)
-        #expect(d.times.detailsFirstMs == nil)
+        #expect(model.prompts[0].contains("(Response style: Keep it short.)"))
+        #expect(d.text == "Cool the burn under running water [1].")
     }
 
     @Test func noModelLeavesTheCards() async throws {
@@ -160,55 +178,53 @@ struct StagedAnswerTests {
 
     // MARK: Not in Kotlin's test (the Swift port's own checks)
 
-    /// android 10a42933: a model that reasons first spends the intro's 160 tokens inside <think>.
-    @Test func aReasoningOnlyIntroRestartsAsTheWholeAnswerWithNoDetails() async throws {
+    /// android 10a42933: a model that reasons first spends the short answer's 160 tokens inside <think>.
+    @Test func aReasoningOnlyShortAnswerRestartsWithTheWholeBudget() async throws {
         let model = Model("<think>Let me think about magma and crust", "Magma rises [1].")
-        let events = try await collect(staged { _ in [Self.volcano] }.answer(req(), load: { model }, shouldStop: { false }))
+        let events = try await collect(staged { _ in [Self.volcano] }.answer(req(details: nil), load: { model }, shouldStop: { false }))
         #expect(events.contains { if case .restart = $0 { true } else { false } })
-        #expect(!steps(events).contains(.details))
         let d = try done(events)
         #expect(d.text == "Magma rises [1].")
-        // The second run has the details' style line and the full budget; the first the intro's cap.
+        // The first run is the short answer's cap, the second the whole budget.
         #expect(model.requests.all.map(\.sampling.nPredict) == [StagedAnswer.introTokens, 512])
-        #expect(model.prompts[1].contains("Be thorough."))
     }
 
-    /// android b232d3c8: the details ask is English, so the answer's language comes from the question.
-    @Test func theDetailsStepAsksInTheQuestionsLanguage() async throws {
-        let model = Model("A lava sobe [1].", "Mais [1].")
-        let r = StagedRequest(query: "Como se formam os vulcões? Explique com detalhes, por favor.", systemPrompt: nil, introReminder: "Curto.", detailsReminder: "Longo.", maxTokens: 512)
-        _ = try await collect(staged { _ in [Self.volcano] }.answer(r, load: { model }, shouldStop: { false }))
-        let line = try #require(AnswerLanguage.line(.pt, withSources: true))
-        #expect(AnswerLanguage.of(r.query, earlier: []) == .pt)
-        #expect(model.prompts[1].contains(line))
+    /// android 6ead1405: the answer's end is recorded after the retry too, not after the reasoning-only first run.
+    @Test func theAnswersEndIsRecordedAfterTheRetry() async throws {
+        let ticks = LockedBox(0.0)
+        // The retry (the second generation) takes 1000 ms of the clock.
+        let model = Model("<think>Let me think about magma and crust", "Magma rises [1].") { n in if n == 1 { ticks.value += 1000 } }
+        let clock: @Sendable () -> Double = { ticks.value += 1; return ticks.value }
+        let s = StagedAnswer(retrieve: { _, _ in [Self.volcano] }, classify: { _ in "explanation" }, retrievalIrrelevant: { _ in false }, clock: clock)
+        let d = try await done(collect(s.answer(req(details: nil), load: { model }, shouldStop: { false })))
+        let end = try #require(d.times.introDoneMs)
+        #expect(end - (d.times.introFirstMs ?? 0) >= 1000)
+        #expect(model.requests.all.count == 2)
     }
 
     @Test func aModelWithATemplateGetsMessagesAndNoStopWords() async throws {
-        let model = Model("Magma rises [1].", "More [1].", template: true)
+        let model = Model("Magma rises [1].", template: true)
         _ = try await collect(staged { _ in [Self.volcano] }.answer(req(), load: { model }, shouldStop: { false }))
         let r = model.requests.all
-        #expect(r.count == 2)
-        guard case .messages(let m) = r[1].input else { Issue.record("expected messages"); return }
-        #expect(m.map(\.role) == ["system", "user", "assistant", "user"])
-        #expect(m.last?.content.hasPrefix(StagedAnswer.detailsAsk) == true)
+        #expect(r.count == 1)
+        guard case .messages(let m) = r[0].input else { Issue.record("expected messages"); return }
+        #expect(m.map(\.role) == ["system", "user"])
+        #expect(m.last?.content.contains(Self.q) == true)
         #expect(r.allSatisfy { $0.sampling.stops.isEmpty && $0.sampling.temperature == 0.7 })
     }
 
     @Test func retrievalFreeTasksSkipTheCardsAndTheCheck() async throws {
-        let model = Model("Hello there.", "More.")
+        let model = Model("Hello there.")
         let s = StagedAnswer(retrieve: { _, _ in Issue.record("searched"); return [] }, classify: { _ in "greeting" }, retrievalIrrelevant: { $0 == "greeting" })
         let events = try await collect(s.answer(req(), load: { model }, shouldStop: { false }))
-        // Its own topic, no sources and an intro that ended by itself: the intro is the answer (android BOAR-78).
-        #expect(steps(events) == [.intro])
+        #expect(steps(events) == [.answer])
         #expect(model.prompts.count == 1)
         let d = try done(events)
         #expect(d.text == "Hello there.")
         #expect(d.sources.isEmpty && d.unsupported == nil && d.retrievalMs == nil && d.times.sourcesMs == nil)
     }
 
-    @Test func theJoinKeepsRunningTextAndTheTimesMapOnlyWhatRan() {
-        #expect(StagedAnswer.join("  one ", "") == "one")
-        #expect(StagedAnswer.join("one", " two\n") == "one\n\ntwo")
+    @Test func theTimesMapOnlyWhatRan() {
         #expect(StageTimes(sourcesMs: 1, totalMs: 9).toMap() == ["sources": 1, "total": 9])
         #expect(StagedShown.any(quotes: 0, more: 0, added: 0, stepLine: false) == false)
         #expect(StagedShown.any(quotes: 0, more: 0, added: 1, stepLine: false))

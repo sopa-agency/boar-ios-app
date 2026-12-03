@@ -129,7 +129,7 @@ struct PromptQueueWiringTests {
         let useUnload = try #require(use.range(of: "services.host.unload()")).lowerBound
         #expect(useStop < useUnload)
         let tweaks = try source("App/Features/Settings/EngineTweaksScreen.swift")
-        #expect(tweaks.contains("if await answers.stopAndWait() { await host.unload() }"))
+        #expect(tweaks.contains("if await answers.stopAndWait() { await host.unload(onlyIfIdle: true) }"))
         let eval = try source("App/Features/Evaluation/EvaluationController.swift")
         #expect(eval.contains("guard await services.answers.stopAndWait() else { throw EvalError.answerStillWritten }\n                // One model in memory at a time: the chat's is reloaded on its next message.\n                await services.host.unload()"))
     }

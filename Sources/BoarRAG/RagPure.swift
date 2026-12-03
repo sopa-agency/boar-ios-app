@@ -288,7 +288,7 @@ public enum RagPure {
 
     /// The completion-style prompt ("Question: …\n\nAnswer:"). `filesOnly`: the Personal Files instruction; `filesNote`: its
     /// list of the user's files; `languageOf`: the text that sets the answer's language when the query is the app's own
-    /// (Staged's details ask, android b232d3c8); nil: the query.
+    /// words; nil: the query.
     public static func assemblePrompt(
         _ userQuery: String, _ chunks: [Chunk], systemPrompt: String? = nil, history: ConversationHistory? = nil, styleReminder: String? = nil,
         filesOnly: Bool = false, filesNote: String? = nil, languageOf: String? = nil

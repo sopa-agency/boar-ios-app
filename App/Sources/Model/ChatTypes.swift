@@ -62,6 +62,10 @@ struct Receipt: Hashable, Sendable {
     var style: String?
     /// A Staged answer: when each step happened, in ms from the question ("sources", "introFirst", "detailsFirst", "total"…).
     var stages: [String: Double]?
+    /// The sources it read (`SearchArm`): "D", today's, or "S1-1000", more of the top articles (Read more sources on a 12 GB
+    /// phone, or Deep Research there). nil: an answer that didn't search this way (a tool, a recap, Personal Files) or one
+    /// saved before it was kept.
+    var searchArm: String?
 
     var json: JSONValue {
         var o: [String: JSONValue] = ["totalMs": .double(totalMs), "ttftMs": .double(ttftMs), "tokPerSec": .double(tokPerSec), "tokens": JSONValue(tokens)]
@@ -75,11 +79,14 @@ struct Receipt: Hashable, Sendable {
         if let path { o["path"] = .string(path) }
         if let style { o["style"] = .string(style) }
         if let stages { o["stages"] = .object(stages.mapValues { .double($0) }) }
+        if let searchArm { o["searchArm"] = .string(searchArm) }
         return .object(o)
     }
 
     init(totalMs: Double, ttftMs: Double, tokPerSec: Double, tokens: Int, model: String?, retrievalMs: Double?, prefillMs: Double?, contextTokens: Int?, loadMs: Double?,
-         styleNote: String? = nil, tool: String? = nil, path: String? = nil, style: String? = nil, stages: [String: Double]? = nil) {
+         styleNote: String? = nil, tool: String? = nil, path: String? = nil, style: String? = nil, stages: [String: Double]? = nil,
+         searchArm: String? = nil) {
+        self.searchArm = searchArm
         self.totalMs = totalMs; self.ttftMs = ttftMs; self.tokPerSec = tokPerSec; self.tokens = tokens; self.model = model
         self.retrievalMs = retrievalMs; self.prefillMs = prefillMs; self.contextTokens = contextTokens; self.loadMs = loadMs
         self.styleNote = styleNote
@@ -96,7 +103,8 @@ struct Receipt: Hashable, Sendable {
                   retrievalMs: o["retrievalMs"]?.doubleValue, prefillMs: o["prefillMs"]?.doubleValue,
                   contextTokens: o["contextTokens"]?.doubleValue.map { Int($0) }, loadMs: o["loadMs"]?.doubleValue,
                   styleNote: o["styleNote"]?.stringValue, tool: o["tool"]?.stringValue, path: o["path"]?.stringValue, style: o["style"]?.stringValue,
-                  stages: o["stages"].flatMap { if case .object(let m) = $0 { m.compactMapValues(\.doubleValue) } else { nil } })
+                  stages: o["stages"].flatMap { if case .object(let m) = $0 { m.compactMapValues(\.doubleValue) } else { nil } },
+                  searchArm: o["searchArm"]?.stringValue)
     }
 
     /// A tool's instant answer generated nothing (android `Receipt.instant()`): "instant" instead of a speed.

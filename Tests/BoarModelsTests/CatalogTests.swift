@@ -49,6 +49,44 @@ import Testing
         for m in catalog.requiredModels + catalog.answerModels { #expect(!m.hidden, "\(m.id)") }
     }
 
+    @Test func ling3_0TinyIsInTheCatalogFor12GBPhonesPinnedAndNeverTheRecommendedModel() throws {
+        let id = "hf-bartowski-ling-3-0-tiny-gguf-ling-3-0-tiny-q4-0-gguf"
+        let ling = try #require(catalog.models.first { $0.id == id })
+        #expect(ling.kind == .llm)
+        #expect(ling.sizeBytes == 4_623_917_248)
+        #expect(ling.sha256 == "c1a548fd60cfb5a46d6e5fd7635224dec473664c9320a656132106bf7ce23cfb")
+        #expect(ling.sourceUrl == "https://huggingface.co/bartowski/Ling-3.0-tiny-GGUF/resolve/ea072726af0d2e8ba325b2f90fc0efa762105a91/Ling-3.0-tiny-Q4_0.gguf")
+        // The same file name Discover gives it, so a phone that added it by hand lists it once.
+        #expect(ling.filename == "models/\(id).gguf")
+        #expect(ling.license == "MIT")
+        #expect(ling.description.contains("inclusionAI") && ling.description.contains("bartowski"))
+        #expect(!ling.hidden && !ling.required && ling.answerTier == nil && ling.pick == nil)
+        #expect(catalog.setupModels.map(\.id).contains(id))
+        // The 12 GB recommendation and badges stay as they were.
+        let gb = Int64(1024 * 1024 * 1024)
+        #expect(SetupModel.recommended(catalog.setupModels, totalRamBytes: 10 * gb + gb * 7 / 10)?.id == "qwen3-4b-instruct-2507-q4km")
+        #expect(SetupModel.recommended(catalog.setupModels, totalRamBytes: 7 * gb)?.id == "qwen3-1.7b-q4km")
+        #expect(catalog.models.filter { SetupModel.picked($0, totalRamBytes: 11 * gb) }.map(\.id) == ["lfm2.5-8b-a1b-q4km"])
+        // Measured on the X6 (12 GB): no "may be slow" there; still flagged on an 8 GB phone.
+        #expect(!SetupModel.heavyForPhone(ling, totalRamBytes: 10 * gb + gb * 7 / 10))
+        #expect(SetupModel.heavyForPhone(ling, totalRamBytes: 7 * gb))
+    }
+
+    /// android fb67fdfa: Llama 3.2 3B Instruct (Q4_K_M), pinned, under Meta's license, never recommended.
+    @Test func llama3_2_3BIsInTheCatalogPinnedAndNeverTheRecommendedModel() throws {
+        let id = "hf-bartowski-llama-3-2-3b-instruct-gguf-llama-3-2-3b-instruct-q4-k-m-gguf"
+        let llama = try #require(catalog.models.first { $0.id == id })
+        #expect(llama.kind == .llm && llama.shortName == "Llama 3.2 3B")
+        #expect(llama.sizeBytes == 2_019_377_696)
+        #expect(llama.sha256 == "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff")
+        #expect(llama.license == "Llama 3.2 Community License")
+        #expect(llama.description.contains("Built with Llama"))
+        #expect(llama.filename == "models/\(id).gguf")
+        #expect(!llama.hidden && !llama.required && llama.answerTier == nil && llama.pick == nil && llama.fineFromRamGiB == nil)
+        #expect(catalog.setupModels.map(\.id).contains(id))
+        #expect(catalog.answerModels.map(\.id).contains(id) == false)
+    }
+
     @Test func parsesCuratedCapabilitiesAndDefaults() throws {
         let four = catalog.defaultAnswerModel
         #expect(four.capabilities?.usesChatTemplate == true)

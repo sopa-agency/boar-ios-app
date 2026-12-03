@@ -3,7 +3,7 @@ import BoarRAG
 import Foundation
 
 /// The steps of a staged answer, in the order they run (android StagedAnswer.kt).
-public enum StagedStep: String, Sendable, Equatable { case sources, intro, research, details, check }
+public enum StagedStep: String, Sendable, Equatable { case sources, answer, check }
 
 /// A sentence from a source that answers the question, shown before the model writes: `source` is its index in the sources.
 public struct KeyFact: Sendable, Equatable {
@@ -13,21 +13,18 @@ public struct KeyFact: Sendable, Equatable {
 }
 
 /// When each step happened, in ms from the start of the staged answer (the model load included). nil: it didn't run.
+/// The answer's first piece and its end keep the names "introFirst" and "introDone", as saved receipts and eval rows have
+/// them (an answer saved before Dec 1 may also have "research" and "detailsFirst", from the details turn since removed).
 public struct StageTimes: Sendable, Equatable {
     public var sourcesMs: Double?
     public var modelReadyMs: Double?
     public var introFirstMs: Double?
     public var introDoneMs: Double?
-    public var researchMs: Double?
-    public var detailsFirstMs: Double?
     public var totalMs: Double?
 
-    public init(
-        sourcesMs: Double? = nil, modelReadyMs: Double? = nil, introFirstMs: Double? = nil, introDoneMs: Double? = nil,
-        researchMs: Double? = nil, detailsFirstMs: Double? = nil, totalMs: Double? = nil
-    ) {
+    public init(sourcesMs: Double? = nil, modelReadyMs: Double? = nil, introFirstMs: Double? = nil, introDoneMs: Double? = nil, totalMs: Double? = nil) {
         self.sourcesMs = sourcesMs; self.modelReadyMs = modelReadyMs; self.introFirstMs = introFirstMs
-        self.introDoneMs = introDoneMs; self.researchMs = researchMs; self.detailsFirstMs = detailsFirstMs; self.totalMs = totalMs
+        self.introDoneMs = introDoneMs; self.totalMs = totalMs
     }
 
     /// Only the steps that ran, under Android's keys.
@@ -37,8 +34,6 @@ public struct StageTimes: Sendable, Equatable {
         if let v = modelReadyMs { m["model"] = v }
         if let v = introFirstMs { m["introFirst"] = v }
         if let v = introDoneMs { m["introDone"] = v }
-        if let v = researchMs { m["research"] = v }
-        if let v = detailsFirstMs { m["detailsFirst"] = v }
         if let v = totalMs { m["total"] = v }
         return m
     }
@@ -47,34 +42,38 @@ public struct StageTimes: Sendable, Equatable {
 public struct StagedRequest: Sendable {
     public var query: String
     public var systemPrompt: String?
-    /// The short intro's style line (Succinct's).
-    public var introReminder: String?
-    /// The details' style line (the picked style's); nil: the intro is the whole answer (a health question kept short).
-    public var detailsReminder: String?
+    /// Succinct's style line, for an answer kept short: written within `StagedAnswer.introTokens`.
+    public var shortReminder: String?
+    /// The picked style's line (Detailed's): the whole answer in one generation, at `maxTokens`. nil: the answer is kept
+    /// short (`shortReminder`; Succinct, or a health question under Detailed).
+    public var styleReminder: String?
     public var maxTokens: Int
     public var history: ConversationHistory?
     public var enableThinking: Bool
+    /// A note the model reads with the sources, in the files note's place: this phone's plugins for a question to BOAR
+    /// about itself (`PluginsNote`). nil: none.
+    public var note: String?
 
     public init(
-        query: String, systemPrompt: String?, introReminder: String?, detailsReminder: String?, maxTokens: Int,
-        history: ConversationHistory? = nil, enableThinking: Bool = false
+        query: String, systemPrompt: String?, shortReminder: String?, styleReminder: String?, maxTokens: Int,
+        history: ConversationHistory? = nil, enableThinking: Bool = false, note: String? = nil
     ) {
-        self.query = query; self.systemPrompt = systemPrompt; self.introReminder = introReminder
-        self.detailsReminder = detailsReminder; self.maxTokens = maxTokens; self.history = history; self.enableThinking = enableThinking
+        self.note = note
+        self.query = query; self.systemPrompt = systemPrompt; self.shortReminder = shortReminder
+        self.styleReminder = styleReminder; self.maxTokens = maxTokens; self.history = history; self.enableThinking = enableThinking
     }
 }
 
 /// How a staged answer ended (android `StagedEvent.Done`).
 public struct StagedDone: Sendable {
-    public var intro: String
-    public var details: String
+    /// The answer as saved, thinking left out.
+    public var text: String
     public var sources: [Chunk]
     public var keyFacts: [KeyFact]
     /// Numbers no source has; nil when the check didn't run.
     public var unsupported: [String]?
     public var times: StageTimes
     public var retrievalMs: Double?
-    /// The details' generation (the intro's when there were no details).
     public var metrics: GenerationMetrics?
     /// The model couldn't be loaded: the cards are all there is.
     public var noModel: Bool
@@ -82,16 +81,13 @@ public struct StagedDone: Sendable {
     public var stopped: Bool
 
     public init(
-        intro: String, details: String, sources: [Chunk], keyFacts: [KeyFact], unsupported: [String]?, times: StageTimes,
+        text: String, sources: [Chunk], keyFacts: [KeyFact], unsupported: [String]?, times: StageTimes,
         retrievalMs: Double?, metrics: GenerationMetrics?, noModel: Bool = false, stopped: Bool = false
     ) {
-        self.intro = intro; self.details = details; self.sources = sources; self.keyFacts = keyFacts
+        self.text = text; self.sources = sources; self.keyFacts = keyFacts
         self.unsupported = unsupported; self.times = times; self.retrievalMs = retrievalMs; self.metrics = metrics
         self.noModel = noModel; self.stopped = stopped
     }
-
-    /// The answer as saved: the intro, then the details.
-    public var text: String { StagedAnswer.join(intro, details) }
 }
 
 public enum StagedEvent: Sendable {
@@ -99,11 +95,9 @@ public enum StagedEvent: Sendable {
     /// What the search found, before any model runs: the passages ([1]..[n]) and the sentences that answer best.
     case cards(sources: [Chunk], keyFacts: [KeyFact], retrievalMs: Double)
     case piece(step: StagedStep, text: String)
-    /// The intro so far is dropped and written again as the whole answer (a model that reasons first spent the short
-    /// budget on its reasoning): clear what's shown (android 10a42933).
+    /// The short answer so far is dropped and written again with the whole budget (a model that reasons first spent the
+    /// short budget on its reasoning): clear what's shown (android 10a42933).
     case restart
-    /// Passages the search between the steps added, numbered after the first ones.
-    case moreSources([Chunk])
     /// Numbers in the answer that no source (nor the question) has.
     case checked(unsupported: [String])
     case done(StagedDone)
@@ -114,26 +108,35 @@ public enum StagedShown {
     public static func any(quotes: Int, more: Int, added: Int, stepLine: Bool) -> Bool { quotes > 0 || more > 0 || added > 0 || stepLine }
 }
 
-/// Boar Staged answers: the answer arrives in steps, each one useful on its own, and Stop keeps whatever is on screen.
-/// SOURCES: search and the sentences that answer, before the model is loaded. INTRO: two or three sentences. RESEARCH: a
-/// second search with what the intro said, for passages the first one missed (no model). DETAILS: the same model adds what
-/// the intro left out, reading every passage. CHECK: each number written must be in a source (in code, no second model).
-/// One model at a time: the search runs between the generations, never during one. Port of android StagedAnswer.kt.
+/// Boar Staged answers: the sources show first, and Stop keeps whatever is on screen. SOURCES: search and the sentences
+/// that answer, before the model is loaded. ANSWER: one generation, the picked style's whole answer (Detailed: a direct
+/// answer, then only the detail the sources support), or Succinct's two or three sentences. CHECK: each number written
+/// must be in a source (in code, no second model).
+///
+/// Until Dec 1 a Detailed answer took two turns: a short intro, a second search, then a "details" turn reading the intro
+/// back. A desktop benchmark (arm D, adam 1 Dec) found one generation with the Detailed prompt never worse, half the
+/// words and time, and fewer confidently wrong answers; so the details turn is gone and Detailed is one answer.
+/// Port of android StagedAnswer.kt.
 public struct StagedAnswer: Sendable {
     private let retrieve: @Sendable (String, Int) async throws -> [Chunk]
     private let classify: @Sendable (String) -> String
     private let retrievalIrrelevant: @Sendable (String) -> Bool
     private let clock: @Sendable () -> Double
+    private let context: (@Sendable (String, [Chunk], String) async -> Compress.Result)?
 
     /// - retrieve: `Retriever.retrieve(query, topK:)`.
     /// - classify: classifyTask's name for a query; retrievalIrrelevant: isRetrievalIrrelevant for a task type name.
+    /// - context: the passages the model reads, from what the search found (query, found, task type), as AnswerPipeline's.
+    ///   nil: today's `Compress.forAnswer` (`SearchArm.d`, the prompt byte for byte as before). S1: `MoreOfArticle.contextFor`.
     public init(
         retrieve: @escaping @Sendable (String, Int) async throws -> [Chunk],
         classify: @escaping @Sendable (String) -> String,
         retrievalIrrelevant: @escaping @Sendable (String) -> Bool,
-        clock: @escaping @Sendable () -> Double = monotonicMillis
+        clock: @escaping @Sendable () -> Double = monotonicMillis,
+        context: (@Sendable (String, [Chunk], String) async -> Compress.Result)? = nil
     ) {
         self.retrieve = retrieve; self.classify = classify; self.retrievalIrrelevant = retrievalIrrelevant; self.clock = clock
+        self.context = context
     }
 
     /// Streams the steps, the pieces and the final `.done`. `load` runs after the cards, so they show while the model loads;
@@ -166,113 +169,71 @@ public struct StagedAnswer: Sendable {
         var sources: [Chunk] = []
         var keyFacts: [KeyFact] = []
         var retrievalMs: Double?
-        // The question found sources with its own words (not the earlier question's): it is on its own topic.
-        var foundOwn = false
-        if !retrievalIrrelevant(task) {
+        if !retrievalIrrelevant(task) || BoarPack.searchesAnyway(req.query) {
             emit(.step(.sources))
             let found = try await FollowUp.search(req.query, history: req.history, textOf: { (c: Chunk) in "\(c.title) \(c.body)" }) {
                 try await retrieve($0, AnswerPipeline.answerContextChunks)
             }
-            sources = Compress.forAnswer(found.searchedFor, found.chunks, taskType: task).chunks
-            foundOwn = found.searchedFor == req.query && !found.chunks.isEmpty
+            if let context { sources = await context(found.searchedFor, found.chunks, task).chunks }
+            else { sources = Compress.forAnswer(found.searchedFor, found.chunks, taskType: task).chunks }
             keyFacts = Self.keyFacts(found.searchedFor, sources)
             let ms = now()
             retrievalMs = ms
             times.sourcesMs = ms
             emit(.cards(sources: sources, keyFacts: keyFacts, retrievalMs: ms))
         }
-        func done(_ intro: String, _ details: String, _ metrics: GenerationMetrics?, _ unsupported: [String]?, noModel: Bool = false) -> StagedEvent {
+        func done(_ text: String, _ metrics: GenerationMetrics?, _ unsupported: [String]?, noModel: Bool = false) -> StagedEvent {
             var t = times
             t.totalMs = now()
             return .done(StagedDone(
-                intro: intro, details: details, sources: sources, keyFacts: keyFacts, unsupported: unsupported, times: t,
+                text: text, sources: sources, keyFacts: keyFacts, unsupported: unsupported, times: t,
                 retrievalMs: retrievalMs, metrics: metrics, noModel: noModel, stopped: shouldStop()
             ))
         }
-        if shouldStop() { emit(done("", "", nil, nil)); return }
+        if shouldStop() { emit(done("", nil, nil)); return }
 
-        emit(.step(.intro))
+        emit(.step(.answer))
         let loaded = await load()
         times.modelReadyMs = now()
-        guard let session = loaded else { emit(done("", "", nil, nil, noModel: true)); return }
-        var intro = ""
+        guard let session = loaded else { emit(done("", nil, nil, noModel: true)); return }
+        // The picked style's whole answer at its budget (the same prompt as AnswerPipeline's), or Succinct's short one.
+        let whole = req.styleReminder != nil
+        let budget = whole ? req.maxTokens : min(Self.introTokens, req.maxTokens)
+        var written = ""
         var metrics = try await generate(
-            session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.introReminder),
-            maxTokens: min(Self.introTokens, req.maxTokens), thinking: req.enableThinking
+            session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?? req.shortReminder, req.note),
+            maxTokens: budget, thinking: req.enableThinking
         ) { piece in
             if times.introFirstMs == nil { times.introFirstMs = now() }
-            intro += piece
-            emit(.piece(step: .intro, text: piece))
+            written += piece
+            emit(.piece(step: .answer, text: piece))
         }
-        times.introDoneMs = now()
-        var introText = AnswerText.stripThinking(intro).kotlinTrim()
-        var fullAnswer = false
-        // Only reasoning came back (LFM2.5 spent the 160 tokens inside <think>, X6, Nov 10): write it again as the whole
-        // answer, the normal answer's prompt and budget, with no details step after it.
-        if introText.isEmpty && intro.contains(where: { !$0.isWhitespace }) && !shouldStop() {
+        var text = AnswerText.stripThinking(written).kotlinTrim()
+        // Only reasoning came back within the short budget (LFM2.5 spent the 160 tokens inside <think>, X6, Nov 10):
+        // write it again with the whole budget.
+        if text.isEmpty && written.contains(where: { !$0.isWhitespace }) && budget < req.maxTokens && !shouldStop() {
             emit(.restart)
-            intro = ""
-            fullAnswer = true
+            written = ""
             metrics = try await generate(
-                session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.detailsReminder ?? req.introReminder),
+                session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.note),
                 maxTokens: req.maxTokens, thinking: req.enableThinking
             ) { piece in
-                intro += piece
-                emit(.piece(step: .intro, text: piece))
+                written += piece
+                emit(.piece(step: .answer, text: piece))
             }
-            introText = AnswerText.stripThinking(intro).kotlinTrim()
+            text = AnswerText.stripThinking(written).kotlinTrim()
         }
+        // After a retry too, so the answer's end is the written answer's (CodeRabbit).
+        times.introDoneMs = now()
 
-        var details = ""
-        // BOAR-78 (android F3, 25 Nov): "quanto e 20% de 300" after a Brazil/Russia question wrote its details on Brazil
-        // and Russia, the earlier turns being the only material. A question on its own topic (not a follow-up, by the
-        // same rule the search uses) gets details from the intro alone; with no sources and an intro that ended by
-        // itself, the intro is the answer. An intro cut at its cap (code, a translation) still goes on. A short question
-        // with no name of its own ("what is photosynthesis?") is a follow-up only when its own words found nothing.
-        let plan = FollowUp.plan(req.query, req.history)
-        let ownTopic = plan.direct == nil && (plan.fallback == nil || foundOwn)
-        let introEnded = metrics?.stopReason != "length"
-        if let detailsReminder = req.detailsReminder, !introText.isEmpty, !fullAnswer, !shouldStop(),
-           !(ownTopic && sources.isEmpty && introEnded) {
-            if !sources.isEmpty {
-                emit(.step(.research))
-                let added = try await moreSources(req.query, introText, sources)
-                times.researchMs = now()
-                if !added.isEmpty {
-                    sources += added
-                    emit(.moreSources(added))
-                }
-            }
-            if !shouldStop() {
-                emit(.step(.details))
-                // The intro stays in the conversation as the model's own turn, so the details go on from it; earlier
-                // turns only for a follow-up.
-                let earlier = ownTopic ? nil : req.history
-                let history = ConversationHistory(
-                    summary: earlier?.summary,
-                    turns: (earlier?.turns ?? []) + [ConversationTurn(role: "user", text: req.query), ConversationTurn(role: "assistant", text: introText)]
-                )
-                metrics = try await generate(
-                    session, Self.prompt(session, Self.detailsAsk, sources, req.systemPrompt, history, detailsReminder, languageOf: req.query),
-                    maxTokens: req.maxTokens, thinking: req.enableThinking
-                ) { piece in
-                    if times.detailsFirstMs == nil { times.detailsFirstMs = now() }
-                    details += piece
-                    emit(.piece(step: .details, text: piece))
-                }
-            }
-        }
-
-        let detailsText = AnswerText.stripThinking(details).kotlinTrim()
         var unsupported: [String]?
-        let written = [introText, detailsText].filter { !$0.isEmpty }.joined(separator: "\n\n")
-        if !written.isEmpty && !sources.isEmpty {
+        if !text.isEmpty && !sources.isEmpty {
             emit(.step(.check))
-            let found = Self.unsupportedNumbers(written, sources.map { "\($0.title)\n\($0.body)" } + [req.query])
+            let found = Self.unsupportedNumbers(text, sources.map { "\($0.title)\n\($0.body)" } + [req.query])
             unsupported = found
             emit(.checked(unsupported: found))
         }
-        emit(done(introText, detailsText, metrics, unsupported))
+        emit(done(text, metrics, unsupported))
     }
 
     private func generate(
@@ -292,44 +253,25 @@ public struct StagedAnswer: Sendable {
         return metrics
     }
 
-    /// `languageOf`: the question that sets the answer's language (the details step asks `detailsAsk`, in English).
     private static func prompt(
         _ session: any TextModelSession, _ query: String, _ sources: [Chunk], _ systemPrompt: String?, _ history: ConversationHistory?,
-        _ reminder: String?, languageOf: String? = nil
+        _ reminder: String?, _ note: String? = nil
     ) -> (input: GenerationRequest.Input, stops: [String]) {
         if session.capabilities.hasChatTemplate {
             let messages = RagPure.assembleChatMessages(
-                query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, languageOf: languageOf
+                query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, filesNote: note
             ).map { ChatMessage(role: $0.role, content: $0.content) }
             return (.messages(messages), [])
         }
-        return (.prompt(RagPure.assemblePrompt(query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, languageOf: languageOf)), AnswerPipeline.defaultStopSequences)
-    }
-
-    /// Searched again with the question and the intro: passages from articles not already read, the answering sentences only.
-    private func moreSources(_ query: String, _ intro: String, _ have: [Chunk]) async throws -> [Chunk] {
-        let seen = Set(have.map(\.docId))
-        let fresh = try await retrieve("\(query) \(intro)", AnswerPipeline.answerContextChunks).filter { !seen.contains($0.docId) }
-        if fresh.isEmpty { return [] }
-        return Array(Compress.forAnswer(query, fresh, taskType: classify(query)).chunks.prefix(Self.moreSourcesMax))
+        return (.prompt(RagPure.assemblePrompt(query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, filesNote: note)), AnswerPipeline.defaultStopSequences)
     }
 
     // MARK: Companion (android `StagedAnswer.Companion`)
 
-    /// The intro's cap: Succinct's two or three sentences with room to finish one.
+    /// A short answer's cap: Succinct's two or three sentences with room to finish one.
     public static let introTokens = 160
-    /// Passages the research step may add.
-    public static let moreSourcesMax = 2
     public static let keyFactsMax = 3
     private static let keyFactChars = 280
-    /// The details' turn: the intro above is the model's own.
-    public static let detailsAsk = "Now give the details your short answer above left out, from the context, citing [n]. Don't repeat the short answer."
-
-    /// The answer as shown and saved: the intro, then the details on their own paragraph. The chat calls it while the pieces
-    /// stream in, so the text reads as it will once done (a break added per piece put one token per line, X6).
-    public static func join(_ intro: String, _ details: String) -> String {
-        [intro.kotlinTrim(), details.kotlinTrim()].filter { !$0.isEmpty }.joined(separator: "\n\n")
-    }
 
     private static func cut(_ t: String) -> String { t.u16 > keyFactChars ? t.u16Take(keyFactChars).kotlinTrim() + "\u{2026}" : t }
 

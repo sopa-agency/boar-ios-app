@@ -1,4 +1,5 @@
 import BoarCore
+import BoarRouting
 import Foundation
 
 /// BOAR's knowledge about itself (android engine/rag `BoarPack.kt`, adam, 16 Nov; t9 0225, 0233): the BOAR Guide (one
@@ -134,8 +135,22 @@ public enum BoarPack {
     /// A question about BOAR itself, EN or PT (t9 0225 item 3): BOAR named, the app itself, or a feature only BOAR has a
     /// name for. Generic words alone ("models", "offline", "battery") don't count: "models of the atom" isn't about BOAR.
     public static func aboutBoar(_ query: String) -> Bool {
-        boar.contains(query) || app.contains(query) || feature.contains(query) || pin.contains(query)
+        boar.contains(query) || app.contains(query) || feature.contains(query) || pin.contains(query) || selfQuestion(query)
     }
+
+    /// A question to BOAR about itself or about turning its plugins on ("richer about replies"): its sources always start
+    /// with the guide's "What BOAR is" and "Plugins" (`forSelfQuestion`), so "What can you do?" can say it draws, makes
+    /// PDFs and where the plugins' switch is.
+    public static func selfQuestion(_ query: String) -> Bool { SmallTalk.aboutSelf(query) || pluginsOn.contains(query) }
+
+    /// Searches BOAR's passages even when the task type skips the search ("Who are you?" is a conversation).
+    public static func searchesAnyway(_ query: String) -> Bool { selfQuestion(query) }
+
+    // The whole question, or one naming BOAR: "How do I turn on plugins in WordPress?" is about WordPress.
+    private static let pluginsOn = Rx(
+        b + #"(?:turn on (?:the )?plugins|turn (?:the )?plugins on|enable (?:the )?plugins|ligar (?:os )?plugins|ativar (?:os )?plugins|ligo (?:os )?plugins|ativo (?:os )?plugins)(?:\s+(?:in|on|no|do|em)\s+(?:the\s+|o\s+)?(?:boar|this app|the app|o app|o aplicativo))?\s*[?.!]?\s*\z"#,
+        .caseInsensitive
+    )
 
     /// `aboutBoar`, and also a question that asks the assistant about itself without naming BOAR ("what can you do?",
     /// "how do I change the model?", "what are plugins?", "how do I add my files?"). For an edition whose own guide is the
@@ -178,7 +193,7 @@ public enum BoarPack {
         b + "(?:this app|the app|this application|o app|este app|esse app|o aplicativo|este aplicativo|esse aplicativo)" + e, .caseInsensitive
     )
     private static let feature = Rx(
-        b + "(?:local files|arquivos locais|personal files|deep research|pesquisa profunda|knowledge packs?|pacotes? de conhecimento|boar labs|answer styles?|estilos? de resposta|model catalog|cat[áa]logo de modelos|boarverse|boar avatars?|starter profile|perfil iniciante|succinct & direct|thorough & detailed|sucinto e direto|completo e detalhado|my data|meus dados|telemetry|telemetria)"
+        b + "(?:local files|arquivos locais|personal files|deep research|pesquisa profunda|knowledge packs?|pacotes? de conhecimento|boar labs|answer styles?|estilos? de resposta|model catalog|cat[áa]logo de modelos|boarverse|boar avatars?|starter profile|perfil iniciante|succinct & direct|thorough & detailed|sucinto e direto|completo e detalhado|my data|meus dados|telemetry|telemetria|advanced settings|configura[çc][õo]es avan[çc]adas|device setup|ajustes do aparelho)"
             + e,
         .caseInsensitive
     )
@@ -190,10 +205,31 @@ public enum BoarPack {
 
     /// BOAR's passages for a question in `lang` (t9 0233): the question's language first when it has a good one (at or
     /// above `minSimilarity`); otherwise the other language's, which the answer still uses in the question's language.
-    public static func rank(_ hits: [Chunk], lang: String) -> [Chunk] {
+    public static func rank(_ hits: [Chunk], lang: String, minSimilarity: Double = BoarPack.minSimilarity) -> [Chunk] {
         let good = hits.filter { ($0.similarity ?? 0.0) >= minSimilarity }.stableSorted { ($0.similarity ?? 0.0) > ($1.similarity ?? 0.0) }
         let own = good.filter { langOf($0.chunkId) == lang }
         let other = good.filter { langOf($0.chunkId) != lang }
         return own.isEmpty ? other : own + other
+    }
+
+    /// The guide sections a self-question always reads, by language: what BOAR is, then its plugins.
+    private static let selfSections: [String: [String]] = [
+        "en": ["What BOAR is", "The plugins", "Plugins"], "pt": ["O que é o BOAR", "Os plugins", "Plugins"],
+    ]
+
+    /// BOAR's passages for a `selfQuestion`: "What BOAR is", "The plugins" (each part) and "Plugins" in `lang` first, then
+    /// `rank`'s best others, `max` in all.
+    public static func forSelfQuestion(_ hits: [Chunk], lang: String, max: Int, minSimilarity: Double = BoarPack.minSimilarity) -> [Chunk] {
+        // A long section comes in parts ("The plugins (2)"): each part counts, so the plugin that draws (Designer) is in.
+        var seen = Set<String>()
+        var pinned: [Chunk] = []
+        for h in selfSections[lang] ?? [] {
+            let part = Rx(" · " + NSRegularExpression.escapedPattern(for: h) + #" \(\d+\)$"#)
+            let found = hits.filter { langOf($0.chunkId) == lang && ($0.title.hasSuffix(" · " + h) || part.contains($0.title)) }
+                .sorted { $0.title.utf16.lexicographicallyPrecedes($1.title.utf16) }
+            for c in found where seen.insert(c.chunkId).inserted { pinned.append(c) }
+        }
+        let rest = rank(hits, lang: lang, minSimilarity: minSimilarity).filter { !seen.contains($0.chunkId) }
+        return Array((pinned + rest).prefix(Swift.max(0, max)))
     }
 }

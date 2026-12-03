@@ -33,8 +33,9 @@ public struct KeyFactView: Sendable, Equatable, Hashable {
 }
 
 /// What a staged answer shows over its text (android `StagedView`): the step running now, the sentences from the sources
-/// that answer (each with its passage), the passages the research step added, the numbers no source has, and when each
-/// step happened. Kept with the answer, so a reopened chat shows it too.
+/// that answer (each with its passage), the numbers no source has, and when each step happened. Kept with the answer, so a
+/// reopened chat shows it too. `added`: the passages the research step added, in answers saved before Dec 1 (the step went
+/// with the details turn); kept so those chats show as they did.
 public struct StagedView: Sendable, Equatable, Hashable {
     public var step: StagedStep?
     public var keyFacts: [KeyFactView]
@@ -44,7 +45,7 @@ public struct StagedView: Sendable, Equatable, Hashable {
     public var stopped: Bool
     /// A health question: each sentence shows with its passage, never alone.
     public var withPassages: Bool
-    /// The other sources (not among `keyFacts`, and what the research step added), behind "+N sources" (adam, Nov 10).
+    /// The other sources (not among `keyFacts`; in answers saved before Dec 1, also what the research step added), behind "+N sources" (adam, Nov 10).
     public var more: [KeyFactView]
 
     public init(
@@ -65,9 +66,6 @@ public struct StagedView: Sendable, Equatable, Hashable {
             keyFacts = facts.compactMap { KeyFactView(fact: $0, in: sources) }
             let shown = Set(facts.map(\.source))
             more = sources.enumerated().filter { !shown.contains($0.offset) }.map { KeyFactView(query: query, chunk: $0.element) }
-        case .moreSources(let added):
-            self.added += added.count
-            more += added.map { KeyFactView(query: query, chunk: $0) }
         case .checked(let u):
             unsupported = u
         case .done(let d):
@@ -97,8 +95,8 @@ public enum StagedChat {
     /// "+N sources" (android ChatScreen `above`).
     public static func listsSources(staged: StagedView?) -> Bool { staged == nil }
 
-    /// The intro's style line (Succinct's) and the details' (the style picked; none when the answer is kept short).
-    public static func reminders(style: String, succinct: String?, picked: String?) -> (intro: String?, details: String?) {
+    /// Succinct's style line, for a short answer, and the picked style's (none when the answer is kept short).
+    public static func reminders(style: String, succinct: String?, picked: String?) -> (short: String?, style: String?) {
         (succinct, style == "succinct" ? nil : picked)
     }
 
@@ -147,7 +145,8 @@ extension StagedAnswer {
     /// `annotate`: what the chat adds to each passage found.
     public init(
         retriever: Retriever, params: RetrievalParams = .default, stages: [any SearchStage] = [],
-        annotate: @escaping @Sendable (Chunk) -> Chunk = { $0 }, clock: @escaping @Sendable () -> Double = monotonicMillis
+        annotate: @escaping @Sendable (Chunk) -> Chunk = { $0 }, clock: @escaping @Sendable () -> Double = monotonicMillis,
+        context: (@Sendable (String, [Chunk], String) async -> Compress.Result)? = nil
     ) {
         self.init(
             retrieve: { q, k in
@@ -155,7 +154,7 @@ extension StagedAnswer {
             },
             classify: { Classify.classifyTask($0).value },
             retrievalIrrelevant: { name in TaskType(rawValue: name).map(Classify.isRetrievalIrrelevant) ?? false },
-            clock: clock
+            clock: clock, context: context
         )
     }
 }

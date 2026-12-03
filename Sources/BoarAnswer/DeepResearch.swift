@@ -55,7 +55,10 @@ public struct DeepResearch: Sendable {
     private let retrieve: @Sendable (String, Int) async throws -> [Chunk]
     private let timeoutFor: @Sendable (Int) -> Int64?
     private let writeUpTimeoutFor: @Sendable (Int) -> Int64?
+    private let moreSources: (@Sendable (String, [Chunk], [Chunk]) async -> [Chunk])?
 
+    /// - moreSources: more sources for each sub-question (sub-question, what its search found, the sources kept today): S1 on a
+    ///   12 GB phone (`MoreOfArticle.researchFor`). nil: the kept sources as they are (`SearchArm.d`, as before).
     /// - retrieve: `Retriever.retrieve(query, topK:)`.
     /// - timeoutFor: time limit for a stage of n tokens (`EngineTweaks.stageTimeoutMs`, the user's setting); nil = none.
     /// - writeUpTimeoutFor: the final write-up's limit (`EngineTweaks.writeUpTimeoutMs`: none on Auto, since Stop ends it); defaults to `timeoutFor`.
@@ -63,17 +66,21 @@ public struct DeepResearch: Sendable {
         generator: any StageGenerator,
         retrieve: @escaping @Sendable (String, Int) async throws -> [Chunk],
         timeoutFor: @escaping @Sendable (Int) -> Int64? = { EngineTweaks().stageTimeoutMs(nPredict: $0) },
-        writeUpTimeoutFor: (@Sendable (Int) -> Int64?)? = nil
+        writeUpTimeoutFor: (@Sendable (Int) -> Int64?)? = nil,
+        moreSources: (@Sendable (String, [Chunk], [Chunk]) async -> [Chunk])? = nil
     ) {
+        self.moreSources = moreSources
         self.generator = generator; self.retrieve = retrieve; self.timeoutFor = timeoutFor
         self.writeUpTimeoutFor = writeUpTimeoutFor ?? timeoutFor
     }
 
     /// Deep Research with a `Retriever` and the user's engine tweaks for the time limits.
-    public init(generator: any StageGenerator, retriever: Retriever, tweaks: EngineTweaks = EngineTweaks(), stages: [any SearchStage] = []) {
+    public init(generator: any StageGenerator, retriever: Retriever, tweaks: EngineTweaks = EngineTweaks(), stages: [any SearchStage] = [],
+                moreSources: (@Sendable (String, [Chunk], [Chunk]) async -> [Chunk])? = nil) {
         self.init(
             generator: generator, retrieve: { q, k in try await SearchStages.search(stages, query: q, topK: k) { try await retriever.retrieve($0, topK: $1) } },
-            timeoutFor: { tweaks.stageTimeoutMs(nPredict: $0) }, writeUpTimeoutFor: { tweaks.writeUpTimeoutMs(nPredict: $0) }
+            timeoutFor: { tweaks.stageTimeoutMs(nPredict: $0) }, writeUpTimeoutFor: { tweaks.writeUpTimeoutMs(nPredict: $0) },
+            moreSources: moreSources
         )
     }
 
@@ -150,7 +157,9 @@ public struct DeepResearch: Sendable {
             for c in retrieved where fullById[c.chunkId] == nil { fullById[c.chunkId] = c }
             let compressed = ResearchSupport.compressContext(sub, retrieved, tokenBudget: Self.subQuestionContextTokens).chunks
             // A source off the topic of this sub-question, or of the whole question, is not read, numbered or shown.
-            let chunks = compressed.filter { ResearchSupport.context.onTopic(query: sub, $0) || ResearchSupport.context.onTopic(query: query, $0) }
+            let kept = compressed.filter { ResearchSupport.context.onTopic(query: sub, $0) || ResearchSupport.context.onTopic(query: query, $0) }
+            // S1 on a 12 GB phone: more of the top articles among those kept (MoreOfArticle.researchFor); D: as kept.
+            let chunks = await moreSources?(sub, retrieved, kept) ?? kept
             perQuestion.append(chunks)
             let merged = ResearchContext.mergeSources(perQuestion)
             let grew = merged.sources.count > all.count

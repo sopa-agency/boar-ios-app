@@ -120,6 +120,45 @@
       }
     },
     {
+      "id": "hf-bartowski-llama-3-2-3b-instruct-gguf-llama-3-2-3b-instruct-q4-k-m-gguf",
+      "kind": "llm",
+      "label": "Llama-3.2-3B-Instruct (Q4_K_M)",
+      "displayName": "Llama 3.2 3B",
+      "filename": "models/hf-bartowski-llama-3-2-3b-instruct-gguf-llama-3-2-3b-instruct-q4-k-m-gguf.gguf",
+      "sizeBytes": 2019377696,
+      "sha256": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff",
+      "sourceUrl": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/5ab33fa94d1d04e903623ae72c95d1696f09f9e8/Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+      "license": "Llama 3.2 Community License",
+      "description": "3B dense instruct model from Meta. Built with Llama. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.",
+      "required": false,
+      "capabilities": {
+        "roles": [
+          "general"
+        ],
+        "usesChatTemplate": true
+      }
+    },
+    {
+      "id": "hf-bartowski-ling-3-0-tiny-gguf-ling-3-0-tiny-q4-0-gguf",
+      "kind": "llm",
+      "label": "Ling-3.0-tiny (Q4_0)",
+      "displayName": "Ling 3.0 tiny",
+      "filename": "models/hf-bartowski-ling-3-0-tiny-gguf-ling-3-0-tiny-q4-0-gguf.gguf",
+      "sizeBytes": 4623917248,
+      "sha256": "c1a548fd60cfb5a46d6e5fd7635224dec473664c9320a656132106bf7ce23cfb",
+      "sourceUrl": "https://huggingface.co/bartowski/Ling-3.0-tiny-GGUF/resolve/ea072726af0d2e8ba325b2f90fc0efa762105a91/Ling-3.0-tiny-Q4_0.gguf",
+      "fineFromRamGiB": 10,
+      "license": "MIT",
+      "description": "Mixture of experts from inclusionAI: 7.9B in total, about 1.3B active for each word. An option for phones with 12 GB of memory. Ling-3.0-tiny by inclusionAI, MIT License; Q4_0 quantization by bartowski, made with llama.cpp.",
+      "required": false,
+      "capabilities": {
+        "roles": [
+          "general"
+        ],
+        "usesChatTemplate": true
+      }
+    },
+    {
       "id": "lfm2.5-8b-a1b-q4km",
       "kind": "llm",
       "label": "LFM2.5-8B-A1B (Q4_K_M)",

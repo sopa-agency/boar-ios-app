@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 // MARK: - Helpers every consumer and implementation shares
 
@@ -58,6 +59,10 @@ extension TextModelSession {
 public final class MetricsObservingSession: TextModelSession {
     private let base: any TextModelSession
     private let observer: @Sendable (GenerationMetrics) -> Void
+    private let inFlight = Mutex<Int>(0)
+
+    /// A generation is being written (android `LlamaSession.isGenerating`): the host reloads only when this is false.
+    public var isGenerating: Bool { inFlight.withLock { $0 > 0 } }
 
     public init(_ base: any TextModelSession, onGenerated observer: @escaping @Sendable (GenerationMetrics) -> Void) {
         self.base = base; self.observer = observer
@@ -72,8 +77,10 @@ public final class MetricsObservingSession: TextModelSession {
     public func generate(_ request: GenerationRequest) -> AsyncThrowingStream<GenerationEvent, Error> {
         let inner = base.generate(request)
         let observer = observer
+        inFlight.withLock { $0 += 1 }
         return AsyncThrowingStream { continuation in
             let task = Task {
+                defer { inFlight.withLock { $0 -= 1 } }
                 do {
                     for try await e in inner {
                         if case .done(let m) = e { observer(m) }

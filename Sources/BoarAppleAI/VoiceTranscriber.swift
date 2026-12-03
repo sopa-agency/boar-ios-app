@@ -3,6 +3,7 @@ import BoarCore
 import CoreMedia
 import Foundation
 import Speech
+import Synchronization
 
 /// What the composer shows while the user speaks. Both cases carry the WHOLE transcript so far, so the UI just replaces its text.
 public enum VoiceTranscriptUpdate: Sendable, Equatable {
@@ -95,7 +96,11 @@ public enum Dictation {
 public actor VoiceTranscriber {
     public typealias AssetState = VoiceAssetState
 
-    public static let locale = Locale(identifier: "en-US")
+    /// The language dictation listens in, a BCP 47 tag (`VoiceStop.recognizerLanguage`); nil is the device's own.
+    private static let requested = Mutex<String?>("en-US")
+    public static func setLanguage(_ tag: String?) { requested.withLock { $0 = tag } }
+    /// The device's own language tag, for the English-on-an-English-device rule and the fallback.
+    public static var deviceTag: String { Locale.current.identifier(.bcp47) }
     private static let log = BoarLog.logger("Voice")
 
     private var analyzer: SpeechAnalyzer?
@@ -113,10 +118,12 @@ public actor VoiceTranscriber {
 
     static func resolvedLocale() async throws -> Locale {
         guard SpeechTranscriber.isAvailable else { throw VoiceTranscriberError.speechUnavailable }
-        guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Self.locale) else {
-            throw VoiceTranscriberError.unsupportedLocale(Self.locale.identifier)
-        }
-        return locale
+        let tag = requested.withLock { $0 } ?? deviceTag
+        if let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: tag)) { return locale }
+        // An English iPhone set to Brazil asks for en-BR: no pack for that region, so en-US (VoiceStop.commonVariant).
+        if let variant = VoiceStop.commonVariant(of: tag),
+           let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: variant)) { return locale }
+        throw VoiceTranscriberError.unsupportedLocale(tag)
     }
 
     /// Whether the English speech model is on the device.

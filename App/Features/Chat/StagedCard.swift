@@ -101,9 +101,7 @@ struct StagedCard: View {
     private static func stepLine(_ step: StagedStep) -> String {
         switch step {
         case .sources: String(localized: "Searching the library…")
-        case .intro: String(localized: "Writing a short answer…")
-        case .research: String(localized: "Looking for more sources…")
-        case .details: String(localized: "Adding the details…")
+        case .answer: String(localized: "Writing the answer…")
         case .check: String(localized: "Checking the numbers…")
         }
     }

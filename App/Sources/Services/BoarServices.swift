@@ -33,6 +33,9 @@ final class BoarServices: @unchecked Sendable {
     let embedder: EmbedderHost
     let lexicon: LexiconStore
     let retriever: Retriever
+    /// Read more sources (S1-1000, `SearchArm`): more of the top articles, over the same knowledge base, packs and search
+    /// model as `retriever`. Used only on a 12 GB phone: the chat with the switch on, and Deep Research.
+    let moreOfArticle: MoreOfArticle
     let host: SessionHost
     let assets: AssetStore
     let downloads: BackgroundDownloads
@@ -83,6 +86,11 @@ final class BoarServices: @unchecked Sendable {
             lexicon: { lexicon.lexicon },
             // BOAR Simple's guide is the only truthful answer to "what can you do?" and the like, named BOAR or not.
             selfQuestions: Edition.isSimple
+        )
+        moreOfArticle = MoreOfArticle(
+            kb: knowledgeBase,
+            packs: { packs.open(catalog: catalogBox.withLock { $0 } ?? catalog) },
+            embed: { text in try await embedder.embed(text, catalog: catalogBox.withLock { $0 } ?? catalog) }
         )
         host = SessionHost(settings: settings, loadGuard: loadGuard, topology: topology, totalRamBytes: totalRamBytes, filesDir: filesDir) {
             catalogBox.withLock { $0 } ?? catalog

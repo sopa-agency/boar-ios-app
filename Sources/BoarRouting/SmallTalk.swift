@@ -55,8 +55,15 @@ public enum SmallTalk {
     }
 
     private static let aboutRe = JsRegex(
-        #"^(what'?s? (is )?your name|who are you|what are you|what can you do|how can you help( me)?|how do you work|are you (an? )?(ai|bot|robot|human|real|person|online|offline)|qual (e )?(o )?seu nome|quem e voce|quem (e )?vc|o que (e )?voce|o que voce (faz|pode fazer)|como voce funciona|voce e (uma? )?(ia|robo|humano|pessoa))( please| por favor)?$"#
+        #"^(what'?s? (is )?your name|who are you|what are you|what can you do|how can you help( me)?|how do you work|are you (an? )?(ai|bot|robot|human|real|person|online|offline)|qual (e )?(o )?seu nome|quem e voce|quem (e )?vc|o que (e )?voce|o que voce e|o que voce (faz|pode fazer)|can you draw|can you make (a )?pdfs?|voce (pode |consegue )?desenhar|voce desenha|como voce funciona|voce e (uma? )?(ia|robo|humano|pessoa))( please| por favor)?$"#
     )
+    /// A question to BOAR about itself, the whole message ("Who are you?", "Quem é você?", "Can you draw?"): `aboutRe`, the
+    /// one list (android 6b296ec6). The search uses it (`BoarPack.aboutBoar`) so the BOAR Guide answers; "Who are you, Mozi?" isn't one.
+    public static func aboutSelf(_ message: String) -> Bool {
+        let n = norm(message)
+        return !n.isEmpty && n.utf16.count <= 80 && aboutRe.containsMatch(in: n)
+    }
+
     private static let timeRe = JsRegex(#"^(what time is it|what'?s? (is )?the time|que horas sao|que hora e)( now| agora)?$"#)
     private static let dateRe = JsRegex(#"^(what day is (it( today)?|today)|what'?s? (is )?today'?s date|what is the date( today)?|que dia e hoje|qual (e )?a data( de)? hoje)$"#)
 

@@ -1,6 +1,7 @@
 import BoarAnswer
 import BoarCore
 import BoarModels
+import BoarRAG
 import SwiftUI
 
 /// Boar Labs (android `src/labs`): unfinished experiments, hidden until the user turns on Settings → Advanced → Boar
@@ -364,6 +365,16 @@ final class Labs {
         offFromPage = PluginReach.offFromPageAfter(offFromPage, id: id, on: value, fromPage: fromPage)
         defaults.set(value, forKey: "labs.enabled.\(id)")
         defaults.set(offFromPage.sorted(), forKey: "labs.offFromPage")
+    }
+
+    /// This phone's plugins for the prompt of a question to BOAR about itself (android `LabHooks.pluginsNote`): each open
+    /// plugin with the Plugins screen's own name and line, and whether it's on. nil for any other question, and in
+    /// BOAR Simple (its guide is its own).
+    func pluginsNote(for query: String) -> String? {
+        guard !Edition.isSimple, BoarPack.selfQuestion(query) else { return nil }
+        let plugins = visible.compactMap(opened).filter { $0.status != .review }
+            .map { PluginsNote.Plugin(name: $0.title, what: $0.body, on: enabled($0.id)) }
+        return PluginsNote.of(plugins: plugins, pluginsOn: labsOn, pt: AnswerLanguage.of(query) == .pt)
     }
 
     /// The header sheet's Off section: plugins switched off from their pages, and an off safety plugin.
