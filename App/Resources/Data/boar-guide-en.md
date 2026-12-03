@@ -76,6 +76,8 @@ Plugins are extra tools in the menu and under answers. In every profile, open Pl
 ## Settings
 Settings starts with Profile, then the sections your profile shows, folded: How BOAR answers, Chats & history, Display & theme (with Boar Avatars when Boarverse is on), Language and voice, PIN lock, This phone (with Show technical details on), Advanced tweaks, Experimental, and Start over. Models and Knowledge are in the menu (Model Catalog, Knowledge). Advanced tweaks (Pro) holds presets for speed, battery and heat. Experimental holds Open Plugins and, in Pro, Staged quotes, Free memory when I leave BOAR and how soon, and Show technical details, which adds memory and storage bars in the menu and the This phone section.
 
+Read more sources (Settings → Answers, only on a phone with 12 GB of memory, off by default) has BOAR read more of the top articles before it answers: the answer can hold more detail, and the first word takes longer. It needs a 4,096-token context.
+
 ## Profiles
 Settings → Profile picks how much Settings shows. Starter: language, look, PIN and starting over. Explorer adds how BOAR answers, chats and history, voice, Boarverse, rotation and haptics. Pro adds Advanced tweaks, technical details and the plugin settings. Plugins themselves are in every profile. Below Pro, Advanced tweaks and technical details go back to Auto, and your choices return when you pick Pro again; Staged quotes and Free memory keep what you set. A new install starts on Starter; after an update BOAR picks the profile that shows everything you had changed, and says so once.
 
@@ -105,5 +107,3 @@ Tap the BOAR mark at the top of the menu for About BOAR: the version, the projec
 - A model failed to load: tap Try again with less memory, or pick another model; a model too big for the phone's memory can fail.
 - An answer was cut off because BOAR closed: it says Interrupted; tap Try again.
 - The download stopped in setup: tap Restart downloads, or Try again once the phone is online.
-
-Read more sources (Settings → Answers, only on a phone with 12 GB of memory, off by default) has BOAR read more of the top articles before it answers: the answer can hold more detail, and the first word takes longer. It needs a 4,096-token context.

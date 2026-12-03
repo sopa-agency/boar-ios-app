@@ -19,6 +19,15 @@ struct VoiceStopTests {
         #expect(VoiceStop.recognizerLanguage(nil, phoneTag: "en-GB") == nil)
     }
 
+    /// iOS only (review of #81): an English iPhone set to Brazil asks for en-BR; with no pack for it, en-US.
+    @Test func aRegionWithoutASpeechPackFallsBackToTheLanguagesCommonVariant() {
+        #expect(VoiceStop.commonVariant(of: "en-BR") == "en-US")
+        #expect(VoiceStop.commonVariant(of: "pt-PT") == "pt-BR")
+        #expect(VoiceStop.commonVariant(of: "en-US") == nil)
+        #expect(VoiceStop.commonVariant(of: "pt-BR") == nil)
+        #expect(VoiceStop.commonVariant(of: "fr-FR") == nil)
+    }
+
     @Test func eachStopSaysWhyANormalEndOrATapOnStopSaysNothing() {
         #expect(VoiceStop.note(nil) == nil)
         #expect(VoiceStop.note(VoiceStop.client) == nil)

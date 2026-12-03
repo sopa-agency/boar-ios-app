@@ -34,6 +34,16 @@ public enum VoiceStop {
         }
     }
 
+    /// iOS only: the variant to try when the device's own tag has no speech pack. The language follows the app and the region
+    /// the device, so an English iPhone set to Brazil asks for en-BR; English falls back to en-US, Portuguese to pt-BR.
+    /// nil when the tag already is that variant or the language has none (the iPhone never stores `languageId`, so the
+    /// fallback below never runs here; review of #81).
+    public static func commonVariant(of tag: String) -> String? {
+        guard let language = tag.split(separator: "-").first.map({ String($0).lowercased() }),
+              let variant = recognizerLanguage(language, phoneTag: ""), variant.lowercased() != tag.lowercased() else { return nil }
+        return variant
+    }
+
     /// The app's language has no on-device speech pack: listen once more in the device's own language.
     public static func retryInPhoneLanguage(_ error: Int, askedLanguage: Bool) -> Bool {
         askedLanguage && (error == languageNotSupported || error == languageUnavailable)

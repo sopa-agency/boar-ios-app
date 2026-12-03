@@ -119,10 +119,11 @@ public actor VoiceTranscriber {
     static func resolvedLocale() async throws -> Locale {
         guard SpeechTranscriber.isAvailable else { throw VoiceTranscriberError.speechUnavailable }
         let tag = requested.withLock { $0 } ?? deviceTag
-        guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: tag)) else {
-            throw VoiceTranscriberError.unsupportedLocale(tag)
-        }
-        return locale
+        if let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: tag)) { return locale }
+        // An English iPhone set to Brazil asks for en-BR: no pack for that region, so en-US (VoiceStop.commonVariant).
+        if let variant = VoiceStop.commonVariant(of: tag),
+           let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: variant)) { return locale }
+        throw VoiceTranscriberError.unsupportedLocale(tag)
     }
 
     /// Whether the English speech model is on the device.

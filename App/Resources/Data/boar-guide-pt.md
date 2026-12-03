@@ -76,6 +76,8 @@ Os Plugins são ferramentas extras no menu e nas respostas. Em qualquer perfil, 
 ## Configurações
 As Configurações começam com Perfil, e depois as seções que o seu perfil mostra, fechadas: Como o BOAR responde, Conversas e histórico, Exibição e tema (com os Avatares do Boar quando o Boarverse está ligado), Idioma e voz, Bloqueio por PIN, Este celular (com Mostrar detalhes técnicos ligado), Ajustes avançados, Experimental e Recomeçar. Modelos e Conhecimento ficam no menu (Catálogo de Modelos, Conhecimento). Ajustes avançados (Pro) tem predefinições de velocidade, bateria e temperatura. Experimental tem Abrir os Plugins e, no Pro, Citações em etapas, Liberar memória quando eu sair do BOAR e em quanto tempo, e Mostrar detalhes técnicos, que adiciona barras de memória e armazenamento no menu e a seção Este celular.
 
+Ler mais fontes (Configurações → Respostas, só em celular com 12 GB de memória, desligado por padrão) faz o BOAR ler mais dos principais artigos antes de responder: a resposta pode ter mais detalhe e a primeira palavra demora mais. Precisa de contexto de 4.096 tokens.
+
 ## Perfis
 Configurações → Perfil escolhe o quanto as Configurações mostram. Iniciante: idioma, aparência, PIN e recomeçar. Explorador adiciona como o BOAR responde, conversas e histórico, voz, Boarverse, rotação e feedback tátil. Pro adiciona Ajustes avançados, detalhes técnicos e as configurações de plugin. Os Plugins em si ficam em qualquer perfil. Abaixo do Pro, os Ajustes avançados e os detalhes técnicos voltam para o Automático, e suas escolhas voltam quando você escolhe o Pro de novo; Citações em etapas e Liberar memória mantêm o que você definiu. Uma instalação nova começa no Iniciante; depois de uma atualização o BOAR escolhe o perfil que mostra tudo o que você tinha mudado, e avisa uma vez.
 
@@ -105,5 +107,3 @@ Toque na marca do BOAR no topo do menu para abrir Sobre o BOAR: a versão, os li
 - Um modelo não carregou: toque em Tentar de novo com menos memória, ou escolha outro modelo; um modelo grande demais para a memória do celular pode falhar.
 - Uma resposta foi cortada porque o BOAR fechou: ela diz que foi interrompida; toque em Tentar de novo.
 - O download parou na configuração inicial: toque em Baixar de novo, ou em Tentar de novo quando o celular estiver online.
-
-Ler mais fontes (Ajustes → Respostas, só em celular com 12 GB de memória, desligado por padrão) faz o BOAR ler mais dos principais artigos antes de responder: a resposta pode ter mais detalhe e a primeira palavra demora mais. Precisa de contexto de 4.096 tokens.
