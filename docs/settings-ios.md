@@ -10,11 +10,18 @@ for everyone. This is what the iOS port does differently.
   written on if nothing was stored. A fresh install starts with technical details off. The stored profile and its update note go.
   No getter is gated by a profile any more.
 - **Settings, in Android's order**: the custom chat setup line ("Chat setup: custom, from Evaluation", Reset to Auto) when the
-  engine setup isn't Auto; Display & Theme (theme, Boar Avatar strip, haptics, live speed, Boarverse switch); Answers (Read more
+  engine setup isn't Auto; Display & Theme (theme, Boar Avatar strip, haptics, live speed); Answers (Read more
   sources, on a phone that qualifies); Language & Voice; Chats; Privacy; Plugins (builds with plugins); Start Over; About.
 - **Gone from Settings**: the profile pills and update note, How BOAR answers (the chat's style sheet has the styles and Deep
   Research), Experimental. Setup has no Plugins page.
-- **About** and the guide no longer name a profile, Advanced tweaks or Experimental.
+- **About** and the guide no longer name a profile, Advanced tweaks or Experimental. About has a folded This iPhone section
+  with Advanced's iPhone & Storage rows (not in BOAR Simple, nor in the Mac's About window).
+- **Boarverse is on**, its switch hidden (`TruffleVault.switchShown`, Nov 28): on in builds with plugins; shown again, the saved
+  choice counts, on by default. BOAR Simple has no Boarverse. The avatar row shows ten avatars and All, scrolling sideways.
+- **One row pattern** (`SettingsActionRow`): a title, a short note under it and a small button on the right, for Chat History,
+  the speech engine and Start Over.
+- **One type scale** (`TypeScale`): Standard sizes, body 16, subtext 14, caption 12, micro 11. iOS shows Standard and lets
+  Dynamic Type scale it.
 
 ## Deliberate differences
 
