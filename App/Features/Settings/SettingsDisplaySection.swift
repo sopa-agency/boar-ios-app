@@ -64,8 +64,8 @@ struct SettingsDisplaySection: View {
     }
 }
 
-/// The Boar Avatar row (android `AvatarPicker`): BOAR's own, the one worn and the latest unlocked (`AvatarStrip`), and a
-/// last box, "All ›", that opens the Boar Avatars page.
+/// The Boar Avatar row (android `AvatarPicker`): BOAR's own, the one worn and the latest unlocked (`AvatarStrip`, ten in
+/// all), and a last box, "All ›", that opens the Boar Avatars page; the row scrolls sideways.
 private struct AvatarPicker: View {
     let vault: TruffleVault
     @Environment(\.palette) private var palette
@@ -82,11 +82,14 @@ private struct AvatarPicker: View {
                 .boarText("ui.caption")
                 .fontWeight(.semibold)
                 .foregroundStyle(.boar(.secondary))
-            HStack(spacing: 8) {
-                ForEach(strip, id: \.self) { avatar($0) }
-                all
+            // Up to ten avatars and All, in a row that scrolls sideways (adam, 27 Nov; android 2fd000e0).
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(strip, id: \.self) { avatar($0) }
+                    all
+                }
+                .padding(.vertical, 3)
             }
-            .padding(.vertical, 3)
             // Android's notes; the iOS menu has no boar, and iOS changes the app icon at once (with its own alert).
             Text(TruffleVault.launcherIcons ? "Changes the boar in the chat and the app icon." : "Changes the boar in the chat.")
                 .boarText("ui.subtext")

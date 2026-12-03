@@ -201,6 +201,9 @@ struct SettingsWiringTests {
         #expect(d.contains("AvatarStrip.pick("))
         #expect(d.contains("Text(\"Boar Avatar\")") && d.contains("Text(\"All ›\")"))
         #expect(d.contains("if let vault, vault.enabled {\n                AvatarPicker(vault: vault)"))
+        // Ten avatars and All in a row that scrolls sideways (2fd000e0).
+        let picker = try AppSource.slice(d, after: "private struct AvatarPicker: View {", before: "\n}\n")
+        #expect(picker.contains("ScrollView(.horizontal, showsIndicators: false) {\n                HStack(spacing: 8) {"))
         let fm = FileManager.default
         #expect(!fm.fileExists(atPath: Fixtures.root.appending(path: "App/Features/Settings/SettingsAvatarsSection.swift").path))
         let pt = try catalogValues()
