@@ -941,7 +941,8 @@ final class ChatController {
             let picked = services.personalities.promptFor(style, customPrompt: settings.customSystemPrompt, smallModel: smallModel).styleReminder
             let reminders = StagedChat.reminders(style: style, succinct: succinct, picked: picked)
             let request = StagedRequest(query: q, systemPrompt: toolPrompt, shortReminder: reminders.short, styleReminder: reminders.style,
-                                        maxTokens: budget, history: history, enableThinking: tweaks.thinkingEnabled)
+                                        maxTokens: budget, history: history, enableThinking: tweaks.thinkingEnabled,
+                                        note: Labs.shared.pluginsNote(for: q))
             let engine = StagedAnswer(retriever: services.retriever, stages: Labs.shared.activeSearchStages, annotate: annotateRanges)
             for try await e in engine.answer(request, load: { await services.activeSession() }, shouldStop: { stop.value }) {
                 switch e {

@@ -83,6 +83,31 @@ struct StagedAnswerTests {
         #expect(model.prompts[0].contains("(Response style: Be thorough.)"))
     }
 
+    /// android c9e44010: a question to BOAR about itself reads this phone's plugins with its sources.
+    @Test func aNoteReachesTheAnswersPrompt() async throws {
+        let model = Model("I can draw with Designer once it is on.")
+        let note = "BOAR's plugins on this phone:\n- Designer: OFF. Draws a picture."
+        var r = req(); r.note = note
+        _ = try await collect(staged { _ in [Self.volcano] }.answer(r, load: { model }, shouldStop: { false }))
+        #expect(model.prompts.count == 1)
+        #expect(model.prompts[0].contains("- Designer: OFF. Draws a picture."))
+    }
+
+    /// android 0e8afbaa: "Who are you?" is a conversation, which skips the search; a self-question searches anyway.
+    @Test func aSelfQuestionSearchesEvenAsAConversation() async throws {
+        let searched = LockedBox(false)
+        let engine = StagedAnswer(retrieve: { _, _ in searched.value = true; return [Self.volcano] }, classify: { _ in "conversation" }, retrievalIrrelevant: { _ in true })
+        let model = Model("I'm BOAR.")
+        var r = req(); r.query = "Who are you?"
+        _ = try await collect(engine.answer(r, load: { model }, shouldStop: { false }))
+        #expect(searched.value)
+        let other = LockedBox(false)
+        let engine2 = StagedAnswer(retrieve: { _, _ in other.value = true; return [Self.volcano] }, classify: { _ in "conversation" }, retrievalIrrelevant: { _ in true })
+        r.query = "hello"
+        _ = try await collect(engine2.answer(r, load: { Model("Hi.") }, shouldStop: { false }))
+        #expect(!other.value)
+    }
+
     /// Stop pressed while the answer is written (the stream is buffered, so it is pressed as the generation starts).
     @Test func stopWhileTheAnswerIsWrittenKeepsWhatWasWritten() async throws {
         let stop = LockedBox(false)

@@ -142,7 +142,8 @@ public final class AnswerPipeline: Sendable {
         var after: Int?
         // Same as Android (AnswerPipeline.kt): calculate, translate, code and conversation skip retrieval, Personal Files
         // style included, so "translate my notes" never reads the files. Kept for parity; a fix starts on Android (PR #1 review).
-        let retrieved = !retrievalIrrelevant(task)
+        // A question to BOAR about itself searches its guide even as a "conversation".
+        let retrieved = !retrievalIrrelevant(task) || BoarPack.searchesAnyway(req.query)
         if retrieved {
             emit(.stage(.retrieving))
             let t0 = clock()

@@ -50,11 +50,15 @@ public struct StagedRequest: Sendable {
     public var maxTokens: Int
     public var history: ConversationHistory?
     public var enableThinking: Bool
+    /// A note the model reads with the sources, in the files note's place: this phone's plugins for a question to BOAR
+    /// about itself (`PluginsNote`). nil: none.
+    public var note: String?
 
     public init(
         query: String, systemPrompt: String?, shortReminder: String?, styleReminder: String?, maxTokens: Int,
-        history: ConversationHistory? = nil, enableThinking: Bool = false
+        history: ConversationHistory? = nil, enableThinking: Bool = false, note: String? = nil
     ) {
+        self.note = note
         self.query = query; self.systemPrompt = systemPrompt; self.shortReminder = shortReminder
         self.styleReminder = styleReminder; self.maxTokens = maxTokens; self.history = history; self.enableThinking = enableThinking
     }
@@ -160,7 +164,7 @@ public struct StagedAnswer: Sendable {
         var sources: [Chunk] = []
         var keyFacts: [KeyFact] = []
         var retrievalMs: Double?
-        if !retrievalIrrelevant(task) {
+        if !retrievalIrrelevant(task) || BoarPack.searchesAnyway(req.query) {
             emit(.step(.sources))
             let found = try await FollowUp.search(req.query, history: req.history, textOf: { (c: Chunk) in "\(c.title) \(c.body)" }) {
                 try await retrieve($0, AnswerPipeline.answerContextChunks)
@@ -191,7 +195,7 @@ public struct StagedAnswer: Sendable {
         let budget = whole ? req.maxTokens : min(Self.introTokens, req.maxTokens)
         var written = ""
         var metrics = try await generate(
-            session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?? req.shortReminder),
+            session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?? req.shortReminder, req.note),
             maxTokens: budget, thinking: req.enableThinking
         ) { piece in
             if times.introFirstMs == nil { times.introFirstMs = now() }
@@ -205,7 +209,7 @@ public struct StagedAnswer: Sendable {
             emit(.restart)
             written = ""
             metrics = try await generate(
-                session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder),
+                session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.note),
                 maxTokens: req.maxTokens, thinking: req.enableThinking
             ) { piece in
                 written += piece
@@ -245,15 +249,15 @@ public struct StagedAnswer: Sendable {
 
     private static func prompt(
         _ session: any TextModelSession, _ query: String, _ sources: [Chunk], _ systemPrompt: String?, _ history: ConversationHistory?,
-        _ reminder: String?
+        _ reminder: String?, _ note: String? = nil
     ) -> (input: GenerationRequest.Input, stops: [String]) {
         if session.capabilities.hasChatTemplate {
             let messages = RagPure.assembleChatMessages(
-                query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder
+                query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, filesNote: note
             ).map { ChatMessage(role: $0.role, content: $0.content) }
             return (.messages(messages), [])
         }
-        return (.prompt(RagPure.assemblePrompt(query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder)), AnswerPipeline.defaultStopSequences)
+        return (.prompt(RagPure.assemblePrompt(query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, filesNote: note)), AnswerPipeline.defaultStopSequences)
     }
 
     // MARK: Companion (android `StagedAnswer.Companion`)
