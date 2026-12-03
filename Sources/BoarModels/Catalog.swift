@@ -90,14 +90,17 @@ public struct CatalogAsset: Codable, Sendable, Equatable, Identifiable {
     public var architecture: String?
     /// A second suggestion at setup, with its own badge ("fast"), on devices that run it well (SetupModel.picked).
     public var pick: String?
+    /// Measured to run well on a phone with at least this much RAM (GiB, as Android reports it), so it isn't flagged "may be
+    /// slow" there (`SetupModel.heavyForPhone`); under it, it is. Ling-3.0-tiny: 10, from the X6 (12 GB), 1 Dec.
+    public var fineFromRamGiB: Int?
 
     public init(
         id: String, kind: AssetKind, label: String, displayName: String? = nil, filename: String, sizeBytes: Int64, sha256: String,
         sourceUrl: String, license: String, description: String, required: Bool, answerTier: AnswerTier? = nil, hidden: Bool = false,
         bundled: Bool = false, format: String? = nil, requires: [String] = [], capabilities: CatalogCapabilities? = nil,
-        architecture: String? = nil, pick: String? = nil
+        architecture: String? = nil, pick: String? = nil, fineFromRamGiB: Int? = nil
     ) {
-        self.architecture = architecture; self.pick = pick
+        self.architecture = architecture; self.pick = pick; self.fineFromRamGiB = fineFromRamGiB
         self.id = id; self.kind = kind; self.label = label; self.displayName = displayName; self.filename = filename
         self.sizeBytes = sizeBytes; self.sha256 = sha256; self.sourceUrl = sourceUrl; self.license = license
         self.description = description; self.required = required; self.answerTier = answerTier; self.hidden = hidden
@@ -109,7 +112,7 @@ public struct CatalogAsset: Codable, Sendable, Equatable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, label, displayName, filename, sizeBytes, sha256, sourceUrl, license, description, required
-        case answerTier, hidden, bundled, format, requires, capabilities, architecture, pick
+        case answerTier, hidden, bundled, format, requires, capabilities, architecture, pick, fineFromRamGiB
     }
 
     public init(from decoder: Decoder) throws {
@@ -133,6 +136,7 @@ public struct CatalogAsset: Codable, Sendable, Equatable, Identifiable {
         capabilities = try c.decodeIfPresent(CatalogCapabilities.self, forKey: .capabilities)
         architecture = try c.decodeIfPresent(String.self, forKey: .architecture)
         pick = try c.decodeIfPresent(String.self, forKey: .pick)
+        fineFromRamGiB = try c.decodeIfPresent(Int.self, forKey: .fineFromRamGiB)
     }
 }
 

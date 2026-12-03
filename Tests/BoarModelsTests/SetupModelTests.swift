@@ -43,6 +43,20 @@ import Testing
         #expect(!SetupModel.heavyForPhone(other(1.0), totalRamBytes: ram(7.3)))
     }
 
+    /// android 7eae9659: Ling-3.0-tiny (4.6 GB) on the X6, 1 Dec: 11 to 17 tok/s, 4.5 GB peak, faster than the recommended 4B.
+    @Test func aModelMeasuredFineFrom12GBIsNotFlaggedThereButIsUnder() {
+        let ling = CatalogAsset(id: "ling", kind: .llm, label: "ling", filename: "models/ling.gguf", sizeBytes: Int64(4.3 * gb), sha256: "", sourceUrl: "", license: "", description: "", required: false, fineFromRamGiB: 10)
+        #expect(!SetupModel.heavyForPhone(ling, totalRamBytes: ram(10.7)))
+        #expect(SetupModel.heavyForPhone(ling, totalRamBytes: ram(7.3)))
+    }
+
+    @Test func thePickIsOnlyOnA12GBPhoneAndNotFlaggedThere() {
+        let fast = CatalogAsset(id: "lfm", kind: .llm, label: "lfm", filename: "models/lfm.gguf", sizeBytes: Int64(5 * gb), sha256: "", sourceUrl: "", license: "", description: "", required: false, pick: "fast")
+        #expect(SetupModel.picked(fast, totalRamBytes: ram(10.7)) && !SetupModel.picked(fast, totalRamBytes: ram(7.3)))
+        #expect(!SetupModel.heavyForPhone(fast, totalRamBytes: ram(10.7)) && SetupModel.heavyForPhone(fast, totalRamBytes: ram(7.3)))
+        #expect(SetupModel.twelveGbPhone(ram(10.7)) && !SetupModel.twelveGbPhone(ram(7.3)))
+    }
+
     @Test func takesTheUsersPickOverEverything() {
         #expect(SetupModel.toInstall(models, present: [small.id], totalRamBytes: ram(10.7), chosenId: big.id) == big)
     }
