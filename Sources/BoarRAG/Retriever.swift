@@ -84,7 +84,9 @@ public final class Retriever: Sendable {
     private func retrieveAll(
         _ query: String, _ topK: Int, _ queryVec: [Float]?, _ includeWikiPacks: Bool, _ params: RetrievalParams
     ) async throws -> [Chunk] {
-        let main = try await retrieveOne(query, topK, queryVec, includeWikiPacks, nil, nil, nil, params)
+        // Packs in two languages: the question's own language's packs first, the other's fill the places left (PackLanguageOrder).
+        let order = params.ownOnly || !includeWikiPacks ? nil : PackLanguageOrder.of(query, packs())
+        let main = try await retrieveOne(query, topK, queryVec, includeWikiPacks, nil, nil, nil, params, order)
         // A Portuguese question against English sources: search again with the English names it mentions and put
         // those results first. The English embedder and keyword index barely match Portuguese words.
         if !RagPure.searchesInPortuguese(query) { return main }
@@ -93,22 +95,26 @@ public final class Retriever: Sendable {
         let names = ids + PtLexicon.englishNamesIn(query, lexicon()).filter { !ids.contains($0) }
         if names.isEmpty { return main }
         let action = WikiPackText.hasActionIntent(query)
-        let found = try await retrieveOne(names.joined(separator: " "), topK, nil, includeWikiPacks, names, action, Explain.hasExplainIntent(query), params)
+        let found = try await retrieveOne(names.joined(separator: " "), topK, nil, includeWikiPacks, names, action, Explain.hasExplainIntent(query), params, order)
         let named = Set(names.map { $0.lowercased() })
         // What-to-do sections first in an action question, then articles named exactly; disambiguation lists never.
         func rank(_ c: Chunk) -> Int { action && c.action ? 0 : (named.contains(c.title.lowercased()) ? 1 : 2) }
-        let english = found.filter { !Self.isDisambiguation($0) }.stableSorted { rank($0) < rank($1) }
+        // With a Portuguese pack installed, an English pack's exact title doesn't take one of the leading places either.
+        let ranked = found.filter { !Self.isDisambiguation($0) }.stableSorted { rank($0) < rank($1) }
+        let english = order?.questionLanguageFirst(ranked) ?? ranked
         let first = action ? english.filter(\.action) : english
         var seen = Set<String>()
-        let merged = (Array(first.prefix(Int((Double(topK * 2) / 3.0).rounded(.up)))) + main + english)
+        // The English names' hits lead, except a hit from a pack in another language: it fills after.
+        let mergedAll = (Array(first.prefix(Int((Double(topK * 2) / 3.0).rounded(.up)))) + main + english)
             .filter { !Self.isDisambiguation($0) && seen.insert($0.chunkId).inserted }
+        let merged = order?.questionLanguageFirst(mergedAll) ?? mergedAll
         func byId(_ c: Chunk) -> Bool { ids.contains { Identifiers.titleHasIdentifier(c.title, $0) } }
         return Array(Dedupe.dedupeArticleCopies(merged.filter(byId) + merged.filter { !byId($0) }).prefix(max(0, topK)))
     }
 
     private func retrieveOne(
         _ query: String, _ topK: Int, _ queryVec: [Float]?, _ includeWikiPacks: Bool, _ titles: [String]?, _ action: Bool?, _ explain: Bool?,
-        _ params: RetrievalParams
+        _ params: RetrievalParams, _ order: PackLanguageOrder? = nil
     ) async throws -> [Chunk] {
         // A later step could skip the embedding when params.semanticWeight is 0 (keyword): lexical hits still read their
         // similarity from it for the relevance gate, so that needs a decision first.
@@ -141,7 +147,11 @@ public final class Retriever: Sendable {
         // Passages from articles the question names come first, in the pack's own order; a named disambiguation page
         // is a list of links, not a source. The pack's keyword hits compete with everything else.
         let named = chunks { $0.via == "title" }.filter { !Self.isDisambiguation($0) }
-        let wikiLexical = chunks { $0.via != "title" }
+        // Packs in two languages: the other language's keyword hits are fused on their own, after, so they neither take
+        // a place from the question's own language nor change its scores (fuse scales each list by its best hit).
+        let wikiKeyword = chunks { $0.via != "title" }
+        let wikiLexical = wikiKeyword.filter { order?.otherLanguage($0) != true }
+        let wikiOther = wikiKeyword.filter { order?.otherLanguage($0) == true }
         // The knowledge base and format-1 packs pass the relevance gate first; large-pack hits have their own
         // ranking and no similarity, so they aren't gated here.
         // With keyword weight 0 (meaning) the large-pack hits still compete at the meaning weight: they are the library's
@@ -163,6 +173,9 @@ public final class Retriever: Sendable {
             lexicalWeight: keywordOff ? params.semanticWeight : params.lexicalWeight,
             semanticWeight: params.semanticWeight
         )
+        let fusedOther = wikiOther.isEmpty ? [] : RagPure.fuse(
+            wikiOther, [], topK: topK, lexicalWeight: keywordOff ? params.semanticWeight : params.lexicalWeight, semanticWeight: params.semanticWeight
+        )
         // A what-to-do question: up to three pack sections that say what to do, right after the named articles.
         let isAction = action ?? WikiPackText.hasActionIntent(query)
         let steps = isAction ? Array(chunks { $0.via != "title" && $0.action }.prefix(3)) : []
@@ -170,11 +183,15 @@ public final class Retriever: Sendable {
         let first = (named + steps).filter { firstSeen.insert($0.chunkId).inserted }
         let seen = Set(first.map(\.chunkId))
         // One copy per article passage across libraries, before the cut.
-        var result = Array(Dedupe.dedupeArticleCopies(first + fused.filter { !seen.contains($0.chunkId) }).prefix(max(topK, named.count)))
+        // An other-language named article doesn't widen the cut: it only fills a place left.
+        let all = first + (fused + fusedOther).filter { !seen.contains($0.chunkId) }
+        let candidates = order?.questionLanguageFirst(all) ?? all
+        let keepNamed = order.map { o in named.filter { !o.otherLanguage($0) }.count } ?? named.count
+        var result = Array(Dedupe.dedupeArticleCopies(candidates).prefix(max(topK, keepNamed)))
         // The lay sources the pack search added past its limit (a first-aid manual next to the clinical article) stay.
         if isAction {
             let inResult = Set(result.map(\.chunkId))
-            let lay = chunks { WikiPackText.laySources.contains($0.source) }.filter { !inResult.contains($0.chunkId) }
+            let lay = chunks { WikiPackText.laySources.contains($0.source) }.filter { !inResult.contains($0.chunkId) && order?.otherLanguage($0) != true }
             result += Array(Dedupe.dedupeArticleCopies(result + lay).dropFirst(result.count).prefix(2))
         }
         return result
