@@ -84,11 +84,9 @@ def main() -> int:
 
     spacing = ints(tokens.split("object Spacing")[1].split("}")[0])
     radii = ints(tokens.split("object Radii")[1].split("}")[0])
+    # One base set since 910c59a4 (TypeScale sizes it for Compact and Large); the compact/large sets are gone.
     type_src = tokens.split("object TypeTokens")[1]
-    scales = {
-        name: type_scale(type_src.split(f"val {name} = mapOf(")[1].split("\n    )")[0])
-        for name in ("compact", "standard", "large")
-    }
+    scales = {"standard": type_scale(type_src.split("val standard = mapOf(")[1].split("\n    )")[0])}
     default_id = re.search(r'DEFAULT_ID = "(\w+)"', tokens).group(1)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
