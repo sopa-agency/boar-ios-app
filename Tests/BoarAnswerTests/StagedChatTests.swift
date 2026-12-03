@@ -28,14 +28,14 @@ struct StagedChatTests {
         #expect(!StagedChat.chooses(enabled: true, instant: false, personal: false, deepResearch: false, aboutConversation: false, smallTalk: true))
     }
 
-    @Test func succinctWritesTheIntroAndEveryOtherStyleTheDetails() {
+    @Test func succinctKeepsTheAnswerShortAndEveryOtherStyleWritesItWhole() {
         let det = StagedChat.reminders(style: "detailed", succinct: "S", picked: "D")
-        #expect(det.intro == "S" && det.details == "D")
-        // A health question (kept in Succinct) or the Succinct style: the intro is the whole answer.
+        #expect(det.short == "S" && det.style == "D")
+        // A health question (kept in Succinct) or the Succinct style: the short answer is the whole answer.
         let short = StagedChat.reminders(style: "succinct", succinct: "S", picked: "S")
-        #expect(short.intro == "S" && short.details == nil)
-        // A custom prompt has no reminder: no details step either.
-        #expect(StagedChat.reminders(style: "custom", succinct: "S", picked: nil).details == nil)
+        #expect(short.short == "S" && short.style == nil)
+        // A custom prompt has no reminder: the short answer.
+        #expect(StagedChat.reminders(style: "custom", succinct: "S", picked: nil).style == nil)
     }
 
     // MARK: the view the events build
@@ -55,27 +55,25 @@ struct StagedChatTests {
         #expect(v.withPassages)
     }
 
-    @Test func thePassagesTheResearchAddedJoinTheMoreSourcesAndTheNumberCheckAndTheEndComeLast() {
+    @Test func theNumberCheckAndTheEndComeLast() {
         var v = StagedView()
         v.apply(.cards(sources: [Self.volcano], keyFacts: [], retrievalMs: 1), query: Self.q)
         #expect(v.more.count == 1, "no sentence matched: the source is still one tap away")
-        v.apply(.moreSources([Self.plate]), query: Self.q)
-        #expect(v.added == 1 && v.more.count == 2)
         v.apply(.checked(unsupported: ["3,357"]), query: Self.q)
         #expect(v.unsupported == ["3,357"])
         v.apply(.step(.check), query: Self.q)
-        let done = StagedDone(intro: "i", details: "d", sources: [Self.volcano], keyFacts: [], unsupported: ["3,357"],
-                              times: StageTimes(sourcesMs: 5, introFirstMs: 9, detailsFirstMs: 20, totalMs: 30), retrievalMs: 5, metrics: nil, stopped: true)
+        let done = StagedDone(text: "i\n\nd", sources: [Self.volcano], keyFacts: [], unsupported: ["3,357"],
+                              times: StageTimes(sourcesMs: 5, introFirstMs: 9, introDoneMs: 20, totalMs: 30), retrievalMs: 5, metrics: nil, stopped: true)
         v.apply(.done(done), query: Self.q)
         #expect(v.step == nil && v.stopped)
-        #expect(v.times == ["sources": 5, "introFirst": 9, "detailsFirst": 20, "total": 30])
+        #expect(v.times == ["sources": 5, "introFirst": 9, "introDone": 20, "total": 30])
     }
 
     @Test func noSourcesNoStagedAreaNoGap() {
         // adam, Nov 12: nothing to quote and no step line, so nothing is drawn.
         var v = StagedView()
         #expect(!v.hasContent(streaming: false, written: false))
-        v.step = .intro
+        v.step = .answer
         #expect(!v.hasContent(streaming: true, written: false), "before the first word the chat's wait line says it")
         #expect(v.hasContent(streaming: true, written: true))
         #expect(!v.hasContent(streaming: false, written: true))
@@ -94,7 +92,9 @@ struct StagedChatTests {
     @Test func theCardSurvivesTheMetaRoundTrip() throws {
         var v = StagedView(withPassages: true)
         v.apply(.cards(sources: [Self.volcano, Self.plate], keyFacts: [KeyFact(source: 0, sentence: "A volcano forms where magma rises through the crust.")], retrievalMs: 1), query: Self.q)
-        v.apply(.moreSources([Self.off]), query: Self.q)
+        // An answer saved before Dec 1 has the passages its research step added (the step is gone; the card still shows them).
+        v.added = 1
+        v.more += [KeyFactView(query: Self.q, chunk: Self.off)]
         v.apply(.checked(unsupported: ["3,357", "1950"]), query: Self.q)
         v.stopped = true
         let meta = JSONValue.object(["sources": .array([]), "staged": StagedChat.json(v)]).jsonString

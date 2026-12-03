@@ -32,6 +32,14 @@ struct StagedCoreTests {
         #expect(!LabTools.checksAnswer(instant: true, stopped: false, timedOut: false, failed: false, path: "staged", blank: false))
     }
 
+    /// One generation since Dec 1: each piece is appended as it comes, with no break of its own (android StagedCoreTest).
+    @Test func theChatShowsStagedsPiecesAsRunningTextAddingNothingBetweenThem() throws {
+        let chat = try AppSource.text("App/Sources/Model/ChatController.swift")
+        #expect(chat.contains("onPiece(piece)"))
+        #expect(chat.contains("text += piece"))
+        #expect(!chat.contains("StagedAnswer.join("))
+    }
+
     @Test func theIndiaAnswerFromAdamsStagedChatIsCorrected() {
         let fixed = LabTools.guard(
             question: "Which countries are bigger than India?",

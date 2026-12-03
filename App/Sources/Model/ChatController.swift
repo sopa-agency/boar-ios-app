@@ -874,16 +874,15 @@ final class ChatController {
         var instantAt: ContinuousClock.Instant?
         var savedAt = clock.now
 
-        /// One streamed piece; `whole`: the text as it reads now (a staged answer joins its intro and details), instead of
-        /// the piece appended.
-        func onPiece(_ piece: String, whole: String? = nil) {
+        /// One streamed piece.
+        func onPiece(_ piece: String) {
             tokens += 1
             let now = clock.now
             if firstAt == nil {
                 firstAt = now
                 BoarPerf.event("answer.firstToken")
             }
-            text = whole ?? text + piece
+            text += piece
             if savedAt.duration(to: now) > Self.partialSaveEvery {
                 savedAt = now
                 let partial = text
@@ -912,13 +911,11 @@ final class ChatController {
             if activity?.stepKind != .writing { enter(.generating, answerId: answerId) }
         }
 
-        /// Boar Staged answers (android ChatViewModel's staged path): the sources first, a short intro, the details; the
+        /// Boar Staged answers (android ChatViewModel's staged path): the sources first, then the answer in one go; the
         /// engine loads the model itself, after the cards. Stop keeps what is shown.
         func runStaged() async throws {
             let stop = stopFlag
             var view = StagedView(withPassages: shortReason != nil)
-            var intro = ""
-            var details = ""
             var afterLoadNoted = false
             func show(_ event: StagedEvent, sources shown: [ChatSource]? = nil) {
                 view.apply(event, query: q)
@@ -943,7 +940,7 @@ final class ChatController {
             let succinct = services.personalities.promptFor("succinct", customPrompt: nil, smallModel: smallModel).styleReminder
             let picked = services.personalities.promptFor(style, customPrompt: settings.customSystemPrompt, smallModel: smallModel).styleReminder
             let reminders = StagedChat.reminders(style: style, succinct: succinct, picked: picked)
-            let request = StagedRequest(query: q, systemPrompt: toolPrompt, introReminder: reminders.intro, detailsReminder: reminders.details,
+            let request = StagedRequest(query: q, systemPrompt: toolPrompt, shortReminder: reminders.short, styleReminder: reminders.style,
                                         maxTokens: budget, history: history, enableThinking: tweaks.thinkingEnabled)
             let engine = StagedAnswer(retriever: services.retriever, stages: Labs.shared.activeSearchStages, annotate: annotateRanges)
             for try await e in engine.answer(request, load: { await services.activeSession() }, shouldStop: { stop.value }) {
@@ -955,29 +952,22 @@ final class ChatController {
                         enter(.retrieving, answerId: answerId)
                     } else if text.isEmpty {
                         // The model loads right after this step starts.
-                        enter(step == .intro && services.host.current == nil ? .loadingModel : .thinking, answerId: answerId)
+                        enter(step == .answer && services.host.current == nil ? .loadingModel : .thinking, answerId: answerId)
                     }
                 case .cards(let chunks, _, let ms):
                     sources = chunks
                     retrievalMs = ms
                     // Numbered as in the prompt, so a [n] tapped while the answer streams opens its source; grouped at the end.
                     show(e, sources: Self.numberedSources(chunks))
-                case .piece(let step, let piece):
+                case .piece(_, let piece):
                     afterLoad()
-                    // The intro and the details kept apart and shown joined, as they're saved: one paragraph break between
-                    // them, not one per piece (one token per line, X6, Nov 9).
-                    if step == .details { details += piece } else { intro += piece }
-                    onPiece(piece, whole: StagedAnswer.join(intro, details))
+                    // One generation since Dec 1 (no details turn): the pieces are the answer as it's written.
+                    onPiece(piece)
                 case .restart:
-                    intro = ""
-                    details = ""
                     text = ""
                     thinkingOpen = true
                     thinkingAt = nil
                     if let i = messages.lastIndex(where: { $0.id == answerId }) { messages[i].text = "" }
-                case .moreSources(let added):
-                    sources += added
-                    show(e, sources: Self.numberedSources(sources))
                 case .checked:
                     show(e)
                 case .done(let d):
@@ -985,7 +975,7 @@ final class ChatController {
                     sources = d.sources
                     metrics = d.metrics
                     stagedTimes = d.times.toMap()
-                    // The saved text: the intro, then the details, thinking left out.
+                    // The saved text, thinking left out.
                     text = d.text
                     show(e)
                     if let i = messages.lastIndex(where: { $0.id == answerId }) { messages[i].text = text }

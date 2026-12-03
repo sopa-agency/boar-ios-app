@@ -15,7 +15,7 @@ Escreva a pergunta embaixo, na conversa, e toque em enviar. Pergunte em portugu�
 ## Estilos de resposta
 O botão de estilo à esquerda de onde você escreve escolhe como o BOAR responde (também em Configurações → Como o BOAR responde, a partir do perfil Explorador):
 - Sucinto e Direto: respostas curtas.
-- Completo e Detalhado: explicações completas. É o padrão.
+- Completo e Detalhado: explicações completas. É o padrão. Primeiro uma resposta direta, depois só os detalhes que as fontes sustentam, em no máximo cerca de 150 palavras.
 - Arquivos locais: responde só a partir dos seus arquivos.
 O estilo vale para as próximas perguntas até você mudar. Perguntas de saúde e sobre frase-semente sempre recebem resposta curta, com um aviso embaixo, e cumprimentos recebem uma resposta breve. Em Configurações → Como o BOAR responde também fica o Máximo de tokens de saída, o tamanho máximo de uma resposta; se uma resposta parar nesse limite, ela oferece permitir mais e refazer.
 
@@ -55,7 +55,7 @@ Configurações → Exibição e tema muda o tema e o tamanho do texto (Compacto
 ## Boarverse e Avatares do Boar
 O Boarverse é uma camada opcional e divertida, desligada por padrão: Configurações → Experimental → Boarverse (a partir do perfil Explorador). Com ele ligado, usar o BOAR libera Avatares do Boar, personagens que você pode usar como a imagem do BOAR na conversa e no menu. Alguns avatares também trazem temas novos. Quando você libera um, o BOAR avisa "Novo avatar". Escolha um em Avatar do Boar, em Configurações → Exibição e tema, que mostra alguns; o último quadro, Todos, abre todos os avatares com as pistas. Tudo é contado no celular e nunca sai dele. Desligar o Boarverse traz de volta a imagem original do BOAR; seus avatares continuam guardados.
 
-As respostas chegam em etapas (Respostas em etapas, já embutido): primeiro as citações das fontes, depois uma resposta curta, os detalhes e a conferência dos números. Pare quando bastar. No Pro, Configurações → Experimental → Citações em etapas desliga.
+As respostas chegam em etapas (Respostas em etapas, já embutido): primeiro as citações das fontes, depois a resposta, escrita de uma vez, e a conferência dos números. Pare quando bastar. No Pro, Configurações → Experimental → Citações em etapas desliga.
 
 ## Plugins
 Os Plugins são ferramentas extras no menu e nas respostas. Em qualquer perfil, abra Plugins no menu: uma linha por plugin com o que ele faz e um interruptor para ligar ou desligar ali mesmo. Toque num plugin para a página dele e as configurações próprias; Mostrar em blocos mostra em grade. Os plugins testados começam ligados (Vitals, Designer, Press, Calculadora, Distância, Fatos, Cohazard, Cartões); os outros começam desligados. Um plugin ligado funciona em qualquer perfil. Em qualquer perfil, a página de cada plugin tem o seu interruptor no topo, e o botão de plugins no topo da conversa lista os plugins que você usou por último e, em DESLIGADOS, os que você desligou na página deles, para ligar de novo. O Cohazard, o cartão de segurança do monóxido de carbono, só pode ser desligado depois que o BOAR pergunta. Alguns plugins respondem na hora, sem o modelo, e aí a resposta oferece "Perguntar ao BOAR". Plugins com ações as colocam no 🧩 embaixo das respostas. As configurações de plugin (Pro) também escolhem a animação de espera: Rastro do Boar ou Chuva da Matrix.

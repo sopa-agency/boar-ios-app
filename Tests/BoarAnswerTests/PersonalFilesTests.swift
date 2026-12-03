@@ -81,7 +81,10 @@ struct PersonalitiesSmallModelTests {
         let big = p.promptFor("detailed", customPrompt: nil, smallModel: false)
         #expect(!small.systemPrompt.contains("Always do what the user asks"))
         #expect(big.systemPrompt.contains("Always do what the user asks"))
-        #expect(small.styleReminder?.contains("Leave out examples") == true)
+        // Prompt v2.1, then arm D (adam, 1 Dec): both start with who BOAR is, the same rules; only the big model keeps "do what the user asks".
+        #expect(small.systemPrompt.hasPrefix("You are Boar, an offline research assistant on this phone."))
+        #expect(big.systemPrompt.hasPrefix(small.systemPrompt))
+        #expect(small.styleReminder?.hasPrefix("Direct answer first. Only what the sources support, at most 150 words.") == true)
     }
 
     @Test func stylesWithoutSmallModelTextsAreTheSameForEveryModel() {
