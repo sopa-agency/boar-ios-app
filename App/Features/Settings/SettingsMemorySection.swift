@@ -42,7 +42,7 @@ struct SettingsMemorySection: View {
                 Text("All Chats").tag(AppSettings.keepAllChats)
                 ForEach([5, 10, 25, 50], id: \.self) { Text(verbatim: "\($0)").tag($0) }
             } label: {
-                SettingsLabel("Saved Chats to Keep", symbol: "tray.full.fill")
+                SettingsLabel("Chats to Keep", symbol: "tray.full.fill")
             }
             .pickerStyle(.menu)
             SettingsClearChatsRows(services: services)

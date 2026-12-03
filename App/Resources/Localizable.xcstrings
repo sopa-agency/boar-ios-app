@@ -2166,6 +2166,16 @@
         }
       }
     },
+    "Audio stays on the %@. Listens in the app's language." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O áudio fica no %@. Ouve no idioma do app."
+          }
+        }
+      }
+    },
     "Auto" : {
       "localizations" : {
         "pt" : {
@@ -3146,6 +3156,16 @@
         }
       }
     },
+    "Chat History" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Histórico de conversas"
+          }
+        }
+      }
+    },
     "Chat History Cleared" : {
       "localizations" : {
         "pt" : {
@@ -3182,6 +3202,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "As conversas são criptografadas e só abrem depois de %@."
+          }
+        }
+      }
+    },
+    "Chats to Keep" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversas a manter"
           }
         }
       }
@@ -3916,6 +3946,16 @@
         }
       }
     },
+    "Delete All Data" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar todos os dados"
+          }
+        }
+      }
+    },
     "Delete Chat…" : {
       "localizations" : {
         "pt" : {
@@ -4082,6 +4122,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apagada: %@"
+          }
+        }
+      }
+    },
+    "Deletes every saved chat. Asks first." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apaga todas as conversas salvas. Pergunta antes."
           }
         }
       }
@@ -4282,6 +4332,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exibição e tema"
+          }
+        }
+      }
+    },
+    "Display, answer style and engine back to defaults. Models, chats and the lock stay." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exibição, estilo de resposta e motor voltam ao padrão. Modelos, conversas e o bloqueio ficam."
           }
         }
       }
@@ -6837,6 +6897,16 @@
         }
       }
     },
+    "Launch" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir"
+          }
+        }
+      }
+    },
     "Leave this open, ask BOAR something, then come back to see what it cost." : {
       "localizations" : {
         "pt" : {
@@ -7519,6 +7589,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modelos para testar"
+          }
+        }
+      }
+    },
+    "Models, search indexes and chats. The app starts over." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelos, índices de busca e conversas. O app recomeça do zero."
           }
         }
       }
@@ -8503,6 +8583,16 @@
         }
       }
     },
+    "On Device" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No aparelho"
+          }
+        }
+      }
+    },
     "On This %@" : {
       "localizations" : {
         "pt" : {
@@ -8529,6 +8619,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O ditado no aparelho não está disponível neste %@."
+          }
+        }
+      }
+    },
+    "Onboarding" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuração inicial"
           }
         }
       }
@@ -10029,6 +10129,16 @@
         }
       }
     },
+    "Reset" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir"
+          }
+        }
+      }
+    },
     "Reset All to Auto" : {
       "localizations" : {
         "pt" : {
@@ -10179,32 +10289,22 @@
         }
       }
     },
-    "Run Setup Again" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rodar a configuração de novo"
-          }
-        }
-      }
-    },
-    "Run Setup Again checks your models and library. Reset Settings and Erase All Data reopen setup." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rodar a configuração de novo confere seus modelos e sua biblioteca. Redefinir configurações e Apagar todos os dados reabrem a configuração."
-          }
-        }
-      }
-    },
     "Run a Deep Research." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Faça uma Pesquisa Profunda."
+          }
+        }
+      }
+    },
+    "Run the first-time setup again: scan the %@, pick a model." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rode a configuração inicial de novo: examinar o %@, escolher um modelo."
           }
         }
       }
@@ -10275,16 +10375,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conversas salvas"
-          }
-        }
-      }
-    },
-    "Saved Chats to Keep" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conversas salvas a manter"
           }
         }
       }
@@ -11231,12 +11321,12 @@
         }
       }
     },
-    "Speech is recognized on your %@. The audio never leaves it." : {
+    "Speech-to-Text Engine" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A fala é reconhecida no seu %@. O áudio nunca sai dele."
+            "value" : "Mecanismo de reconhecimento de voz"
           }
         }
       }
@@ -13016,6 +13106,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "EM REVISÃO"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indisponível"
           }
         }
       }

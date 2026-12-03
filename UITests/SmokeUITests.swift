@@ -209,8 +209,8 @@ final class SmokeUITests: BoarUITestCase {
         goBack()
 
         // The destructive actions: each one asks first; cancel them all.
-        for name in ["Clear Chat History", "Reset Settings", "Erase All Data"] {
-            tap(button(name), name)
+        for name in ["settings.clearHistory", "settings.reset", "settings.deleteAll"] {
+            tap(app.buttons[name].firstMatch, name)
             XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 3) || app.alerts.firstMatch.exists,
                           "\(name) didn't ask first")
             cancelDialog()

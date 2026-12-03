@@ -59,7 +59,7 @@ struct SettingsWiringTests {
         let display = try AppSource.text("App/Features/Settings/SettingsDisplaySection.swift")
         #expect(display.contains("SettingsLabel(\"Boarverse\", symbol: Symbols.avatars)"))
         let chats = try AppSource.text("App/Features/Settings/SettingsMemorySection.swift")
-        for k in ["Summarize Older Turns", "Generate Chat Titles", "Saved Chats to Keep", "SettingsClearChatsRows(services: services)"] {
+        for k in ["Summarize Older Turns", "Generate Chat Titles", "Chats to Keep", "SettingsClearChatsRows(services: services)"] {
             #expect(chats.contains(k), "\(k)")
         }
         #expect(!chats.contains("historyTurnThreshold"))
@@ -89,6 +89,31 @@ struct SettingsWiringTests {
         #expect(pt["Chat setup: custom, from Evaluation"] == "Ajuste da conversa: personalizado, da Avaliação")
         #expect(pt["Reset to Auto"] == "Voltar ao Automático")
         #expect(try AppSource.text("App/Features/Settings/MacSettingsView.swift").contains("SettingsCustomSetupLine(services: services, bridge: bridge)"))
+    }
+
+    // MARK: the row pattern (android f5cc85bd)
+
+    /// Label left, control right: Start Over's three rows, Chat history and the speech engine each have a note and a button
+    /// or a status on the right; the deleting ones in the danger color.
+    @Test func rowsHaveTheLabelLeftAndTheControlRight() throws {
+        let recovery = try AppSource.text("App/Features/Settings/SettingsRecoverySection.swift")
+        let rows = ["SettingsActionRow(\"Onboarding\"", "SettingsRowButton(\"Launch\"", "SettingsActionRow(\"Reset Settings\"",
+                    "SettingsRowButton(\"Reset\")", "SettingsActionRow(\"Delete All Data\"", "SettingsRowButton(\"Delete\", danger: true)"]
+        var at = recovery.startIndex
+        for r in rows {
+            let found = try #require(recovery.range(of: r, range: at..<recovery.endIndex), Comment(rawValue: r))
+            at = found.upperBound
+        }
+        let clear = try AppSource.text("App/Features/Settings/SettingsClearChatsRows.swift")
+        #expect(clear.contains("SettingsActionRow(\"Chat History\"") && clear.contains("SettingsRowButton(\"Delete\", danger: !cleared)"))
+        #expect(try AppSource.text("App/Features/Settings/SettingsVoiceSection.swift").contains("SettingsActionRow(\"Speech-to-Text Engine\""))
+        let pt = try catalogValues()
+        #expect(pt["Onboarding"] == "Configuração inicial" && pt["Launch"] == "Abrir" && pt["Reset"] == "Redefinir")
+        #expect(pt["Delete All Data"] == "Apagar todos os dados" && pt["Delete"] == "Apagar")
+        #expect(pt["Chat History"] == "Histórico de conversas" && pt["Chats to Keep"] == "Conversas a manter")
+        #expect(pt["Deletes every saved chat. Asks first."] == "Apaga todas as conversas salvas. Pergunta antes.")
+        #expect(pt["Models, search indexes and chats. The app starts over."] == "Modelos, índices de busca e conversas. O app recomeça do zero.")
+        #expect(pt["On Device"] == "No aparelho")
     }
 
     // MARK: NoProfilesTest

@@ -14,8 +14,8 @@ final class SettingsAccessibilityUITests: BoarUITestCase {
         let theme = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", L("Theme"))).firstMatch
         XCTAssertTrue(reveal(theme, "Theme picker").label.hasPrefix(L("Theme")))
 
-        // The Clear Chat History row (the pack's delete glyph) is read by its title too.
-        XCTAssertEqual(reveal(button("Clear Chat History"), "Clear Chat History button").label, L("Clear Chat History"))
+        // The Chat history row's button is read by its word, not a glyph.
+        XCTAssertEqual(reveal(app.buttons["settings.clearHistory"].firstMatch, "Chat history Delete button").label, L("Delete"))
 
         // Nothing on the page is labelled with an icon's name.
         var leaks: [String] = []
