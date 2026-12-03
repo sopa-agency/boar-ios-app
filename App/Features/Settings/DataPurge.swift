@@ -28,6 +28,8 @@ enum DataPurge {
             AppPaths.markFilesDir(s.filesDir)
             return ()
         }
+        // Closed again: a search running meanwhile may have reopened a pack whose file is now gone.
+        services.packs.reload()
         Labs.shared.eraseUserData(.everything)
         // Boar Designer's pictures (android EVERYTHING scope deletes them too; Clear Chats keeps them).
         DesignerGallery.shared.erase()

@@ -266,7 +266,8 @@ final class ModelsController {
             // Close the pack before its file goes; the warm-up comes after, or it would reopen the file being deleted.
             if a.kind == .corpus { services.packs.reload() }
             services.assets.delete(a)
-            if a.kind == .corpus { services.warmUpSearch() }
+            // A search running meanwhile may have reopened it: closed again now that the file is gone, then the warm-up.
+            if a.kind == .corpus { services.reloadPacks() }
             rows[a.id] = Row()
             toast = String(localized: "Deleted \(a.friendlyName)")
             refresh()
