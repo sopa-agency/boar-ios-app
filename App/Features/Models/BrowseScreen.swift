@@ -67,8 +67,8 @@ struct BrowseScreen: View {
             }
             Picker("Sort", selection: $controller.hfSortChoice) {
                 Text("Trending").tag(HfQuery.Sort.trending)
-                Text("Most Downloaded").tag(HfQuery.Sort.downloads)
-                Text("Most Liked").tag(HfQuery.Sort.likes)
+                Text("Downloads").tag(HfQuery.Sort.downloads)
+                Text("Likes").tag(HfQuery.Sort.likes)
                 Text("Newest").tag(HfQuery.Sort.newest)
             }
         } footer: {

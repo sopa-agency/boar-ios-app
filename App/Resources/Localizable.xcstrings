@@ -7653,26 +7653,6 @@
         }
       }
     },
-    "Most Downloaded" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mais baixados"
-          }
-        }
-      }
-    },
-    "Most Liked" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mais curtidos"
-          }
-        }
-      }
-    },
     "Mount Kilimanjaro: how a volcano became Africa's highest peak" : {
       "localizations" : {
         "pt" : {
@@ -7918,7 +7898,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mais recentes"
+            "value" : "Recentes"
           }
         }
       }
