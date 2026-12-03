@@ -60,12 +60,38 @@ public final class AppSettings: @unchecked Sendable {
         set { set("profileNotePending", newValue ? .bool(true) : nil) }
     }
 
-    /// Pro's settings (Advanced tweaks, adaptive routing, technical details, the debug log) count only in Pro: below it they
-    /// read as their defaults, and what is stored stays for when the user comes back to Pro. An install not settled yet
-    /// keeps the old behavior.
-    private var proActive: Bool { !profileSettled || userProfile == .pro }
+    /// The one-time 2.1.0 migration ran (`retireProfiles`): profiles no longer gate any value.
+    public var profilesRetired: Bool { bool(Self.profilesRetiredKey) ?? false }
+
+    /// 2.1.0 has no profiles (android BOAR-81): every value counts as stored. Run once at launch, before anything reads a
+    /// setting, so nobody's behaviour changes silently: below Pro the seven Pro values were paused (read as defaults), so
+    /// they go; on Pro, or on an install from before profiles (everything counted then), they stay, and technical details,
+    /// on by Pro's default, are written on when nothing is stored. A fresh install (nothing stored yet) gets the new
+    /// default: technical details off. (Android also leaves a settings file it couldn't read alone; the iOS stores never
+    /// report one.)
+    public func retireProfiles() {
+        if profilesRetired { return }
+        // The profile 2.0.0 stored: "simple" (Starter), "explorer" or "pro"; none on a fresh install or one from before profiles.
+        let profile = str(Self.profileKey)
+        // Fresh: nothing stored at all. Not "no model chosen": an install from before profiles may have its settings and no
+        // active model, and had technical details on (android f090410e).
+        let fresh = profile == nil && store.allValues().isEmpty
+        writeLock.withLock {
+            if fresh {
+            } else if let profile, profile != "pro" {
+                store.removeValues(forKeys: Self.pausedProKeys)
+            } else if store.value(forKey: "showLiveStats").map({ $0.isNull }) ?? true {
+                store.setValue(.bool(true), forKey: "showLiveStats")
+            }
+            store.setValue(.bool(true), forKey: Self.profilesRetiredKey)
+        }
+    }
 
     public static let profileKey = "userProfile"
+    public static let profilesRetiredKey = "profilesRetired"
+    /// What 2.0.0 read as defaults below Pro (its Pro gate); `retireProfiles` clears them there. Android's `sourcesLayout`
+    /// and `showDrawerStats` have no iOS setting; their keys go too, as on Android.
+    public static let pausedProKeys = ["engineTweaks", "adaptiveRoutingEnabled", "showLiveStats", "freeMemoryAfterMinutes", "sourcesLayout", "showDrawerStats", "debugLogEnabled"]
 
     /// Settings Explorer shows, each with what its default looks like: one stored away from its default means the user
     /// changed it, so an install from before profiles with it becomes Explorer at least (`settleProfile`). Android's
@@ -215,7 +241,7 @@ public final class AppSettings: @unchecked Sendable {
     public var ratingNoteShown: Bool { get { bool("ratingNoteShown") ?? false } set { set("ratingNoteShown", .bool(newValue)) } }
     /// The user closed the "Mixture of agents" line under the header (it stays closed).
     public var researchBannerHidden: Bool { get { bool("researchBannerHidden") ?? false } set { set("researchBannerHidden", .bool(newValue)) } }
-    public var adaptiveRoutingEnabled: Bool { get { proActive && (bool("adaptiveRoutingEnabled") ?? false) } set { set("adaptiveRoutingEnabled", .bool(newValue)) } }
+    public var adaptiveRoutingEnabled: Bool { get { bool("adaptiveRoutingEnabled") ?? false } set { set("adaptiveRoutingEnabled", .bool(newValue)) } }
     /// Staged answers, the sources' quotes before the answer (android `stagedQuotes`, core since Nov 12): on by default, and a
     /// stored off holds.
     public var stagedQuotes: Bool { get { bool("stagedQuotes") ?? true } set { set("stagedQuotes", .bool(newValue)) } }
@@ -233,20 +259,20 @@ public final class AppSettings: @unchecked Sendable {
     public var runPresetWarned: Bool { get { bool("runPresetWarned") ?? false } set { set("runPresetWarned", .bool(newValue)) } }
     /// Settings → "Free memory when I leave BOAR" (FreeMemory): on by default.
     public var freeMemoryInBackground: Bool { get { bool("freeMemoryInBackground") ?? true } set { set("freeMemoryInBackground", .bool(newValue)) } }
-    /// Advanced → "Free memory after", in minutes; nil is Auto (at once). Pro's: below it, Auto.
-    public var freeMemoryAfterMinutes: Int? { get { proActive ? int("freeMemoryAfterMinutes") : nil } set { set("freeMemoryAfterMinutes", newValue.map { JSONValue($0) }) } }
+    /// Advanced → "Free memory after", in minutes; nil is Auto (at once).
+    public var freeMemoryAfterMinutes: Int? { get { int("freeMemoryAfterMinutes") } set { set("freeMemoryAfterMinutes", newValue.map { JSONValue($0) }) } }
     public var hidePromptIdeas: Bool { get { bool("hidePromptIdeas") ?? false } set { set("hidePromptIdeas", .bool(newValue)) } }
     /// Settings → Engine Tweaks → Debug Log (android `debugLogEnabled`).
-    public var debugLogEnabled: Bool { get { proActive && (bool("debugLogEnabled") ?? false) } set { set("debugLogEnabled", .bool(newValue)) } }
+    public var debugLogEnabled: Bool { get { bool("debugLogEnabled") ?? false } set { set("debugLogEnabled", .bool(newValue)) } }
     /// Settings › Answers › Read more sources (android `readMoreSources`, adam 1 Dec): the chat reads more of the top articles
     /// (`SearchArm.s1_1000`), off by default and shown only on a phone that qualifies (`SearchArm.qualifies`, 12 GB); ignored on any other.
     public var readMoreSources: Bool { get { bool("readMoreSources") ?? false } set { set("readMoreSources", .bool(newValue)) } }
     /// Live tokens per second at the top of the chat while BOAR writes; off by default and in every profile (android
     /// AppSettings.showLiveSpeed, rc3 0978191f). Display & theme has the switch.
     public var showLiveSpeed: Bool { get { bool("showLiveSpeed") ?? false } set { set("showLiveSpeed", .bool(newValue)) } }
-    /// Advanced tweaks → Show technical details. On by default: the bounty's judges and early users want the numbers.
-    /// Below Pro the technical details stay out of sight (rc3 profiles).
-    public var showLiveStats: Bool { get { proActive && (bool("showLiveStats") ?? true) } set { set("showLiveStats", .bool(newValue)) } }
+    /// Advanced tweaks → Show technical details. Off by default since 2.1.0 (android BOAR-81): a researcher's chat stays
+    /// clean; builders turn it on. Pro installs kept theirs on (`retireProfiles`).
+    public var showLiveStats: Bool { get { bool("showLiveStats") ?? false } set { set("showLiveStats", .bool(newValue)) } }
 
     // MARK: chat memory (DEFAULT_MEMORY_SETTINGS when unset)
 
@@ -269,7 +295,7 @@ public final class AppSettings: @unchecked Sendable {
 
     /// Advanced tweaks; all Auto when unset or unreadable. All-Auto tweaks are stored as no key at all.
     public var engineTweaks: EngineTweaks {
-        get { proActive ? storedTweaks : EngineTweaks() }
+        get { storedTweaks }
         set { set("engineTweaks", newValue.isAuto ? nil : JSONValue(jsonString: newValue.toJSON())) }
     }
 

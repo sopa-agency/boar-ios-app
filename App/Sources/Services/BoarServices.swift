@@ -52,6 +52,8 @@ final class BoarServices: @unchecked Sendable {
         self.filesDir = filesDir
         let settings = AppSettings(store: UserDefaultsKeyValueStore(defaults: AppPaths.defaults))
         self.settings = settings
+        // 2.1.0 has no profiles: the one-time migration, before anything reads a setting (android 44bb63d0).
+        settings.retireProfiles()
         DebugLog.start(settings: settings)
         baseCatalog = try Catalog.bundled()
         var personalities = try Personalities.bundled()

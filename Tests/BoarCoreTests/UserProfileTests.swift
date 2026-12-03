@@ -153,49 +153,12 @@ import Testing
         #expect(again.settleProfile(anyLabOn: true) == .simple)
     }
 
-    @Test func beforeItIsSettledAnInstallKeepsItsTweaksAsBefore() throws {
-        let s = try settings(#"{"engineTweaks":{"threads":4},"showLiveStats":true}"#)
-        #expect(s.engineTweaks.threads == 4)
-        #expect(s.showLiveStats)
-    }
-
     @Test func resetSettingsKeepsTheProfile() throws {
         let f = try file(nil)
         let s = reopened(f)
         s.userProfile = .explorer
         s.resetPreferences()
         #expect(reopened(f).userProfile == .explorer)
-    }
-
-    // MARK: a lowered profile
-
-    @Test func belowProTheTweaksReadAsAutoAndComeBackWithPro() throws {
-        let f = try file(nil)
-        let s = reopened(f)
-        s.userProfile = .pro
-        var tweaks = EngineTweaks()
-        tweaks.threads = 6
-        tweaks.kvCache = .q8_0
-        s.engineTweaks = tweaks
-        s.adaptiveRoutingEnabled = true
-        s.freeMemoryAfterMinutes = 10
-        s.showLiveStats = true
-        s.debugLogEnabled = true
-        for lower in [UserProfile.simple, .explorer] {
-            s.userProfile = lower
-            #expect(s.engineTweaks.isAuto)
-            #expect(!s.adaptiveRoutingEnabled)
-            #expect(s.freeMemoryAfterMinutes == nil)
-            #expect(!s.showLiveStats)
-            #expect(!s.debugLogEnabled)
-        }
-        s.userProfile = .pro
-        let back = reopened(f)
-        #expect(back.engineTweaks == tweaks)
-        #expect(back.adaptiveRoutingEnabled)
-        #expect(back.freeMemoryAfterMinutes == 10)
-        #expect(back.showLiveStats)
-        #expect(back.debugLogEnabled)
     }
 
     @Test func loweringTheProfileDoesntTouchWhatEveryoneSees() throws {

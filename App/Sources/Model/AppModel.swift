@@ -209,7 +209,6 @@ final class AppModel {
                 _ = await services.syncBoarPack()
                 services.warmUpSearch()
             }
-            Self.migrateTechnicalDetails(services)
             // The install's profile, once: from what the user changed (a lab counts only while Boar Labs is on).
             let labs = Labs.shared
             services.settings.settleProfile(
@@ -268,16 +267,6 @@ final class AppModel {
         } catch {
             phase = .failed(error.localizedDescription)
         }
-    }
-
-    /// This build starts with technical details hidden (speeds, token counts, match scores), once: a lay user sees plain
-    /// answers; Settings → Advanced → Show Technical Details turns them back on. The engine's default is untouched.
-    private static func migrateTechnicalDetails(_ services: BoarServices) {
-        let key = "ui.techDetailsOff.v1"
-        let defaults = AppPaths.defaults
-        guard !defaults.bool(forKey: key) else { return }
-        services.settings.showLiveStats = false
-        defaults.set(true, forKey: key)
     }
 
     /// The feature controllers and how they talk to the chat.
