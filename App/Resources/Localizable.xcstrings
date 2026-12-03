@@ -4226,6 +4226,16 @@
         }
       }
     },
+    "Dictation stopped (error %lld). Tap the mic to try again." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ditado parou (erro %lld). Toque no microfone para tentar de novo."
+          }
+        }
+      }
+    },
     "Dictation stopped unexpectedly. Tap the microphone to try again." : {
       "localizations" : {
         "pt" : {
@@ -4242,6 +4252,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Did astronauts walk on the Moon before 1970?"
+          }
+        }
+      }
+    },
+    "Didn't hear anything. Tap the mic and speak." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não ouvi nada. Toque no microfone e fale."
           }
         }
       }
@@ -8149,6 +8169,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhuma fonte da biblioteca deste %@ cobre isto; a resposta vem só do modelo."
+          }
+        }
+      }
+    },
+    "No speech pack for this language on this %@. Add one in Settings → General → Keyboard → Dictation, or try again when online." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este %@ não tem o pacote de voz deste idioma. Adicione em Ajustes → Geral → Teclado → Ditado, ou tente de novo com internet."
           }
         }
       }
@@ -12199,6 +12229,16 @@
         }
       }
     },
+    "The microphone didn't work. Another app may be using it." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O microfone não funcionou. Outro app pode estar usando."
+          }
+        }
+      }
+    },
     "The model didn't write a card BOAR can draw. Try again; bigger models do better." : {
       "localizations" : {
         "pt" : {
@@ -12345,6 +12385,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O servidor agora tem um arquivo diferente do que esta versão do BOAR espera. Importe o arquivo ou atualize o app."
+          }
+        }
+      }
+    },
+    "The speech recognizer is busy. Try again in a moment." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O reconhecimento de voz está ocupado. Tente de novo em instantes."
           }
         }
       }

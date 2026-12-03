@@ -42,6 +42,10 @@ actor SessionHost: ModelHost {
     private var residentId: String?
     private var residentRepacked = false
     private var tail: Task<Void, Never>?
+    /// An engine setting changed since the resident model was loaded: the next load that finds it idle reloads it (android staleSettings).
+    private let staleSettings = OSAllocatedUnfairLock(initialState: false)
+    /// The resident llama session as the generation counter sees it.
+    private var observed: MetricsObservingSession?
 
     init(settings: AppSettings, loadGuard: LoadGuard, topology: CpuTopology, totalRamBytes: Int64, filesDir: URL, catalog: @escaping @Sendable () -> Catalog) {
         self.settings = settings
@@ -84,6 +88,9 @@ actor SessionHost: ModelHost {
         if let open { loadGuard.settled(open) }
     }
 
+    /// An engine setting changed (reloadForTweaks): marked first, so a model kept by an answer still reloads later.
+    nonisolated func settingsChanged() { staleSettings.withLock { $0 = true } }
+
     // MARK: ModelHost
 
     func residentFilename() async -> String? { filename }
@@ -118,10 +125,14 @@ actor SessionHost: ModelHost {
         let mapped = keepMapped.withLock { $0.contains(asset.id) }
         // A stall while repacked: reload as the mapped file before the next generation.
         let reloadMapped = filename == asset.filename && residentRepacked && mapped && tweaks.weightRepack != true
-        if filename == asset.filename, llama != nil, !reloadMapped {
+        let reload = ResidentReload.needed(sameFile: filename == asset.filename, loaded: llama != nil, repack: reloadMapped, sameEngine: true,
+                                           settingsChanged: staleSettings.withLock { $0 }, answering: observed?.isGenerating == true)
+        if !reload {
             loadTime.withLock { $0 = nil }
             return current
         }
+        // Loaded below with the settings as they are now.
+        staleSettings.withLock { $0 = false }
         // The model answers fall back to if this load kills the app; never the model being loaded itself.
         let previousMeta = (residentId ?? settings.lastLoadedModelId).flatMap(cat.byId).flatMap { $0.id != asset.id ? $0 : nil }
             .map { LoadGuard.Meta(filename: $0.filename, modelId: $0.id, label: $0.label) }
@@ -171,7 +182,7 @@ actor SessionHost: ModelHost {
         let id = asset.id
         let keep = keepMapped
         // A finished answer proves the model fits: the load guard's marker can go.
-        let session: any TextModelSession = MetricsObservingSession(loaded) { [weak self] m in
+        let counting = MetricsObservingSession(loaded) { [weak self] m in
             self?.settle(load: thisLoad)
             DebugLog.generation(id: id, m, nCtx: nCtx)
             if repack, LoadGuard.isDecodeStall(generatedTokens: m.generatedTokens, decodeMs: m.decodeMs) {
@@ -179,6 +190,8 @@ actor SessionHost: ModelHost {
                 if added { Self.log.warning("\(id, privacy: .public) stalled with repacked weights: mapped from the next answer") }
             }
         }
+        let session: any TextModelSession = counting
+        observed = counting
         resident.withLock { $0 = session }
         return session
     }
@@ -222,14 +235,23 @@ actor SessionHost: ModelHost {
     nonisolated var lastRemoteError: String? { remoteError.withLock { $0 } }
 
     /// Frees the model; the next answer loads it again (with changed Advanced tweaks, or another model).
-    func unload() async {
+    /// `onlyIfIdle`: an answer that started after the caller's wait keeps its model; the change reloads it at the next idle load.
+    func unload(onlyIfIdle: Bool = false) async {
         let previous = tail
-        let work = Task { await previous?.value; await self.closeAll() }
+        let work = Task {
+            await previous?.value
+            if onlyIfIdle, await self.answering { return }
+            await self.closeAll()
+        }
         tail = work
         await work.value
     }
 
+    private var answering: Bool { observed?.isGenerating == true }
+
     private func closeAll() async {
+        staleSettings.withLock { $0 = false }
+        observed = nil
         // Switching or freeing models: the one going out didn't kill the app.
         settleResident()
         resident.withLock { $0 = nil }

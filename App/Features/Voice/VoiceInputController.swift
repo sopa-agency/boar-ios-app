@@ -27,6 +27,10 @@ final class VoiceInputController {
     @ObservationIgnored private var teardown: Task<Void, Never>?
     /// Which dictation is current: a cancelled one finishing late leaves the state of the next alone.
     @ObservationIgnored private var run = 0
+    /// The same, for the fallback a failed start queues: it doesn't listen after a stop or over a newer start (android VoiceStop.Sessions).
+    @ObservationIgnored private var sessions = VoiceStop.Sessions()
+    /// The app's language id ("en", "pt", nil for System): dictation listens in it (android VoiceInput.languageTag).
+    @ObservationIgnored var languageId: @MainActor () -> String? = { nil }
     /// A dictation ended with words heard (Boar Avatars counts voice input, android VoiceInput.onResults).
     @ObservationIgnored var onRecognized: (@MainActor () -> Void)?
     private static let log = BoarLog.logger("voice")
@@ -54,11 +58,16 @@ final class VoiceInputController {
         let previous = task, cleanup = teardown
         run += 1
         let current = run
+        let session = sessions.next()
+        // The device's own variant when it speaks the app's language, else en-US / pt-BR; nil (System) is the device's own.
+        var asked = VoiceStop.recognizerLanguage(languageId(), phoneTag: VoiceTranscriber.deviceTag)
         task = Task {
             await previous?.value
             await cleanup?.value
             // Words were heard, whether the dictation was stopped or cut short by sending.
             var heard = false
+            retry: while true {
+            VoiceTranscriber.setLanguage(asked)
             do {
                 try Task.checkCancellation()
                 switch await VoiceTranscriber.assetState() {
@@ -80,11 +89,21 @@ final class VoiceInputController {
                 }
             } catch is CancellationError {
             } catch {
-                Self.log.error("dictation: \(String(describing: error), privacy: .public)")
-                // A cancelled start failing late says nothing over the dictation that replaced it (review of #79).
-                if run == current { self.error = Self.message(error) }
+                Self.log.error("dictation: \(String(describing: error), privacy: .public) (language \(asked ?? "device's", privacy: .public))")
                 // Whatever failed, the next tap starts clean instead of finding the transcriber still "running".
                 await voice.cancel()
+                // No speech pack for the app's language: once more in the device's own, after the first session has closed. Only if
+                // no stop or newer start came in meanwhile (android: the retry was posted 500 ms later and finish() had cleared it).
+                if VoiceStop.retryInPhoneLanguage(Self.code(error), askedLanguage: asked != nil) {
+                    asked = nil
+                    try? await Task.sleep(for: .milliseconds(VoiceStop.retryDelayMs))
+                    if sessions.isCurrent(session), !Task.isCancelled { state = .preparing; continue retry }
+                    break retry
+                }
+                // A cancelled start failing late says nothing over the dictation that replaced it (review of #79).
+                if run == current { self.error = Self.message(error) }
+            }
+            break retry
             }
             if heard { onRecognized?() }
             if run == current { state = .idle }
@@ -93,6 +112,7 @@ final class VoiceInputController {
 
     /// Ends the dictation; the last words are finalized into the text.
     func stop() {
+        sessions.next()
         // Still preparing, nothing heard yet: a second tap means "never mind". stop() found nothing to stop then, and the
         // microphone came on anyway once the start finished (review of #78). cancel() ends the start (it checks).
         guard state == .listening else {
@@ -106,6 +126,7 @@ final class VoiceInputController {
 
     /// Stops at once (the message is being sent, or the app left the foreground).
     func cancel() {
+        sessions.next()
         guard active else { return }
         task?.cancel()
         if #available(iOS 26.0, macOS 26.0, *), let voice = transcriber as? VoiceTranscriber {
@@ -114,13 +135,32 @@ final class VoiceInputController {
         state = .idle
     }
 
-    private static func message(_ error: Error) -> String {
+    /// What SpeechAnalyzer threw, as the Android recognizer error number `VoiceStop` knows.
+    static func code(_ error: Error) -> Int {
         switch error as? VoiceTranscriberError {
-        case .microphonePermissionDenied?: String(localized: "BOAR needs the microphone for dictation. Allow it in Settings → Privacy & Security → Microphone.")
-        case .speechUnavailable?, .unsupportedLocale?: String(localized: "On-device dictation isn't available on this \(Platform.deviceNoun).")
-        case .assetsUnavailable?: String(localized: "The English speech model couldn't be downloaded. Try again when online.")
-        // The rest (no audio format, already running, the recognizer's own errors) read as "error 5" to the user.
-        default: String(localized: "Dictation stopped unexpectedly. Tap the microphone to try again.")
+        case .microphonePermissionDenied?: VoiceStop.insufficientPermissions
+        case .unsupportedLocale?, .assetsUnavailable?: VoiceStop.languageUnavailable
+        case .noCompatibleAudioFormat?: VoiceStop.audio
+        case .alreadyRunning?: VoiceStop.recognizerBusy
+        // On-device dictation missing altogether, or the recognizer's own error: reported as an error number.
+        case .speechUnavailable?: VoiceStop.languageNotSupported
+        case nil: (error as NSError).code
+        }
+    }
+
+    /// The line for a stop (android VoiceStop.noteKey): why it stopped, not just that the mic went off.
+    private static func message(_ error: Error) -> String {
+        if case .speechUnavailable? = error as? VoiceTranscriberError {
+            return String(localized: "On-device dictation isn't available on this \(Platform.deviceNoun).")
+        }
+        switch VoiceStop.note(code(error)) {
+        case .heardNothing?: return String(localized: "Didn't hear anything. Tap the mic and speak.")
+        case .permission?: return String(localized: "BOAR needs the microphone for dictation. Allow it in Settings → Privacy & Security → Microphone.")
+        case .language?: return String(localized: "No speech pack for this language on this \(Platform.deviceNoun). Add one in Settings → General → Keyboard → Dictation, or try again when online.")
+        case .audio?: return String(localized: "The microphone didn't work. Another app may be using it.")
+        case .busy?: return String(localized: "The speech recognizer is busy. Try again in a moment.")
+        case .other(let code)?: return String(localized: "Dictation stopped (error \(code)). Tap the mic to try again.")
+        case nil: return String(localized: "Dictation stopped unexpectedly. Tap the microphone to try again.")
         }
     }
 }

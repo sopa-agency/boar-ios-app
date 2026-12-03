@@ -170,6 +170,7 @@ struct ChatView: View {
             // Boar Avatars: voice input used (android VoiceInput).
             let vault = chat.services.vault
             voice.onRecognized = { vault.record { $0.voice = true } }
+            voice.languageId = { [settings = chat.services.settings] in settings.languageId }
         }
         .onChange(of: chat.messages.isEmpty) { _, empty in
             // A question the memory note held is sent by the chat itself once its model loads: the answer gets the
