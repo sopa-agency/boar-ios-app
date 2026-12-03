@@ -50,10 +50,10 @@ If you forget your PIN, tap "Forgot the PIN?" on the PIN screen. Without the PIN
 While BOAR writes an answer, it shows a "BOAR is answering…" notification; tap it to come back. Android asks your permission once, during setup or in the chat. Without it, answers still keep going when you switch apps; you just won't see that BOAR is working. Turn it on later with Allow notifications or in Android's settings for BOAR.
 
 ## Look and text size
-Settings → Display & theme changes the theme, the text size (Compact, Standard, Large), the screen rotation (Auto, Portrait, Landscape; Portrait by default) and Haptic feedback (off by default). Show speed while answering (off by default) shows the tokens per second at the top of the chat while BOAR writes. Moonlight (the default) and Campfire are always available; more themes open as you use BOAR with Boarverse on.
+Settings → Display & theme changes the theme and Haptics (off by default); the text follows the iPhone's own text size. Show speed while answering (off by default) shows the tokens per second at the top of the chat while BOAR writes. Moonlight (the default) and Campfire are always available; more themes open as you use BOAR with Boarverse on.
 
 ## Boarverse and Boar Avatars
-Boarverse is an optional, playful layer, off by default: Settings → Display & theme → Boarverse. With it on, using BOAR unlocks Boar Avatars, characters you can use as BOAR's picture in the chat and the menu. Some avatars also bring new themes. When you unlock one, BOAR says "New avatar unlocked". Pick one under Boar Avatar in Settings → Display & theme, which shows a few; the last box, All, opens every avatar with its clue. Everything is counted on the phone and never leaves it. Turning Boarverse off brings back BOAR's own picture; your avatars stay waiting.
+Boarverse is a playful layer, always on in BOAR (BOAR Simple doesn't have it): using BOAR unlocks Boar Avatars, characters you can use as BOAR's picture in the chat and the menu. Some avatars also bring new themes. When you unlock one, BOAR says "New avatar unlocked". Pick one under Boar Avatar in Settings → Display & theme, which shows a few; the last box, All, opens every avatar with its clue. Everything is counted on the phone and never leaves it.
 
 Answers come in steps (Staged answers, built in): the quotes from the sources first, then the answer, written in one go, and a check of the numbers. Stop when you have enough. Staged quotes, in Evaluation's Device setup (Model Catalog → Evaluation), turns it off.
 
@@ -74,7 +74,7 @@ Plugins are extra tools in the menu and under answers. Open Plugins in the menu:
 - Guard: fixes a yes/no or winner that the model's own figures or dates contradict.
 
 ## Settings
-Settings is one page for everyone, its sections folded: Display & theme (theme, Boar Avatars when Boarverse is on, text size, screen rotation, haptics, Show speed while answering and the Boarverse switch), Language and voice, Chats, PIN lock, Plugins (the Plugins switch, the waiting animation and the list), Start over, and About BOAR. How BOAR answers is the style button left of where you type. Models and Knowledge are in the menu. The advanced settings are in Evaluation, from the Model Catalog: see Evaluation and device setup.
+Settings is one page for everyone: Display & theme (theme, Boar Avatars, haptics and Show speed while answering), Language and voice, Chats, PIN lock, Plugins (the Plugins switch, the waiting animation and the list), Start over, and About BOAR. How BOAR answers is the style button left of where you type. Models and Knowledge are in the menu. The advanced settings are in Evaluation, from the Model Catalog: see Evaluation and device setup.
 
 Read more sources (Settings → Answers, only on a phone with 12 GB of memory, off by default) has BOAR read more of the top articles before it answers: the answer can hold more detail, and the first word takes longer. It needs a 4,096-token context.
 
