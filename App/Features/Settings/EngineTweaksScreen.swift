@@ -20,14 +20,7 @@ struct EngineTweaksScreen: View {
         // Boar Avatars: a tweak set to anything but Auto (android SettingsScreen TweaksSection).
         if !next.isAuto { services.vault.record { $0.tweaksChanged = true } }
         bridge.touch()
-        let host = services.host
-        let answers = services.answers
-        // An answer being written stops first, so the unload doesn't cut it mid-sentence. Marked on the host first, so a model an
-        // answer kept (or one that wouldn't stop) reloads at the next load that finds it idle (android reloadForTweaks, BOAR-97).
-        host.settingsChanged()
-        Task {
-            if await answers.stopAndWait() { await host.unload(onlyIfIdle: true) }
-        }
+        services.reloadForTweaks()
     }
 
     private func binding<T>(_ keyPath: WritableKeyPath<EngineTweaks, T>) -> Binding<T> {

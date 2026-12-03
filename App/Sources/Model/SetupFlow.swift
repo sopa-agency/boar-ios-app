@@ -168,9 +168,10 @@ final class SetupFlow {
     }
 
     /// The lock page only when the lock was off as this setup started (a setup run again from Settings may find it on);
-    /// iOS has no notification page.
+    /// iOS has no notification page. No Plugins page: as a fresh install (Starter) saw it before profiles went (android
+    /// 9aa8596e, 2.1.0).
     private static func guidePages(lockOn: Bool) -> [SetupGuide.Page] {
-        SetupGuide.pages(experimental: LabsBuild.experimental, pinSetBefore: lockOn, notifications: false)
+        SetupGuide.pages(experimental: false, pinSetBefore: lockOn, notifications: false)
     }
 
     private static func lockOn(_ services: BoarServices) -> Bool {

@@ -29,13 +29,10 @@ public enum LabDefaults {
     }
 
     /// The user switched a plugin on themselves (a stored true), counted only while Plugins is on: a switch left on behind
-    /// a master switch that's off shows nowhere, so it must not make the install Pro.
+    /// a master switch that's off shows nowhere.
     public static func userChoseOn(labsOn: Bool, stored: [Bool?]) -> Bool { labsOn && stored.contains(true) }
 
     /// The switch a plugin shows: the user's own choice when there is one, else the default.
     public static func switchOf(_ id: String, stored: Bool?) -> Bool { stored ?? startsOn.contains(id) }
 
-    /// Plugins' own places in Settings (the master switch, its storage limit) are Pro's. A plugin that is on keeps working
-    /// in every profile: its rows under answers and its header icon are not gated.
-    public static func managementShown(_ profile: UserProfile) -> Bool { profile == .pro }
 }

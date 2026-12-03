@@ -3,11 +3,11 @@ import SwiftUI
 
 /// Display & theme (android SettingsScreen): the theme (System plus Android's picker: Campfire, Moonlight, and Boar
 /// Avatars' while Boarverse is on), the Boar Avatar strip while Boarverse is on (android `AvatarPicker`, under the
-/// theme; no section of its own), speed while answering, and haptics from Explorer.
+/// theme; no section of its own), haptics, speed while answering, and the Boarverse switch (android 2.1.0: here, no
+/// Experimental section any more).
 struct SettingsDisplaySection: View {
     @Environment(AppModel.self) private var model
     let bridge: SettingsBridge
-    let profile: UserProfile
 
     var body: some View {
         let vault = model.services?.vault
@@ -20,19 +20,24 @@ struct SettingsDisplaySection: View {
                 SettingsLabel("Theme", symbol: Symbols.theme)
             }
             .pickerStyle(.menu)
-            if let vault, vault.enabled, SettingsPart.avatars.shown(in: profile) {
+            if let vault, vault.enabled {
                 AvatarPicker(vault: vault)
             }
+            #if !os(macOS)
+            Toggle(isOn: bridge.binding({ $0.hapticsEnabled }, { $0.hapticsEnabled = $1 })) {
+                SettingsLabel("Haptics", symbol: "hand.tap.fill")
+            }
+            #endif
             Toggle(isOn: bridge.binding({ $0.showLiveSpeed }, { $0.showLiveSpeed = $1 })) {
                 SettingsLabel("Show speed while answering", symbol: "speedometer")
             }
-            #if !os(macOS)
-            if SettingsPart.haptics.shown(in: profile) {
-                Toggle(isOn: bridge.binding({ $0.hapticsEnabled }, { $0.hapticsEnabled = $1 })) {
-                    SettingsLabel("Haptics", symbol: "hand.tap.fill")
+            // Boarverse: Boar Avatars to unlock and wear, only in a build with plugins.
+            if let vault, LabsBuild.experimental {
+                Toggle(isOn: Binding(get: { vault.enabled }, set: { vault.setEnabled($0) })) {
+                    SettingsLabel("Boarverse", symbol: Symbols.avatars)
                 }
+                .accessibilityIdentifier("settings.boarverse")
             }
-            #endif
         } header: {
             BoarHeader {
                 Text("Display & Theme")
@@ -41,6 +46,9 @@ struct SettingsDisplaySection: View {
             BoarFooter {
                 Text("System follows your \(Platform.deviceNoun)'s appearance: Moonlight when dark, Paper when light.")
                 Text("Tokens per second, at the top of the chat while BOAR writes.")
+                if vault != nil, LabsBuild.experimental {
+                    Text("Unlock boar avatars as you use BOAR and wear them in the chat; some unlock new themes.")
+                }
                 // android ThemePicker: how many themes Boar Avatars still keeps closed.
                 if let vault, vault.enabled {
                     // The themes the menu lists (all but System), so a current one outside them (Paper from an older

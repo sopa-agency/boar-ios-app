@@ -25,37 +25,23 @@ private struct MacSettingsTabs: View {
     @Environment(AppModel.self) private var model
     let services: BoarServices
     @State private var bridge: SettingsBridge
-    /// What the iPhone's toasts say (the update note, what a pick down pauses), kept under the pills.
-    @State private var note: String?
 
     init(services: BoarServices) {
         self.services = services
         _bridge = State(initialValue: SettingsBridge(settings: services.settings))
     }
 
+    /// The iPhone's page in Android's order (2.1.0, no profiles): General has display, answers, voice and chats; Privacy the
+    /// lock and Start Over; Plugins its section in a build with them; then the builders' tabs.
     var body: some View {
-        let profile = bridge.read { $0.userProfile }
         TabView {
             Tab("General", systemImage: "gearshape") {
                 BoarForm {
-                    if SettingsPart.profile.shown(in: profile) {
-                        Section {
-                            MacProfileRow(bridge: bridge, profile: profile) { p in
-                                note = p.ordinal < profile.ordinal ? ProfileCopy.pauseNote : nil
-                            }
-                        } header: {
-                            BoarHeader { Text("Profile") }
-                        } footer: {
-                            if let note {
-                                BoarFooter { Text(verbatim: note) }
-                            }
-                        }
-                    }
-                    if SettingsPart.tone.shown(in: profile) { SettingsToneSection(services: services, bridge: bridge) }
-                    if SettingsPart.memory.shown(in: profile) { SettingsMemorySection(services: services, bridge: bridge) }
-                    SettingsDisplaySection(bridge: bridge, profile: profile)
+                    SettingsCustomSetupLine(services: services, bridge: bridge)
+                    SettingsDisplaySection(bridge: bridge)
                     SettingsAnswersSection(services: services, bridge: bridge)
-                    if SettingsPart.voice.shown(in: profile) { SettingsVoiceSection(bridge: bridge) }
+                    SettingsVoiceSection(bridge: bridge)
+                    SettingsMemorySection(services: services, bridge: bridge)
                 }
                 .formStyle(.grouped)
                 .frame(width: 600, height: 620)
@@ -68,63 +54,33 @@ private struct MacSettingsTabs: View {
                 .formStyle(.grouped)
                 .frame(width: 600, height: 380)
             }
-            if LabsBuild.experimental && SettingsPart.experimentalShown(in: profile) {
-                Tab("Experimental", systemImage: "flask") {
+            if LabsBuild.experimental {
+                Tab("Plugins", systemImage: "puzzlepiece.extension") {
                     BoarForm {
-                        SettingsExperimentalSection(services: services, bridge: bridge, profile: profile)
+                        SettingsPluginsSection()
                     }
                     .formStyle(.grouped)
-                    .frame(width: 600, height: 520)
+                    .frame(width: 600, height: 380)
                 }
             }
-            if SettingsPart.tweaks.shown(in: profile) {
-                Tab("Advanced", systemImage: "gearshape.2") {
-                    AdvancedSettingsScreen(services: services, bridge: bridge)
-                        .formStyle(.grouped)
-                        .frame(width: 600, height: 620)
-                }
-                Tab("Storage", systemImage: "internaldrive") {
-                    DeviceInfoScreen(services: services)
-                        .formStyle(.grouped)
-                        .frame(width: 600, height: 480)
-                }
-                Tab("Engine", systemImage: "slider.horizontal.3") {
-                    EngineTweaksScreen(services: services, bridge: bridge)
-                        .formStyle(.grouped)
-                        .frame(width: 600, height: 620)
-                }
+            Tab("Advanced", systemImage: "gearshape.2") {
+                AdvancedSettingsScreen(services: services, bridge: bridge)
+                    .formStyle(.grouped)
+                    .frame(width: 600, height: 620)
+            }
+            Tab("Storage", systemImage: "internaldrive") {
+                DeviceInfoScreen(services: services)
+                    .formStyle(.grouped)
+                    .frame(width: 600, height: 480)
+            }
+            Tab("Engine", systemImage: "slider.horizontal.3") {
+                EngineTweaksScreen(services: services, bridge: bridge)
+                    .formStyle(.grouped)
+                    .frame(width: 600, height: 620)
             }
         }
         .onChange(of: bridge.version) {
             Task { await model.chat?.refreshSettings() }
-        }
-        // After an update that gave the install a profile, its note shows once, under the pills.
-        .task {
-            guard bridge.settings.profileNotePending else { return }
-            bridge.settings.profileNotePending = false
-            note = ProfileCopy.updateToast(bridge.read { $0.userProfile })
-        }
-    }
-}
-
-/// The profile pills as a row of the General tab. A pick has no toast here: what it gives sits beside the pills, and what a
-/// pick down pauses under them (`onPick`).
-private struct MacProfileRow: View {
-    let bridge: SettingsBridge
-    let profile: UserProfile
-    let onPick: (UserProfile) -> Void
-
-    var body: some View {
-        HStack {
-            ProfilePills(profile: profile) { p in
-                bridge.settings.userProfile = p
-                bridge.touch()
-                onPick(p)
-            }
-            Spacer()
-            Text(verbatim: ProfileCopy.gives(profile))
-                .boarText("ui.subtext")
-                .foregroundStyle(.boar(.muted))
         }
     }
 }

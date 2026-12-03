@@ -24,41 +24,7 @@ public final class AppSettings: @unchecked Sendable {
         if str("personalityId") == Self.retiredSummaryStyle { set("personalityId", .string("detailed")) }
     }
 
-    // MARK: profile (android UserProfile)
-
-    /// Settings → Profile. Starter until set; see `UserProfile`.
-    public var userProfile: UserProfile {
-        get { UserProfile.of(str(Self.profileKey)) ?? .default }
-        set { set(Self.profileKey, .string(newValue.key)) }
-    }
-
-    /// False on an install from before profiles until `settleProfile` runs.
-    public var profileSettled: Bool { UserProfile.of(str(Self.profileKey)) != nil }
-
-    /// Gives the install its profile, once, at launch after the labs are known: from what is stored, not from the effective
-    /// values (`UserProfile.forUpdate`). A fresh install (no answer model chosen yet, no lab on, no Boarverse) gets Starter
-    /// quietly; an install from before profiles gets a one-time note (`profileNotePending`). `anyLabOn`: a lab the user
-    /// switched on (`LabDefaults.userChoseOn`); `boarverseOn`: Boarverse is on (both live outside these settings).
-    @discardableResult
-    public func settleProfile(anyLabOn: Bool, boarverseOn: Bool = false) -> UserProfile {
-        if profileSettled { return userProfile }
-        let fresh = activeModelId("llm") == nil && !anyLabOn && !boarverseOn
-        let proChanged = !storedTweaks.isAuto || bool("adaptiveRoutingEnabled") == true || int("freeMemoryAfterMinutes") != nil
-            || bool("debugLogEnabled") == true || anyLabOn
-        let explorerChanged = boarverseOn || Self.explorerChanges.contains { key, isDefault in
-            store.value(forKey: key).map { !$0.isNull && !isDefault($0) } ?? false
-        }
-        let p = UserProfile.forUpdate(proChanged: proChanged, explorerChanged: explorerChanged)
-        set(Self.profileKey, .string(p.key))
-        if !fresh { set("profileNotePending", .bool(true)) }
-        return p
-    }
-
-    /// Settings shows a one-time note after an update gave the user a profile.
-    public var profileNotePending: Bool {
-        get { bool("profileNotePending") ?? false }
-        set { set("profileNotePending", newValue ? .bool(true) : nil) }
-    }
+    // MARK: profiles, retired (android BOAR-81)
 
     /// The one-time 2.1.0 migration ran (`retireProfiles`): profiles no longer gate any value.
     public var profilesRetired: Bool { bool(Self.profilesRetiredKey) ?? false }
@@ -83,30 +49,18 @@ public final class AppSettings: @unchecked Sendable {
             } else if store.value(forKey: "showLiveStats").map({ $0.isNull }) ?? true {
                 store.setValue(.bool(true), forKey: "showLiveStats")
             }
+            // 2.0.0's profile and its one-time update note go with them (android 9aa8596e).
+            store.removeValues(forKeys: [Self.profileKey, "profileNotePending"])
             store.setValue(.bool(true), forKey: Self.profilesRetiredKey)
         }
     }
 
+    /// 2.0.0's profile key, read and dropped by `retireProfiles`.
     public static let profileKey = "userProfile"
     public static let profilesRetiredKey = "profilesRetired"
     /// What 2.0.0 read as defaults below Pro (its Pro gate); `retireProfiles` clears them there. Android's `sourcesLayout`
     /// and `showDrawerStats` have no iOS setting; their keys go too, as on Android.
     public static let pausedProKeys = ["engineTweaks", "adaptiveRoutingEnabled", "showLiveStats", "freeMemoryAfterMinutes", "sourcesLayout", "showDrawerStats", "debugLogEnabled"]
-
-    /// Settings Explorer shows, each with what its default looks like: one stored away from its default means the user
-    /// changed it, so an install from before profiles with it becomes Explorer at least (`settleProfile`). Android's
-    /// screen orientation has no row on iOS. Haptics default to on here (Android: off), so off is the change.
-    private static let explorerChanges: [(String, @Sendable (JSONValue) -> Bool)] = [
-        ("personalityId", { v in [nil, "detailed"].contains(v.stringValue) }),
-        ("maxTokens", { _ in false }),
-        ("hapticsEnabled", { v in v.boolValue != false }),
-        ("voiceInputEnabled", { v in v.boolValue != false }),
-        ("autoSummarize", { v in v.boolValue != false }),
-        ("autoGenerateTitles", { v in v.boolValue != false }),
-        ("confirmChatDelete", { v in v.boolValue != false }),
-        ("historyTurnThreshold", { v in [nil, 6].contains(v.intValue) }),
-        ("maxSavedSessions", { v in [nil, AppSettings.keepAllChats, 10].contains(v.intValue) }),
-    ]
 
     // MARK: typed access
 

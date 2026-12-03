@@ -5,15 +5,13 @@ import XCTest
 final class AvatarsUITests: BoarUITestCase {
     func testSwitchGridEquip() {
         // Cosmo unlocked on top of what the first open gives (tactical, and stealth and hacker in a debug build).
-        // Explorer shows the Boarverse switch (a new install is Starter).
-        launch(["-uiProfile", "explorer",
-                "-uiVault", #"{"facts":{"answers":1},"unlocked":{"tactical":1762819200000,"cosmo":1762819200000}}"#])
+        launch(["-uiVault", #"{"facts":{"answers":1},"unlocked":{"tactical":1762819200000,"cosmo":1762819200000}}"#])
         let back = app.navigationBars.buttons["BackButton"].firstMatch
         if back.waitForExistence(timeout: 3) { back.tap() }
         tap(button("Settings"), "Settings")
         XCTAssertTrue(app.navigationBars[L("Settings")].waitForExistence(timeout: 5), "Settings didn't open")
 
-        // Boarverse, in Experimental.
+        // Boarverse, in Display & Theme.
         let boarverse = reveal(app.switches["settings.boarverse"].firstMatch, "Boarverse")
         if boarverse.value as? String != "1" { tapSwitch(boarverse) }
         XCTAssertTrue(waitValue(boarverse) { $0 == "1" }, "Boarverse didn't turn on")

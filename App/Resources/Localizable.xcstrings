@@ -67,16 +67,6 @@
         }
       }
     },
-    "%@ Deep Research splits your question into parts. Slower." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ A Pesquisa Profunda divide sua pergunta em partes. Mais lento."
-          }
-        }
-      }
-    },
     "%@ Version" : {
       "localizations" : {
         "pt" : {
@@ -1399,16 +1389,6 @@
         }
       }
     },
-    "Advanced tweaks and plugin settings pause below Pro. Your settings are kept." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajustes avançados e configurações de plugin pausam abaixo do Pro. Suas configurações ficam salvas."
-          }
-        }
-      }
-    },
     "After the index" : {
       "localizations" : {
         "pt" : {
@@ -1671,6 +1651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respondido em %@ a %@ tokens por segundo"
+          }
+        }
+      }
+    },
+    "Answering" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respostas"
           }
         }
       }
@@ -3166,6 +3156,16 @@
         }
       }
     },
+    "Chat setup: custom, from Evaluation" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuste da conversa: personalizado, da Avaliação"
+          }
+        }
+      }
+    },
     "Chats" : {
       "localizations" : {
         "pt" : {
@@ -4196,6 +4196,16 @@
         }
       }
     },
+    "Diagnostics" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnóstico"
+          }
+        }
+      }
+    },
     "Dictate" : {
       "localizations" : {
         "pt" : {
@@ -5026,36 +5036,6 @@
         }
       }
     },
-    "Experimental" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Experimental"
-          }
-        }
-      }
-    },
-    "Explorer" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explorador"
-          }
-        }
-      }
-    },
-    "Explorer: discover more features." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explorador: descubra mais recursos."
-          }
-        }
-      }
-    },
     "Export" : {
       "localizations" : {
         "pt" : {
@@ -5112,16 +5092,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ferramentas extras no menu e nas respostas. Podem ser ligadas ou desligadas."
-          }
-        }
-      }
-    },
-    "Extra tools in the menu and under answers. Each one can be switched on or off. Some start on; switch on the others you want in Plugins. If one misbehaves, switch it off and, if you can, open an issue on GitHub." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ferramentas extras no menu e nas respostas. Cada uma pode ser ligada ou desligada. Algumas já vêm ligadas; ligue as outras que quiser em Plugins. Se alguma der problema, desligue e, se puder, abra uma issue no GitHub."
           }
         }
       }
@@ -5513,16 +5483,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue como faria com uma pessoa: \"e se eu não puder ferver?\" mantém o assunto."
-          }
-        }
-      }
-    },
-    "For Developers" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para desenvolvedores"
           }
         }
       }
@@ -7833,16 +7793,6 @@
         }
       }
     },
-    "New in this version: profiles. BOAR picked %@ from your settings. Change it any time." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Novo nesta versão: perfis. O BOAR escolheu %@ pelas suas configurações. Mude quando quiser."
-          }
-        }
-      }
-    },
     "New moon" : {
       "localizations" : {
         "pt" : {
@@ -9459,42 +9409,12 @@
         }
       }
     },
-    "Pro" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro"
-          }
-        }
-      }
-    },
-    "Pro: advanced settings and tweaks." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro: ajustes avançados."
-          }
-        }
-      }
-    },
     "Processor Cores" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Núcleos do processador"
-          }
-        }
-      }
-    },
-    "Profile" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Perfil"
           }
         }
       }
@@ -10135,6 +10055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Redefinir todas as configurações?"
+          }
+        }
+      }
+    },
+    "Reset to Auto" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar ao Automático"
           }
         }
       }
@@ -11471,26 +11401,6 @@
         }
       }
     },
-    "Starter" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciante"
-          }
-        }
-      }
-    },
-    "Starter: set up the essentials." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciante: configure o essencial."
-          }
-        }
-      }
-    },
     "Starting…" : {
       "localizations" : {
         "pt" : {
@@ -11879,16 +11789,6 @@
         }
       }
     },
-    "Technical details (live speed at the top of the chat, the answer's performance details, the menu's memory and storage bars) are now in Pro." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os detalhes técnicos (a velocidade ao vivo no topo da conversa, os detalhes de desempenho da resposta, as barras de memória e armazenamento do menu) agora ficam no Pro."
-          }
-        }
-      }
-    },
     "Tell BOAR how to change this text…" : {
       "localizations" : {
         "pt" : {
@@ -12145,16 +12045,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O download parou. Tente de novo."
-          }
-        }
-      }
-    },
-    "The engine settings and the benchmark. Below Pro, Advanced tweaks pause and your choices are kept." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os ajustes do motor e o benchmark. Abaixo do Pro, os ajustes avançados pausam e suas escolhas ficam salvas."
           }
         }
       }
@@ -12435,16 +12325,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Depois, funciona em modo avião: o BOAR responde com a biblioteca do seu %@ e mostra os artigos que usou."
-          }
-        }
-      }
-    },
-    "These plugins are now on: %@. Turn them off in Plugins, in the menu." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estes plugins agora estão ligados: %@. Desligue nos Plugins, no menu."
           }
         }
       }
@@ -13160,16 +13040,6 @@
         }
       }
     },
-    "Unfinished experiments in the menu and under answers. They may be slow, rough or change without notice." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Experimentos inacabados no menu e embaixo das respostas. Podem ser lentos, imperfeitos ou mudar sem aviso."
-          }
-        }
-      }
-    },
     "Unicorn Boar" : {
       "localizations" : {
         "pt" : {
@@ -13746,16 +13616,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escreva um parágrafo…"
-          }
-        }
-      }
-    },
-    "Write your own instructions…" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escreva suas próprias instruções…"
           }
         }
       }

@@ -209,15 +209,6 @@ final class AppModel {
                 _ = await services.syncBoarPack()
                 services.warmUpSearch()
             }
-            // The install's profile, once: from what the user changed (a lab counts only while Boar Labs is on).
-            let labs = Labs.shared
-            services.settings.settleProfile(
-                anyLabOn: LabDefaults.userChoseOn(labsOn: labs.labsOn, stored: labs.all.map { labs.storedChoice($0.id) }),
-                boarverseOn: services.vault.enabled)
-            #if DEBUG
-            if let p = DebugLaunch.profile.flatMap(UserProfile.of) { services.settings.userProfile = p }
-            if DebugLaunch.profileNote { services.settings.profileNotePending = true }
-            #endif
             #if DEBUG
             await DemoSeed.run(services: services)
             if let remote = DebugLaunch.remote {
