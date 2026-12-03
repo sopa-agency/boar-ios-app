@@ -65,8 +65,21 @@ public final class WikiPack: @unchecked Sendable {
 
     private static let words = Rx("[\\p{L}\\p{N}]+")
 
-    /// [stem, idf] for the content words of `text`, stemmed by FTS5 itself.
+    /// [stem, idf] for the content words of `text`, stemmed by FTS5 itself. Remembered per text: a search asks for the same
+    /// words' stems again and again (the question, each title candidate twice, the English-names pass's query and its
+    /// titles, which are the same text), and each ask is a few statements on the pack. The pack is read-only.
     public func stems(_ text: String) throws -> [Stem] {
+        try lock.withLock {
+            if let s = stemsMemo[text] { return s }
+            let s = try stemsOf(text)
+            stemsMemo[text] = s
+            return s
+        }
+    }
+
+    private var stemsMemo = FifoCache<String, [Stem]>(max: 256)
+
+    private func stemsOf(_ text: String) throws -> [Stem] {
         try lock.withLock {
             let ws = Self.words.all(text.lowercased()).map(\.value).filter { $0.u16Count > 1 && !WikiPackText.stopwords.contains($0) }
             if ws.isEmpty { return [] }
@@ -530,9 +543,15 @@ public final class WikiPack: @unchecked Sendable {
     /// Nil until first read; then `.some(nil)` when the pack has no usable lead vectors.
     private var _leadMatrix: LeadMatrix?? = nil
 
+    /// How many times the lead vectors were read (tests: a warm-up and the searches after it read them once).
+    public var leadMatrixLoads: Int { lock.withLock { _leadMatrixLoads } }
+    private var _leadMatrixLoads = 0
+
+    /// Read once, on the warm-up or the first search, whichever comes first; the other waits for it (under the pack's lock).
     private var leadMatrix: LeadMatrix? {
         lock.withLock {
             if let m = _leadMatrix { return m }
+            _leadMatrixLoads += 1
             let m = readLeadMatrix()
             _leadMatrix = .some(m)
             return m
@@ -562,7 +581,31 @@ public final class WikiPack: @unchecked Sendable {
     /// The `pool` articles whose lead vector is closest to `queryVec`, at or above `floor`, closest first. A brute-force
     /// scan of every lead (49 K × 384 int8 ≈ 19 MB for the Encyclopedia core); the vectors are read on the first call.
     public func nearestLeads(_ queryVec: [Float], floor: Double, pool: Int) -> [(Int64, Double)] {
-        guard pool > 0, let m = leadMatrix, queryVec.count == m.dims else { return [] }
+        lock.withLock {
+            guard let m = leadMatrix else { return [] }
+            // The same vector scanned again (a search's second pass with the same text, the same question asked twice): the
+            // scan's result is remembered for the last few vectors.
+            if let hit = scanMemo.first(where: { $0.floor == floor && $0.pool == pool && $0.vec == queryVec }) { return hit.result }
+            let r = scanLeads(m, queryVec, floor: floor, pool: pool)
+            _meaningScans += 1
+            scanMemo.insert(Scan(vec: queryVec, floor: floor, pool: pool, result: r), at: 0)
+            while scanMemo.count > Self.scanMemoSize { scanMemo.removeLast() }
+            return r
+        }
+    }
+
+    private struct Scan { var vec: [Float]; var floor: Double; var pool: Int; var result: [(Int64, Double)] }
+    private var scanMemo: [Scan] = []
+    private var _meaningScans = 0
+
+    /// Meaning scans run (tests: a vector already scanned isn't scanned again).
+    public var meaningScans: Int { lock.withLock { _meaningScans } }
+
+    /// Loads what the first search would otherwise load (the lead vectors), so it can run when the app opens; idempotent.
+    public func warmUp() { if hasLeadVecs { _ = leadMatrix } }
+
+    private func scanLeads(_ m: LeadMatrix, _ queryVec: [Float], floor: Double, pool: Int) -> [(Int64, Double)] {
+        guard pool > 0, queryVec.count == m.dims else { return [] }
         var qn = 0.0
         for x in queryVec { qn += Double(x * x) }
         let qNorm = qn.squareRoot()
@@ -647,6 +690,8 @@ public final class WikiPack: @unchecked Sendable {
     static let defaultTokenizer = "porter unicode61 remove_diacritics 2"
     /// Articles the meaning path brings (before the merge with the keyword shortlist).
     public static let meaningPool = 30
+    /// Meaning scans remembered per pack (by vector).
+    private static let scanMemoSize = 4
     /// Reciprocal-rank fusion constant.
     private static let rrfK = 60
 

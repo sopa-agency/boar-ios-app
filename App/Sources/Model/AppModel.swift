@@ -203,8 +203,12 @@ final class AppModel {
             open.end()
             self.services = services
             services.vault.connectivity = connectivity
-            // BOAR's guide and FAQ into the index (a no-op once this build's passages are there).
-            Task.detached(priority: .utility) { _ = await services.syncBoarPack() }
+            // BOAR's guide and FAQ into the index (a no-op once this build's passages are there), then the search's warm-up:
+            // BOAR's own passages change the knowledge base.
+            Task.detached(priority: .utility) {
+                _ = await services.syncBoarPack()
+                services.warmUpSearch()
+            }
             Self.migrateTechnicalDetails(services)
             // The install's profile, once: from what the user changed (a lab counts only while Boar Labs is on).
             let labs = Labs.shared

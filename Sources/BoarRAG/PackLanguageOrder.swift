@@ -11,10 +11,15 @@ import Foundation
 /// the English pack is then all there is, and the lexicon is how the question finds it. Port of PackLanguageOrder.kt.
 public struct PackLanguageOrder: Sendable {
     private let prefixes: [String]
+    private let otherPacks: Set<String>
 
     private init(language: String, packLanguage: [(String, String)]) {
         prefixes = packLanguage.filter { $0.1 != language }.map { "pack:\($0.0):" }
+        otherPacks = Set(packLanguage.filter { $0.1 != language }.map(\.0))
     }
+
+    /// The pack `id` is in another language than the question's (its hits are `otherLanguage`).
+    public func otherLanguagePack(_ id: String) -> Bool { otherPacks.contains(id) }
 
     /// A hit from a pack in another language than the question's.
     public func otherLanguage(_ c: Chunk) -> Bool { prefixes.contains { c.chunkId.hasPrefix($0) } }

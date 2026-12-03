@@ -14,7 +14,7 @@ enum DataPurge {
         DebugLog.clear()
         await services.host.unload()
         await services.embedder.unload()
-        services.packs.reload()
+        services.reloadPacks()
         _ = try? await services.background { s in
             try s.chats.clearAll()
             for c in try s.knowledgeBase.collections() { try s.knowledgeBase.deleteCollection(c.id) }

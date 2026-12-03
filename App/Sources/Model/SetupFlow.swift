@@ -452,7 +452,7 @@ final class SetupFlow {
                     guard throttle.ready(force: p.done >= p.total) else { return }
                     Task { @MainActor in self.indexProgress(p) }
                 }, shouldStop: { stop.value })
-                services.packs.reload()
+                services.reloadPacks()
                 await embedder.close()
                 // BOAR's own guide and FAQ: the search model is here now (BoarServices.syncBoarPack).
                 _ = await services.syncBoarPack()

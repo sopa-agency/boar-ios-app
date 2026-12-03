@@ -292,6 +292,24 @@ final class BoarServices: @unchecked Sendable {
         }
     }
 
+    /// After a pack is downloaded or removed: the next search opens the current set, which is opened and warmed now.
+    func reloadPacks() {
+        packs.reload()
+        warmUpSearch()
+    }
+
+    /// Prepares the search in the background (Retriever.warmUp): the Portuguese names' index, the knowledge base's
+    /// embeddings and the packs' lead vectors, so the first question doesn't wait for them (android F3: 3.6 s of the first
+    /// Portuguese search, most of the first English one's 2 s). When the app opens and after a pack is installed or removed.
+    func warmUpSearch() {
+        let retriever = retriever
+        Task.detached(priority: .utility) {
+            let t0 = ContinuousClock.now
+            retriever.warmUp()
+            Self.log.info("search warm-up \(Int((ContinuousClock.now - t0) / .milliseconds(1)), privacy: .public) ms")
+        }
+    }
+
     /// Runs blocking work (SQLite, file scans) off the main actor.
     func background<T: Sendable>(_ body: @escaping @Sendable (BoarServices) throws -> T) async throws -> T {
         try await Task.detached(priority: .userInitiated) { try body(self) }.value
