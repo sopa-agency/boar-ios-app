@@ -58,7 +58,7 @@ struct FactsCountryContextTests {
         #expect(lab.contains("FactsLab.table?.countryContext(query)") && lab.contains("kept + [extra]"))
         let chat = try Fixtures.text(Fixtures.root.appending(path: "App/Sources/Model/ChatController.swift"))
         #expect(chat.contains("let searchStages = Labs.shared.activeSearchStages"))
-        #expect(chat.contains("stages: searchStages)") && chat.contains("stages: stages, timeoutFor"))
+        #expect(chat.contains("stages: searchStages") && chat.contains("stages: stages, timeoutFor"))
     }
 
     private final class Box: @unchecked Sendable { var k = 0 }

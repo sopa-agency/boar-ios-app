@@ -85,7 +85,10 @@ public final class AnswerPipeline: Sendable {
     private let classify: @Sendable (String) -> String
     private let retrievalIrrelevant: @Sendable (String) -> Bool
     private let clock: @Sendable () -> Double
+    private let context: (@Sendable (String, [Chunk], String) async -> Compress.Result)?
 
+    /// - context: the passages the model reads, from what the search found (query, found, task type). nil: today's
+    ///   `Compress.forAnswer` (`SearchArm.d`). The chat sets it for S1 (`MoreOfArticle.contextFor`), as StagedAnswer's.
     /// - retrieve: `Retriever.retrieve(query, topK:)` on the phone.
     /// - classify: classifyTask's name for a query ("lookup", "greeting", …); retrievalIrrelevant: isRetrievalIrrelevant for a task type name.
     public init(
@@ -93,17 +96,19 @@ public final class AnswerPipeline: Sendable {
         retrieve: @escaping @Sendable (String, Int) async throws -> [Chunk],
         classify: @escaping @Sendable (String) -> String,
         retrievalIrrelevant: @escaping @Sendable (String) -> Bool,
-        clock: @escaping @Sendable () -> Double = monotonicMillis
+        clock: @escaping @Sendable () -> Double = monotonicMillis,
+        context: (@Sendable (String, [Chunk], String) async -> Compress.Result)? = nil
     ) {
         self.session = session; self.retrieve = retrieve; self.classify = classify
-        self.retrievalIrrelevant = retrievalIrrelevant; self.clock = clock
+        self.retrievalIrrelevant = retrievalIrrelevant; self.clock = clock; self.context = context
     }
 
     /// The pipeline with BoarRouting's classifier and a `Retriever`; `params`: its ranking (Personal Files keeps it to the
     /// user's own files); `annotate`: what the chat adds to each passage found (LabRanges' marks on the user's files).
     public convenience init(
         session: any TextModelSession, retriever: Retriever, params: RetrievalParams = .default, stages: [any SearchStage] = [],
-        annotate: @escaping @Sendable (Chunk) -> Chunk = { $0 }, clock: @escaping @Sendable () -> Double = monotonicMillis
+        annotate: @escaping @Sendable (Chunk) -> Chunk = { $0 }, clock: @escaping @Sendable () -> Double = monotonicMillis,
+        context: (@Sendable (String, [Chunk], String) async -> Compress.Result)? = nil
     ) {
         self.init(
             session: session,
@@ -111,7 +116,7 @@ public final class AnswerPipeline: Sendable {
                 try await SearchStages.search(stages, query: q, topK: k) { try await retriever.retrieve($0, topK: $1, params: params) }.map(annotate)
             },
             classify: { Classify.classifyTask($0).value }, retrievalIrrelevant: { name in TaskType(rawValue: name).map(Classify.isRetrievalIrrelevant) ?? false },
-            clock: clock
+            clock: clock, context: context
         )
     }
 
@@ -158,7 +163,7 @@ public final class AnswerPipeline: Sendable {
                     found.searchedFor, found.chunks, contextSize: req.contextSize ?? Self.fallbackContext, promptTokens: Self.promptTokens(req),
                     maxTokens: req.maxTokens
                 )
-                : Compress.forAnswer(found.searchedFor, found.chunks, taskType: task)
+                : await (context?(found.searchedFor, found.chunks, task) ?? Compress.forAnswer(found.searchedFor, found.chunks, taskType: task))
             let ms = clock() - t0
             retrievalMs = ms
             sources = c.chunks

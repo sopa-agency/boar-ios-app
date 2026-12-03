@@ -291,7 +291,7 @@ final class EvaluationController {
     }
 
     private func start(_ configs: [EvalConfig], _ queries: [EvalQuery], setKind: EvalQuestionSet.Kind?, requestId: String?, plan: BenchPlan?,
-                       searchOnly: Bool = false, onDone: (@MainActor (EvalRunner.RunResult?, Error?) -> Void)? = nil) {
+                       searchOnly: Bool = false, searchArm: String? = nil, onDone: (@MainActor (EvalRunner.RunResult?, Error?) -> Void)? = nil) {
         running = true
         resultSetKind = setKind
         runAnswers = plan?.answers ?? configs.count * queries.count
@@ -322,7 +322,7 @@ final class EvaluationController {
                 // One model in memory at a time: the chat's is reloaded on its next message.
                 await services.host.unload()
                 result = try await Task.detached(priority: .userInitiated) {
-                    try await runner.runConfigs(configs, queries, info: info, labs: labs, searchOnly: searchOnly,
+                    try await runner.runConfigs(configs, queries, info: info, labs: labs, searchOnly: searchOnly, searchArm: searchArm,
                                                 onStart: { _ in Task { @MainActor in self.refreshSaved() } },
                                                 onProgress: { p in Task { @MainActor in self.progress = p } },
                                                 onRow: { row in Task { @MainActor in self.rows.append(row) } },
@@ -466,7 +466,7 @@ final class EvaluationController {
             let rid = request.requestId
             // The language arm for this run only (t9 0420), back to what users get when it ends.
             AnswerLanguage.arm = request.languageArm ?? 1
-            start(configs, queries, setKind: nil, requestId: rid, plan: plan, searchOnly: request.searchOnly == true) { result, error in
+            start(configs, queries, setKind: nil, requestId: rid, plan: plan, searchOnly: request.searchOnly == true, searchArm: request.searchArm) { result, error in
                 AnswerLanguage.arm = 1
                 if let result {
                     runner.writeStatus(rid, [("state", "done"), ("configs", ids), ("total", total), ("completed", JSONValue(result.rows.count)),

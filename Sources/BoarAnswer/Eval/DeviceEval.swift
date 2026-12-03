@@ -1,5 +1,6 @@
 import BoarCore
 import BoarModels
+import BoarRAG
 import BoarRouting
 import Foundation
 
@@ -70,9 +71,15 @@ public struct EvalRequest: Sendable, Equatable {
     /// Search only (t9 0321, the ebook case): each question's search runs and its sources are written with their scores;
     /// no answer. Device requests only: the Benchmark screen has no way to ask for it. Nil or false: the run as before.
     public var searchOnly: Bool?
+    /// The sources every answer reads, overriding the app's choice (`SearchArm`; adam, 1 Dec): "D", today's; "S1-1000", more of
+    /// the top 3 articles up to about 1,000 source tokens (`MoreOfArticle`), on any phone. For testing from a device request.
+    /// Nil: as the app would answer (Settings › Read more sources on a 12 GB phone, and Deep Research there).
+    public var searchArm: String?
 
     public init(requestId: String, models: [String]? = nil, adaptive: Bool? = nil, queries: [String]? = nil, pipeline: String? = nil, answerOnly: [String: JSONValue] = [:],
-                languageArm: Int? = nil, preset: BenchPreset? = nil, searchOnly: Bool? = nil) {
+                languageArm: Int? = nil, preset: BenchPreset? = nil, searchOnly: Bool? = nil,
+                searchArm: String? = nil) {
+        self.searchArm = searchArm
         self.requestId = requestId; self.models = models; self.adaptive = adaptive; self.queries = queries
         self.pipeline = pipeline; self.answerOnly = answerOnly; self.languageArm = languageArm
         self.preset = preset; self.searchOnly = searchOnly
@@ -179,6 +186,13 @@ public enum DeviceEval {
             guard case .bool(let b) = v else { throw EvalRequestError("\"searchOnly\" must be a boolean") }
             searchOnly = b
         }
+        var searchArm: String?
+        if let v = member("searchArm") {
+            guard case .string(let s) = v, SearchArm.all.contains(s) else {
+                throw EvalRequestError("\"searchArm\" must be one of \(SearchArm.all.joined(separator: ", "))")
+            }
+            searchArm = s
+        }
         var adaptive: Bool?
         if case .bool(let b) = member("adaptive") { adaptive = b }
         // Kotlin `(raw["languageArm"] as? JsonPrimitive)?.content?.toIntOrNull()`: a whole number or a string of one;
@@ -193,7 +207,7 @@ public enum DeviceEval {
             requestId: id, models: try stringList(member("models"), "models"), adaptive: adaptive,
             queries: try stringList(member("queries"), "queries"), pipeline: pipe,
             answerOnly: Dictionary(uniqueKeysWithValues: present.map { ($0, o[$0]!) }), languageArm: languageArm,
-            preset: preset, searchOnly: searchOnly
+            preset: preset, searchOnly: searchOnly, searchArm: searchArm
         )
     }
 

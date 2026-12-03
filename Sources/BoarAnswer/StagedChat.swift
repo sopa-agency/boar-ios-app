@@ -145,7 +145,8 @@ extension StagedAnswer {
     /// `annotate`: what the chat adds to each passage found.
     public init(
         retriever: Retriever, params: RetrievalParams = .default, stages: [any SearchStage] = [],
-        annotate: @escaping @Sendable (Chunk) -> Chunk = { $0 }, clock: @escaping @Sendable () -> Double = monotonicMillis
+        annotate: @escaping @Sendable (Chunk) -> Chunk = { $0 }, clock: @escaping @Sendable () -> Double = monotonicMillis,
+        context: (@Sendable (String, [Chunk], String) async -> Compress.Result)? = nil
     ) {
         self.init(
             retrieve: { q, k in
@@ -153,7 +154,7 @@ extension StagedAnswer {
             },
             classify: { Classify.classifyTask($0).value },
             retrievalIrrelevant: { name in TaskType(rawValue: name).map(Classify.isRetrievalIrrelevant) ?? false },
-            clock: clock
+            clock: clock, context: context
         )
     }
 }

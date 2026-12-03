@@ -85,4 +85,12 @@ import Testing
         #expect(DocumentImport.exportJson(docs) == "[\n  {\n    \"title\": \"Notes \\\"A\\\"\",\n    \"source\": \"a.md\",\n    \"body\": \"line1\\nline2\\ttab \u{00E9} \u{1F417} \u{2028}\"\n  },\n  {\n    \"title\": \"B\",\n    \"source\": \"\",\n    \"body\": \"x\"\n  }\n]")
         #expect(DocumentImport.exportJson([]) == "[]")
     }
+
+    // android 6af9d106: a file's card shares its docId; Read more sources must not read it as a part of the file.
+    @Test func aDocumentsPartsWithEmbeddingsLeaveOutTheFilesCard() throws {
+        let kb = try kb()
+        try kb.insertChunk(Chunk(chunkId: "f1-c0", docId: "f1", title: "Report", body: "First part of the report.", collectionId: "col1"), embedding: vec(1, 0, 0))
+        try kb.insertChunk(Chunk(chunkId: "f1\(OwnFiles.cardSuffix)", docId: "f1", title: "Report", body: "BOAR's card for report.pdf: 1 part.", collectionId: "col1"), embedding: vec(0, 1, 0))
+        #expect(try kb.docPartsWithEmbeddings("f1").map(\.chunkId) == ["f1-c0"])
+    }
 }

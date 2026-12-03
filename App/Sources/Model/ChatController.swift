@@ -857,6 +857,10 @@ final class ChatController {
         /// Staged: what the card shows and when each step happened (kept with the answer).
         var stagedView: StagedView?
         var stagedTimes: [String: Double]?
+        // Read more sources (adam, 1 Dec): S1-1000 (more of the top articles, MoreOfArticle) only on a 12 GB phone with a
+        // 4,096-token context, in the chat when Settings' switch is on, and in Deep Research; else D, the prompt as before.
+        // The receipt says which.
+        var searchArm: String?
         // A user's file with results and ranges gets each one marked in code, given to the model with the passage (the
         // 1.7B read 231 against "below 190" as fine).
         let annotateRanges: @Sendable (Chunk) -> Chunk = { c in
@@ -943,7 +947,10 @@ final class ChatController {
             let request = StagedRequest(query: q, systemPrompt: toolPrompt, shortReminder: reminders.short, styleReminder: reminders.style,
                                         maxTokens: budget, history: history, enableThinking: tweaks.thinkingEnabled,
                                         note: Labs.shared.pluginsNote(for: q))
-            let engine = StagedAnswer(retriever: services.retriever, stages: Labs.shared.activeSearchStages, annotate: annotateRanges)
+            let chatArm = SearchArm.forChat(readMoreSources: settings.readMoreSources, totalRamBytes: services.totalRamBytes, contextTokens: services.host.openedContext)
+            searchArm = chatArm
+            let engine = StagedAnswer(retriever: services.retriever, stages: Labs.shared.activeSearchStages, annotate: annotateRanges,
+                                      context: services.moreOfArticle.contextFor(chatArm))
             for try await e in engine.answer(request, load: { await services.activeSession() }, shouldStop: { stop.value }) {
                 switch e {
                 case .step(let step):
@@ -1046,11 +1053,13 @@ final class ChatController {
                 let answerLanguage = AnswerLanguage.line(
                     AnswerLanguage.of(q, earlier: prior.filter(\.isUser).map(\.text)), withSources: way == .research
                 )
+                let deepArm = SearchArm.forDeepResearch(totalRamBytes: services.totalRamBytes, contextTokens: openedContext)
                 let work = Task.detached { () throws -> Outcome in
                     defer { sink.finish() }
                     if way == .research || way == .recap {
                         let research = way == .research
-                        let r = try await DeepResearch(generator: SessionEngine(session, enableThinking: tweaks.thinkingEnabled), retriever: services.retriever, tweaks: tweaks, stages: searchStages)
+                        let r = try await DeepResearch(generator: SessionEngine(session, enableThinking: tweaks.thinkingEnabled), retriever: services.retriever, tweaks: tweaks, stages: searchStages,
+                                                       moreSources: services.moreOfArticle.researchFor(deepArm))
                             .run(q, systemPrompt: systemPrompt, history: history, maxTokens: maxTokens,
                                  onProgress: { p in
                                      sink.yield(.activity(research
@@ -1075,11 +1084,17 @@ final class ChatController {
                 (sources, timedOut) = (outcome.sources, outcome.timedOut)
                 if outcome.metrics != nil { metrics = outcome.metrics }
                 if outcome.fromPreviousAnswer { reusedSources = lastAnswer?.sources }
+                // A recap or a meta follow-up searches nothing: no arm on its receipt.
+                searchArm = way == .research && !outcome.fromPreviousAnswer ? deepArm : nil
             } else {
+                // Personal Files sends the user's parts whole (WholePassages): no arm there.
+                let plainArm = personal ? nil : SearchArm.forChat(readMoreSources: settings.readMoreSources, totalRamBytes: services.totalRamBytes, contextTokens: openedContext)
+                if !personal { searchArm = plainArm }
                 let pipeline = AnswerPipeline(
                     session: session, retriever: services.retriever, params: personal ? PersonalFiles.retrieval() : .default,
                     stages: searchStages,
-                    annotate: annotateRanges
+                    annotate: annotateRanges,
+                    context: personal ? nil : services.moreOfArticle.contextFor(plainArm)
                 )
                 var request = AnswerRequest(query: q, systemPrompt: toolPrompt, styleReminder: styleReminder, maxTokens: maxTokens,
                                             history: history, enableThinking: tweaks.thinkingEnabled)
@@ -1161,7 +1176,7 @@ final class ChatController {
                 tokPerSec: decodeRate > 0 ? decodeRate : wallRate, tokens: (metrics?.generatedTokens ?? 0) > 0 ? metrics!.generatedTokens : tokens,
                 model: modelLabel, retrievalMs: retrievalMs, prefillMs: metrics?.prefillMs, contextTokens: metrics?.promptTokens, loadMs: loadMs,
                 styleNote: shortReason == ShortAnswer.smallTalk ? nil : shortReason, tool: toolCodes.isEmpty ? nil : toolCodes,
-                path: path, style: receiptStyle, stages: stagedTimes)
+                path: path, style: receiptStyle, stages: stagedTimes, searchArm: searchArm)
         }
         // Ended at its token limit rather than by itself: a note, and a redo at the next length that fits.
         let generated = (metrics?.generatedTokens ?? 0) > 0 ? metrics!.generatedTokens : tokens

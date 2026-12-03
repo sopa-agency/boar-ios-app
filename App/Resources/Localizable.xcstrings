@@ -9739,6 +9739,16 @@
         }
       }
     },
+    "Read more sources" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler mais fontes"
+          }
+        }
+      }
+    },
     "Read the Whole Article" : {
       "localizations" : {
         "pt" : {
@@ -9775,6 +9785,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leitura das fontes"
+          }
+        }
+      }
+    },
+    "Reads more of the top articles, so the first word takes longer." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê mais dos principais artigos, então a primeira palavra demora mais."
           }
         }
       }

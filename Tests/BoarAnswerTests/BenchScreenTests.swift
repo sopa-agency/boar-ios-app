@@ -73,7 +73,7 @@ struct BenchRunnerWiringTests {
     }
 
     @Test func completeRunsDeepResearchAsTheChatDoes() {
-        for k in ["DeepResearch(generator: SessionEngine(s), retriever: services.retriever)", #"("path", .string(BenchPass.pathDeep))"#,
+        for k in ["DeepResearch(generator: SessionEngine(s), retriever: services.retriever, moreSources:", #"("path", .string(BenchPass.pathDeep))"#,
                   "AnswerLanguage.line(AnswerLanguage.of(q.query), withSources: true)"] {
             #expect(runner.contains(k), "\(k)")
         }

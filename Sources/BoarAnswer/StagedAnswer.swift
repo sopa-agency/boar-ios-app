@@ -122,16 +122,21 @@ public struct StagedAnswer: Sendable {
     private let classify: @Sendable (String) -> String
     private let retrievalIrrelevant: @Sendable (String) -> Bool
     private let clock: @Sendable () -> Double
+    private let context: (@Sendable (String, [Chunk], String) async -> Compress.Result)?
 
     /// - retrieve: `Retriever.retrieve(query, topK:)`.
     /// - classify: classifyTask's name for a query; retrievalIrrelevant: isRetrievalIrrelevant for a task type name.
+    /// - context: the passages the model reads, from what the search found (query, found, task type), as AnswerPipeline's.
+    ///   nil: today's `Compress.forAnswer` (`SearchArm.d`, the prompt byte for byte as before). S1: `MoreOfArticle.contextFor`.
     public init(
         retrieve: @escaping @Sendable (String, Int) async throws -> [Chunk],
         classify: @escaping @Sendable (String) -> String,
         retrievalIrrelevant: @escaping @Sendable (String) -> Bool,
-        clock: @escaping @Sendable () -> Double = monotonicMillis
+        clock: @escaping @Sendable () -> Double = monotonicMillis,
+        context: (@Sendable (String, [Chunk], String) async -> Compress.Result)? = nil
     ) {
         self.retrieve = retrieve; self.classify = classify; self.retrievalIrrelevant = retrievalIrrelevant; self.clock = clock
+        self.context = context
     }
 
     /// Streams the steps, the pieces and the final `.done`. `load` runs after the cards, so they show while the model loads;
@@ -169,7 +174,8 @@ public struct StagedAnswer: Sendable {
             let found = try await FollowUp.search(req.query, history: req.history, textOf: { (c: Chunk) in "\(c.title) \(c.body)" }) {
                 try await retrieve($0, AnswerPipeline.answerContextChunks)
             }
-            sources = Compress.forAnswer(found.searchedFor, found.chunks, taskType: task).chunks
+            if let context { sources = await context(found.searchedFor, found.chunks, task).chunks }
+            else { sources = Compress.forAnswer(found.searchedFor, found.chunks, taskType: task).chunks }
             keyFacts = Self.keyFacts(found.searchedFor, sources)
             let ms = now()
             retrievalMs = ms

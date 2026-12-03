@@ -151,6 +151,26 @@ public final class KnowledgeBase: Sendable {
         }
     }
 
+    /// A document's part with its embedding (nil when it has none), for `MoreOfArticle`.
+    public struct DocPart: Sendable {
+        public var chunkId: String
+        public var body: String
+        public var source: String?
+        public var embedding: [Float]?
+    }
+
+    /// Every part of `docId` in the order they were stored (the opening first), each with its embedding (`MoreOfArticle`,
+    /// Read more sources); never the file's card (as `docParts`).
+    public func docPartsWithEmbeddings(_ docId: String) throws -> [DocPart] {
+        try db.query(
+            """
+            SELECT c.chunk_id, c.body, c.source, e.embedding FROM chunks c LEFT JOIN chunk_embeddings e ON e.chunk_id = c.chunk_id
+            WHERE c.doc_id = ? AND c.chunk_id NOT LIKE '%\(OwnFiles.cardSuffix)' ORDER BY c.rowid
+            """,
+            args: [.text(docId)]
+        ) { r in DocPart(chunkId: r.string(0)!, body: r.string(1) ?? "", source: r.string(2), embedding: r.blob(3).map { Self.fromBlob($0) }) }
+    }
+
     public func setCollectionActive(_ id: String, _ active: Bool) throws {
         try db.execute("UPDATE custom_collections SET active = ? WHERE id = ?", args: [.integer(active ? 1 : 0), .text(id)])
     }

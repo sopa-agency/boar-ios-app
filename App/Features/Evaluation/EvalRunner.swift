@@ -137,7 +137,7 @@ final class EvalRunner: Sendable {
     /// (evalHarness.runEvaluation). A preset (`info.plan`) runs each of its passes (Succinct, Detailed, Deep Research) per
     /// model; otherwise one pass in the default style. `searchOnly`: only each question's search, its sources with their
     /// scores; no answer (a device request's "searchOnly"). `say`: the run's log lines, as they happen.
-    func runConfigs(_ configs: [EvalConfig], _ queries: [EvalQuery], info: RunInfo = RunInfo(), labs: RunLabs = RunLabs(), searchOnly: Bool = false,
+    func runConfigs(_ configs: [EvalConfig], _ queries: [EvalQuery], info: RunInfo = RunInfo(), labs: RunLabs = RunLabs(), searchOnly: Bool = false, searchArm: String? = nil,
                     onStart: @escaping @Sendable (String) -> Void = { _ in },
                     onProgress: @escaping @Sendable (Progress) -> Void,
                     onRow: @escaping @Sendable (JSONValue) -> Void,
@@ -219,9 +219,11 @@ final class EvalRunner: Sendable {
                                 running.withLock { $0 = s }
                                 var r = pass.deep
                                     ? await deepRow(s, runId: runId, config: config, modelId: modelId, q: q, personalityId: style, systemPrompt: systemPrompt,
-                                                    maxTokens: limit, residency: residency, loadMs: loadMs)
+                                                    maxTokens: limit, residency: residency, loadMs: loadMs,
+                                                    arm: searchArm ?? SearchArm.forDeepResearch(totalRamBytes: services.totalRamBytes))
                                     : await answerRow(s, runId: runId, config: config, modelId: modelId, q: q, personalityId: style, systemPrompt: systemPrompt,
-                                                      styleReminder: styleReminder, maxTokens: limit, residency: residency, loadMs: loadMs, labs: labs)
+                                                      styleReminder: styleReminder, maxTokens: limit, residency: residency, loadMs: loadMs, labs: labs,
+                                                      arm: searchArm ?? SearchArm.forChat(readMoreSources: services.settings.readMoreSources, totalRamBytes: services.totalRamBytes))
                                 running.withLock { $0 = nil }
                                 if stopRequested.value, case .object(var o) = r {
                                     o["outcome"] = .string("cancelled")
@@ -276,7 +278,8 @@ final class EvalRunner: Sendable {
     }
 
     private func answerRow(_ s: LlamaSession, runId: String, config: EvalConfig, modelId: String, q: EvalQuery, personalityId: String,
-                           systemPrompt: String, styleReminder: String?, maxTokens: Int, residency: String, loadMs: Double, labs: RunLabs) async -> JSONValue {
+                           systemPrompt: String, styleReminder: String?, maxTokens: Int, residency: String, loadMs: Double, labs: RunLabs,
+                           arm: String) async -> JSONValue {
         // The tool slot (Boar Labs), as in the chat: a tool's instant answer is the row, no generation; a context is read
         // by the model. Nomad's and Vitals' answers read the device first (PhoneReads).
         let toolClock = ContinuousClock()
@@ -287,7 +290,7 @@ final class EvalRunner: Sendable {
             return toolRow(runId: runId, config: config, modelId: modelId, q: q, personalityId: personalityId, maxTokens: maxTokens, residency: residency,
                            loadMs: loadMs, tool: code, text: text, ms: Self.ms(toolStart.duration(to: toolClock.now)))
         }
-        let pipeline = AnswerPipeline(session: s, retriever: services.retriever)
+        let pipeline = AnswerPipeline(session: s, retriever: services.retriever, context: services.moreOfArticle.contextFor(arm))
         let peak = PeakFootprint()
         peak.start()
         let clock = ContinuousClock()
@@ -349,13 +352,16 @@ final class EvalRunner: Sendable {
             ("tool", toolCodes.isEmpty ? nil : .string(toolCodes.joined(separator: "+"))),
             ("timedOut", .bool(false)), ("createdAt", .int(Self.nowMs())), ("engine", .string("native")),
             ("appVersion", .string(appVersion)),
+            // Which sources it read (SearchArm): D, or S1-1000 (Read more sources).
+            ("searchArm", .string(arm)),
         ])
     }
 
     /// A Deep Research row (the complete level's research topic; adam, Nov 14): DeepResearch as the chat runs it, the
     /// write-up in the question's language. Same fields as `answerRow`, path "deep"; ttftMs is the write-up's first word.
     private func deepRow(_ s: LlamaSession, runId: String, config: EvalConfig, modelId: String, q: EvalQuery, personalityId: String,
-                         systemPrompt: String, maxTokens: Int, residency: String, loadMs: Double) async -> JSONValue {
+                         systemPrompt: String, maxTokens: Int, residency: String, loadMs: Double,
+                         arm: String) async -> JSONValue {
         let peak = PeakFootprint()
         peak.start()
         let clock = ContinuousClock()
@@ -366,7 +372,7 @@ final class EvalRunner: Sendable {
         var result: ResearchResult?
         var failure: String?
         do {
-            result = try await DeepResearch(generator: SessionEngine(s), retriever: services.retriever)
+            result = try await DeepResearch(generator: SessionEngine(s), retriever: services.retriever, moreSources: services.moreOfArticle.researchFor(arm))
                 .run(q.query, systemPrompt: systemPrompt, history: nil, maxTokens: maxTokens,
                      onToken: { _ in
                          count.withLock { $0 += 1 }
@@ -408,6 +414,7 @@ final class EvalRunner: Sendable {
             ("fileSources", JSONValue(strings: (result?.citations ?? []).filter { $0.collectionId != nil }.map(\.title))),
             ("timedOut", .bool(result?.timedOut == true)), ("createdAt", .int(Self.nowMs())), ("engine", .string("native")),
             ("appVersion", .string(appVersion)), ("path", .string(BenchPass.pathDeep)), ("subQuestions", result.map { JSONValue(strings: $0.subQuestions) }),
+            ("searchArm", .string(arm)),
         ])
     }
 
