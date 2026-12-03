@@ -116,6 +116,16 @@ struct SettingsWiringTests {
         #expect(pt["On Device"] == "No aparelho")
     }
 
+    /// The presets' names (android e1e4c09a): Fastest, Balanced (Auto), Battery Saver, Cool Down.
+    @Test func presetNames() throws {
+        let tweaks = try AppSource.text("App/Features/Settings/EngineTweaksScreen.swift")
+        let names = try AppSource.slice(tweaks, after: "static func presetName(", before: "\n    }\n")
+        for n in ["\"Fastest\"", "\"Balanced (Auto)\"", "\"Battery Saver\"", "\"Cool Down\""] { #expect(names.contains(n), "\(n)") }
+        let pt = try catalogValues()
+        #expect(pt["Fastest"] == "Mais rápido" && pt["Balanced (Auto)"] == "Equilibrado (Auto)")
+        #expect(pt["Battery Saver"] == "Economia de bateria" && pt["Cool Down"] == "Esfriar")
+    }
+
     // MARK: NoProfilesTest
 
     @Test func noUserProfileSettingsPartSettleProfileOrLabsProfileHookAnywhere() throws {

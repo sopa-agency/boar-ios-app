@@ -212,7 +212,7 @@ struct EngineTweaksScreen: View {
     static func presetName(_ p: TweakPreset) -> String {
         switch p {
         case .run: String(localized: "Fastest")
-        case .path: String(localized: "Auto (Recommended)")
+        case .path: String(localized: "Balanced (Auto)")
         case .forage: String(localized: "Battery Saver")
         case .cool: String(localized: "Cool Down")
         }

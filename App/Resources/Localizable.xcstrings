@@ -2246,16 +2246,6 @@
         }
       }
     },
-    "Auto (Recommended)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (recomendado)"
-          }
-        }
-      }
-    },
     "Auto fits the answer style (up to %lld tokens now)." : {
       "localizations" : {
         "pt" : {
@@ -2792,6 +2782,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resposta ruim"
+          }
+        }
+      }
+    },
+    "Balanced (Auto)" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equilibrado (Auto)"
           }
         }
       }

@@ -7,7 +7,7 @@ import Testing
         (0..<4).map { CpuTopology.Core(id: $0, maxKhz: 2_200_000) } + [CpuTopology.Core(id: 4, maxKhz: 3_350_000)]
         + (0..<3).map { CpuTopology.Core(id: 5 + $0, maxKhz: 3_200_000) })
 
-    @Test func boarsPathIsAuto() {
+    @Test func balancedAutoIsAuto() {
         #expect(TweakPreset.path.applyTo(EngineTweaks()).isAuto)
         #expect(TweakPreset.of(EngineTweaks()) == .path)
     }
@@ -31,7 +31,7 @@ import Testing
         #expect(TweakPreset.of(EngineTweaks(kvCache: .q8_0)) == nil)
     }
 
-    @Test func runBoarRunKeepsAutosThreadsOnTheFastCoresAndAddsNoSlowOnes() {
+    @Test func fastestKeepsAutosThreadsOnTheFastCoresAndAddsNoSlowOnes() {
         let t = TweakPreset.run.applyTo(EngineTweaks())
         let r = t.resolve(x6)
         #expect(r.params.threads == 4)
