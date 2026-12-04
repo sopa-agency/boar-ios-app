@@ -51,8 +51,9 @@ struct PressPDFTests {
         return f
     }
 
-    static func picture(_ f: URL, _ n: Int, _ caption: String = "", place: PressDoc.Place = .center, size: (Int, Int)) -> Block {
-        .picture(PressDoc.Picture("pic-\(n)", .drawing, f.path, caption: caption, place: place, width: size.0, height: size.1))
+    static func picture(_ f: URL, _ n: Int, _ caption: String = "", place: PressDoc.Place = .center, size: (Int, Int),
+                        picSize: PressDoc.PicSize = .large) -> Block {
+        .picture(PressDoc.Picture("pic-\(n)", .drawing, f.path, caption: caption, place: place, width: size.0, height: size.1, size: picSize))
     }
 
     /// Five paragraphs of about 70 words each: the long answer of the spacing basket.
@@ -109,6 +110,16 @@ struct PressPDFTests {
                 .answer(answer(12, "Tide pools", answerText)),
                 picture(f.tall, 13, place: .left, size: (384, 512)),
             ])),
+            // Pictures small, medium and large (adam, 27 Nov), centered and beside text.
+            ("sizes", project("Picture sizes", [
+                picture(f.square, 31, "Small", size: (384, 384), picSize: .small),
+                picture(f.square, 32, "Medium", size: (384, 384), picSize: .medium),
+                picture(f.square, 33, "Large", size: (384, 384), picSize: .large),
+                picture(f.tall, 34, "Small, left", place: .left, size: (384, 512), picSize: .small),
+                .answer(answer(31, "Beside a small picture", answerText + "\n\n" + answerText)),
+                picture(f.tall, 35, "Medium, right", place: .right, size: (384, 512), picSize: .medium),
+                .answer(answer(32, "Beside a medium picture", answerText + "\n\n" + answerText)),
+            ])),
             // The same document before and after a layout change (android t9 0735: lines per page, pages): four long
             // answers in paragraphs, one with a list, one followed by a drawing.
             ("spacing", project("Spacing basket", [
@@ -128,7 +139,8 @@ struct PressPDFTests {
         return FileManager.default.fileExists(atPath: u.path) ? u : nil
     }
 
-    @Test func everyProjectCompilesAndOpensAndItsMarkdownHasEveryAnswer() throws {
+    @Test func everyProjectCompilesAndOpensAndItsMarkdownHasEveryAnswer() async  throws {
+        await FontWarmup.ready()
         let f = try Self.files()
         for (name, project) in Self.projects(f) {
             let page = PressPage(project: project, date: "November 5, 2026", version: "2.0.0")
@@ -149,7 +161,8 @@ struct PressPDFTests {
     }
 
     /// t9 0735: the spacing basket was 7 pages before the fuller page (16 pt body, an empty line between paragraphs), 4 after.
-    @Test func theSpacingBasketTakesAFewPagesWithAGapBetweenParagraphsNotAnEmptyLine() throws {
+    @Test func theSpacingBasketTakesAFewPagesWithAGapBetweenParagraphsNotAnEmptyLine() async  throws {
+        await FontWarmup.ready()
         let f = try Self.files()
         defer { try? FileManager.default.removeItem(at: f.dir) }
         let project = try #require(Self.projects(f).first { $0.0 == "spacing" }?.1)
@@ -158,7 +171,8 @@ struct PressPDFTests {
         #expect(doc.pageCount <= 5, "\(doc.pageCount) pages")
     }
 
-    @Test func theTextIsAllThereAndInOrder() throws {
+    @Test func theTextIsAllThereAndInOrder() async  throws {
+        await FontWarmup.ready()
         let f = try Self.files()
         defer { try? FileManager.default.removeItem(at: f.dir) }
         let project = try #require(Self.projects(f).first { $0.0 == "thirty" }?.1)
@@ -179,7 +193,8 @@ struct PressPDFTests {
         #expect(text.contains("• Use a lid") && !text.contains("**"))
     }
 
-    @Test func aLongAnswerFlowsOntoNewPages() throws {
+    @Test func aLongAnswerFlowsOntoNewPages() async  throws {
+        await FontWarmup.ready()
         let f = try Self.files()
         defer { try? FileManager.default.removeItem(at: f.dir) }
         let project = try #require(Self.projects(f).first { $0.0 == "long" }?.1)
@@ -193,7 +208,8 @@ struct PressPDFTests {
         #expect(starts.first?.unit == "selftest-1" && (starts.first?.intoPt ?? 0) > 0)
     }
 
-    @Test func theSwitchesLeaveOutTheDateSourcesAndModelsNeverMadeWithBOAR() throws {
+    @Test func theSwitchesLeaveOutTheDateSourcesAndModelsNeverMadeWithBOAR() async  throws {
+        await FontWarmup.ready()
         let project = PressDoc.Project("p", "T", 0, [.answer(Self.answer(1, "Q1", "A1 [1].", sources: 1))])
         let with = try #require(open(PressPDF.compile(PressPage(project: project, date: "DATE-MARK", version: "v"), fileOf: { _ in nil })))
         let without = try #require(open(PressPDF.compile(PressPage(project: project, date: "DATE-MARK", version: "v",
@@ -205,7 +221,8 @@ struct PressPDFTests {
         #expect(off.components(separatedBy: "DATE-MARK").count - 1 == 1 && off.contains("Made offline with BOAR · DATE-MARK"), "\(off)")
     }
 
-    @Test func aCardPrintsUnderItsAnswer() throws {
+    @Test func aCardPrintsUnderItsAnswer() async  throws {
+        await FontWarmup.ready()
         let card = AnswerCard(.checklist, "Purify water", .steps(["Collect it.", "Boil it.", "Let it cool."]), byModel: true, ticks: [1])
         let project = PressDoc.Project("p", "Cards", 0, [.answer(PressDoc.Answer("m1", "Chat", "How?", "Collect, boil, cool.", card: card))])
         let doc = try #require(open(PressPDF.compile(PressPage(project: project, date: "d", version: "v", cardByModel: "made by the model · checked against the answer"),

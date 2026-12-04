@@ -87,7 +87,8 @@ struct PressEditTests {
 
     private func page(_ b: [Block]) -> PressPage { PressPage(project: PressDoc.Project("p", "Coast", 1, b), date: "25 November 2026", version: "1") }
 
-    @Test func shortTextGoesBesideWholeLongTextContinuesBelow() {
+    @Test func shortTextGoesBesideWholeLongTextContinuesBelow() async {
+        await FontWarmup.ready()
         let short = Block.paragraph(id: "t", text: "Salt dries in the sun.")
         let s = PressPDF.splitBeside(PressPDF.pieces(short, page([short])), room: 200)
         #expect(s.beside.map(\.text) == ["Salt dries in the sun."] && s.below.isEmpty)
@@ -107,7 +108,8 @@ struct PressEditTests {
         #expect(l.beside[0].text == (words as NSString).substring(to: lines[n].start).kotlinTrimEnd())
     }
 
-    @Test func anAnswersPiecesFillTheRoomInOrderAndTheRestGoBelow() {
+    @Test func anAnswersPiecesFillTheRoomInOrderAndTheRestGoBelow() async {
+        await FontWarmup.ready()
         let a = Block.answer(PressDoc.Answer("a", "Chat", "Why is the sea salty?", String(repeating: "Rivers carry salt to the sea. ", count: 30),
                                            heading: "Salt"))
         let pieces = PressPDF.pieces(a, page([a]))

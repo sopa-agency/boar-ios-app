@@ -30,7 +30,8 @@ struct PressSpacingTests {
     }
 
     /// The PDF lays text out paragraph by paragraph (a gap, not an empty line) and so does the paper's beside flow.
-    @Test func thePDFAndThePaperBothLayTextOutParagraphByParagraph() throws {
+    @Test func thePDFAndThePaperBothLayTextOutParagraphByParagraph() async  throws {
+        await FontWarmup.ready()
         let text = "One short line.\n\nTwo short line."
         let project = PressDoc.Project("p", "T", 0, [.paragraph(id: "t1", text: text)])
         let page = PressPage(project: project, date: "d", version: "v")

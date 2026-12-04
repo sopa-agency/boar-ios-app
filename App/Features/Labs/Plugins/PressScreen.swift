@@ -230,6 +230,8 @@ struct PressScreen: View {
                 PressTool(place.0, place.1, on: true, hint: "Tap for the next place") {
                     store.change { $0.place(p.id, p.place.next) }
                 }
+                // Its size (adam, 27 Nov): one button, each tap the next size, its letter on it.
+                PressSizeTool(size: p.size) { store.change { $0.resize(p.id, p.size.next) } }
             }
             PressTool("Remove", "trash", danger: true) { remove(b, i, project.id) }
             PressTool("Close", "xmark") { edit.close() }
@@ -521,6 +523,35 @@ struct PressTool: View {
         .opacity(enabled ? 1 : 0.35)
         .accessibilityLabel(Text(label))
         .accessibilityHint(hint.map { Text($0) } ?? Text(verbatim: ""))
+        .help(Text(label))
+        .frame(maxWidth: 56)
+    }
+}
+
+/// A picture's size as a letter in the action bar (S, M, L): a tap goes to the next one (android `SizeAction`).
+struct PressSizeTool: View {
+    let size: PressDoc.PicSize
+    let action: () -> Void
+
+    private var label: LocalizedStringResource {
+        switch size {
+        case .small: LocalizedStringResource("press.size.small", defaultValue: "Small", comment: "A picture's size; PT is feminine (a imagem)")
+        case .medium: LocalizedStringResource("press.size.medium", defaultValue: "Medium", comment: "A picture's size; PT is feminine (a imagem)")
+        case .large: LocalizedStringResource("press.size.large", defaultValue: "Large", comment: "A picture's size; PT is feminine (a imagem)")
+        }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: size.key.prefix(1).uppercased())
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(.boar(.accent))
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
+        .accessibilityHint(Text("press.size.next"))
         .help(Text(label))
         .frame(maxWidth: 56)
     }

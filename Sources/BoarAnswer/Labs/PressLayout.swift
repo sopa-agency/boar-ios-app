@@ -57,11 +57,11 @@ public enum PressLayout {
         return out
     }
 
-    /// A side picture's box width in a column of `inner` points.
-    public static func sideWidth(_ inner: Double) -> Double { inner * side }
+    /// A side picture's box width in a column of `inner` points: its size's share (Large, 45 %, is how it was).
+    public static func sideWidth(_ inner: Double, _ size: PressDoc.PicSize = .large) -> Double { inner * size.side }
 
     /// The text's width beside a side picture.
-    public static func besideWidth(_ inner: Double) -> Double { inner - sideWidth(inner) - gutter }
+    public static func besideWidth(_ inner: Double, _ size: PressDoc.PicSize = .large) -> Double { inner - sideWidth(inner, size) - gutter }
 
     /// How many lines go beside a picture `height` tall: those whose top is above the picture's bottom (`lineTops` from
     /// the top of the text beside it, in order). The rest continue at the full width.

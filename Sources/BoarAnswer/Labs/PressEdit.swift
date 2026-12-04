@@ -136,8 +136,8 @@ extension PressPDF {
     /// is above `room` (the picture's height and 8 points, from the top of the text) go beside it, at the beside width
     /// (less a note's indent), the rest continue below at the full width. Measured with the PDF's own lines, in points,
     /// so the paper breaks where the PDF does.
-    public static func splitBeside(_ pieces: [Piece], room: Double, indent: Double = 0) -> (beside: [Piece], below: [Piece]) {
-        let width = (PressLayout.besideWidth(PressPaper.inner) - indent).rounded(.towardZero)
+    public static func splitBeside(_ pieces: [Piece], room: Double, indent: Double = 0, size: PressDoc.PicSize = .large) -> (beside: [Piece], below: [Piece]) {
+        let width = (PressLayout.besideWidth(PressPaper.inner, size) - indent).rounded(.towardZero)
         var beside: [Piece] = []
         var below: [Piece] = []
         var y = 0.0

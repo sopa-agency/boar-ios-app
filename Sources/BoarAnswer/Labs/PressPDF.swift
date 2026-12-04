@@ -157,7 +157,7 @@ public enum PressPDF {
                 if case .picture(let pic) = b {
                     if let f = fileOf(pic) {
                         // Empty captions don't print.
-                        p.picture(f, caption: caption(pic))
+                        p.picture(f, caption: caption(pic), size: pic.size)
                         p.gap(PressPaper.gap)
                     }
                 } else {
@@ -166,7 +166,7 @@ public enum PressPDF {
             case .beside(let pic, let text, let left):
                 let f = fileOf(pic)
                 p.begin(pic.id)
-                if let f { p.sidePicture(f, left: left, caption: caption(pic)) }
+                if let f { p.sidePicture(f, left: left, caption: caption(pic), size: pic.size) }
                 if let text { p.begin(text.id); block(p, page, text) }
                 // What follows (a heading above all) starts below the picture.
                 p.endBeside()
@@ -375,7 +375,7 @@ public enum PressPDF {
         private let bottom = PressPaper.h - PressPaper.m
 
         /// A side picture's region: the text beside it is narrower until `bottom`; `left` puts the picture on the left.
-        private struct Beside { let left: Bool; let bottom: Double }
+        private struct Beside { let left: Bool; let bottom: Double; let size: PressDoc.PicSize }
         private var float: Beside?
 
         init?(data: NSMutableData, dry: Bool) {
@@ -461,8 +461,8 @@ public enum PressPDF {
             while start < laid.length {
                 ensurePage()
                 let f = float.flatMap { y < $0.bottom ? $0 : nil }
-                let column = f != nil ? PressLayout.besideWidth(PressPaper.inner) : PressPaper.inner
-                let x0 = f?.left == true ? PressPaper.m + PressLayout.sideWidth(PressPaper.inner) + PressLayout.gutter : PressPaper.m
+                let column = f.map { PressLayout.besideWidth(PressPaper.inner, $0.size) } ?? PressPaper.inner
+                let x0 = f.flatMap { $0.left ? PressPaper.m + PressLayout.sideWidth(PressPaper.inner, $0.size) + PressLayout.gutter : nil } ?? PressPaper.m
                 let width = (column - indent).rounded(.towardZero)
                 let lines = laid.lines(from: start, width: width)
                 guard !lines.isEmpty else { break }
@@ -523,13 +523,13 @@ public enum PressPDF {
             ctx.draw(img, in: CGRect(x: x, y: PressPaper.h - (top + h), width: w, height: h))
         }
 
-        /// A picture on the left or right, PressLayout.sideWidth of the column, its caption under it in the same width;
+        /// A picture on the left or right, PressLayout.sideWidth of the column (its size's share), its caption under it in the same width;
         /// the text that follows goes beside it (`text`).
-        func sidePicture(_ url: URL, left: Bool, caption: (String, Font)?) {
+        func sidePicture(_ url: URL, left: Bool, caption: (String, Font)?, size: PressDoc.PicSize = .large) {
             endBeside()
-            guard let size = imageOrSize(url) else { return }
-            let (img, pw, ph) = size
-            let box = PressLayout.sideWidth(PressPaper.inner)
+            guard let dims = imageOrSize(url) else { return }
+            let (img, pw, ph) = dims
+            let box = PressLayout.sideWidth(PressPaper.inner, size)
             let (w, h) = PictureFit.within(pw, ph, box, PressPaper.pictureMaxH)
             let cap = caption.map { Laid($0.0, $0.1, spacing: 1.1) }
             let capLines = cap?.lines(from: 0, width: box.rounded(.towardZero)) ?? []
@@ -541,15 +541,15 @@ public enum PressPDF {
             let px = left ? x : x + box - w
             drawImage(img, x: px, top: y, w: w, h: h)
             for l in capLines { draw(l, x: x, top: y + h + 4, width: box, center: false) }
-            float = Beside(left: left, bottom: y + total + 8)
+            float = Beside(left: left, bottom: y + total + 8, size: size)
         }
 
         /// A picture centered at the column's width in its own shape, no taller than half a page; its caption under it.
-        func picture(_ url: URL, caption: (String, Font)?) {
+        func picture(_ url: URL, caption: (String, Font)?, size: PressDoc.PicSize = .large) {
             endBeside()
-            guard let size = imageOrSize(url) else { return }
-            let (img, pw, ph) = size
-            let (w, h) = PictureFit.within(pw, ph, PressPaper.inner, PressPaper.pictureMaxH)
+            guard let dims = imageOrSize(url) else { return }
+            let (img, pw, ph) = dims
+            let (w, h) = PictureFit.within(pw, ph, PressPaper.inner * size.center, PressPaper.pictureMaxH * size.center)
             ensurePage()
             if bottom - y < h + (caption != nil ? 24 : 0) { newPage() }
             drawImage(img, x: (PressPaper.w - w) / 2, top: y, w: w, h: h)

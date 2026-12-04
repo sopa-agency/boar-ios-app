@@ -330,7 +330,7 @@ private struct PaperBlock: View {
                 .frame(maxWidth: .infinity, minHeight: s.pt(14))
                 .accessibilityLabel(Text("Divider"))
         case .picture(let p):
-            PaperPicture(picture: p, projectId: page.project.id, dir: dir, s: s, maxW: PressPaper.inner, editing: editing,
+            PaperPicture(picture: p, projectId: page.project.id, dir: dir, s: s, maxW: PressPaper.inner * p.size.center, editing: editing,
                          fresh: fresh, center: true, edit: $edit)
         case .unknown:
             EmptyView()
@@ -408,7 +408,8 @@ private struct PaperPicture: View {
     var body: some View {
         let file = PressStore.fileOf(dir, projectId)(picture)
         let ok = picture.width > 0 && picture.height > 0
-        let (w, h) = PictureFit.within(ok ? picture.width : 1, ok ? picture.height : 1, maxW, PressPaper.pictureMaxH)
+        // A centered picture's height cap follows its size, as in the PDF; beside the text it keeps the page's cap.
+        let (w, h) = PictureFit.within(ok ? picture.width : 1, ok ? picture.height : 1, maxW, center ? PressPaper.pictureMaxH * picture.size.center : PressPaper.pictureMaxH)
         VStack(spacing: 0) {
             Group {
                 if let file {
@@ -484,7 +485,7 @@ private struct PaperBeside: View {
     @Binding var edit: PressEdit
     @State private var picH: CGFloat?
 
-    private var side: Double { PressLayout.sideWidth(PressPaper.inner) }
+    private var side: Double { PressLayout.sideWidth(PressPaper.inner, picture.size) }
 
     private var pictureView: some View {
         PaperPicture(picture: picture, projectId: page.project.id, dir: dir, s: s, maxW: side, editing: edit.editing == picture.id,
@@ -521,7 +522,7 @@ private struct PaperBeside: View {
         let fit = PictureFit.within(ok ? picture.width : 1, ok ? picture.height : 1, side, PressPaper.pictureMaxH).1
         // The picture's height on the paper, back in PDF points, and 8 more (as the PDF's float).
         let room = Double(picH.map { s.k > 0 ? $0 / s.k : fit } ?? fit) + 8
-        let split = PressPDF.splitBeside(PressPDF.pieces(text, page), room: room, indent: note ? 12 : 0)
+        let split = PressPDF.splitBeside(PressPDF.pieces(text, page), room: room, indent: note ? 12 : 0, size: picture.size)
         let selected = edit.selected == text.id
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: gutter) {
