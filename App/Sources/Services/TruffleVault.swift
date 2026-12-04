@@ -15,8 +15,11 @@ import UIKit
 @MainActor
 @Observable
 final class TruffleVault {
-    /// Boarverse's switch (android SharedPreferences "vault" → `experimental.on`), off by default.
+    /// Boarverse's switch (android SharedPreferences "vault" → `experimental.on`), on by default.
     nonisolated static let enabledKey = "vault.experimental.on"
+    /// Whether Settings › Display shows Boarverse's switch (android `SWITCH_SHOWN`). Hidden Nov 28 (adam: "can be hidden.
+    /// on by default", 88fe258b), with Boarverse on for everyone in builds with Labs.
+    nonisolated static let switchShown = false
     private static let log = BoarLog.logger("vault")
 
     private(set) var state: Vault.State
@@ -26,7 +29,8 @@ final class TruffleVault {
     /// The avatar chosen in Settings (android `icon`, stored as `iconId`); nil for BOAR's own.
     private(set) var icon: String?
     /// Boarverse: off, BOAR's own avatar and no messages. Avatars are still counted, so turning it on later finds them
-    /// waiting. Only builds that show Labs can turn it on, like Android's EXPERIMENTAL_FEATURES.
+    /// waiting. Only builds that show Labs have it, like Android's EXPERIMENTAL_FEATURES; there it's on while the switch
+    /// is hidden, and the saved choice (on by default) once it's shown again (`isOn`).
     private(set) var enabled: Bool
 
     @ObservationIgnored private let settings: AppSettings
@@ -45,12 +49,12 @@ final class TruffleVault {
         #endif
         let state = Vault.fromJson(settings.truffleVault)
         _state = state
-        var on = AppPaths.defaults.bool(forKey: Self.enabledKey)
+        var on = Self.isOn(stored: AppPaths.defaults.object(forKey: Self.enabledKey) as? Bool)
         #if DEBUG
         // -uiBoarverse YES: on for captures and UI tests, without storing it.
-        if DebugLaunch.boarverse { on = true }
+        if DebugLaunch.boarverse { on = Self.available }
         #endif
-        _enabled = LabsBuild.experimental && on
+        _enabled = on
         var icon = settings.iconId
         #if DEBUG
         if let debug = DebugLaunch.icon { icon = debug }
@@ -62,9 +66,18 @@ final class TruffleVault {
     /// The avatar in the mascot's place: the equipped one while Boarverse is on, else nil (BOAR's own).
     var equipped: String? { enabled ? icon : nil }
 
+    /// Boarverse at launch (android `_enabled`): builds with Labs only; on while the switch is hidden, else the saved
+    /// choice, on when there's none. Never in BOAR Simple, which has no avatars (as before 88fe258b, when it was off).
+    nonisolated static func isOn(stored: Bool?) -> Bool {
+        available && (!switchShown || (stored ?? true))
+    }
+
+    /// Builds that have Boarverse at all: Labs builds of the full app.
+    nonisolated static var available: Bool { LabsBuild.experimental && !Edition.isSimple }
+
     func setEnabled(_ on: Bool) {
         DebugLog.settingChanged("vault.experimental", old: enabled, new: on)
-        enabled = on && LabsBuild.experimental
+        enabled = Self.available && (on || !Self.switchShown)
         AppPaths.defaults.set(on, forKey: Self.enabledKey)
         if !enabled { fresh = [] }
         applyIcon()
@@ -75,7 +88,8 @@ final class TruffleVault {
     func erase() {
         state = Vault.State()
         fresh = []
-        enabled = false
+        // As a fresh install starts (Android restarts after clearing its data): Boarverse as `isOn` has it with no choice.
+        enabled = Self.isOn(stored: nil)
         askedStore = false
         settings.truffleVault = nil
         AppPaths.defaults.removeObject(forKey: Self.enabledKey)

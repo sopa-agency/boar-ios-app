@@ -3,11 +3,11 @@ import SwiftUI
 
 /// Display & theme (android SettingsScreen): the theme (System plus Android's picker: Campfire, Moonlight, and Boar
 /// Avatars' while Boarverse is on), the Boar Avatar strip while Boarverse is on (android `AvatarPicker`, under the
-/// theme; no section of its own), speed while answering, and haptics from Explorer.
+/// theme; no section of its own), haptics, speed while answering, and the Boarverse switch while it's shown (android
+/// 2.1.0: here, no Experimental section any more; hidden since Nov 28, 88fe258b, with Boarverse on).
 struct SettingsDisplaySection: View {
     @Environment(AppModel.self) private var model
     let bridge: SettingsBridge
-    let profile: UserProfile
 
     var body: some View {
         let vault = model.services?.vault
@@ -20,19 +20,24 @@ struct SettingsDisplaySection: View {
                 SettingsLabel("Theme", symbol: Symbols.theme)
             }
             .pickerStyle(.menu)
-            if let vault, vault.enabled, SettingsPart.avatars.shown(in: profile) {
+            if let vault, vault.enabled {
                 AvatarPicker(vault: vault)
             }
+            #if !os(macOS)
+            Toggle(isOn: bridge.binding({ $0.hapticsEnabled }, { $0.hapticsEnabled = $1 })) {
+                SettingsLabel("Haptics", symbol: "hand.tap.fill")
+            }
+            #endif
             Toggle(isOn: bridge.binding({ $0.showLiveSpeed }, { $0.showLiveSpeed = $1 })) {
                 SettingsLabel("Show speed while answering", symbol: "speedometer")
             }
-            #if !os(macOS)
-            if SettingsPart.haptics.shown(in: profile) {
-                Toggle(isOn: bridge.binding({ $0.hapticsEnabled }, { $0.hapticsEnabled = $1 })) {
-                    SettingsLabel("Haptics", symbol: "hand.tap.fill")
+            // Boarverse: Boar Avatars to unlock and wear; the switch is hidden and Boarverse on since Nov 28 (adam).
+            if let vault, TruffleVault.switchShown, TruffleVault.available {
+                Toggle(isOn: Binding(get: { vault.enabled }, set: { vault.setEnabled($0) })) {
+                    SettingsLabel("Boarverse", symbol: Symbols.avatars)
                 }
+                .accessibilityIdentifier("settings.boarverse")
             }
-            #endif
         } header: {
             BoarHeader {
                 Text("Display & Theme")
@@ -41,6 +46,9 @@ struct SettingsDisplaySection: View {
             BoarFooter {
                 Text("System follows your \(Platform.deviceNoun)'s appearance: Moonlight when dark, Paper when light.")
                 Text("Tokens per second, at the top of the chat while BOAR writes.")
+                if vault != nil, TruffleVault.switchShown, TruffleVault.available {
+                    Text("Unlock boar avatars as you use BOAR and wear them in the chat; some unlock new themes.")
+                }
                 // android ThemePicker: how many themes Boar Avatars still keeps closed.
                 if let vault, vault.enabled {
                     // The themes the menu lists (all but System), so a current one outside them (Paper from an older
@@ -56,8 +64,8 @@ struct SettingsDisplaySection: View {
     }
 }
 
-/// The Boar Avatar row (android `AvatarPicker`): BOAR's own, the one worn and the latest unlocked (`AvatarStrip`), and a
-/// last box, "All ›", that opens the Boar Avatars page.
+/// The Boar Avatar row (android `AvatarPicker`): BOAR's own, the one worn and the latest unlocked (`AvatarStrip`, ten in
+/// all), and a last box, "All ›", that opens the Boar Avatars page; the row scrolls sideways.
 private struct AvatarPicker: View {
     let vault: TruffleVault
     @Environment(\.palette) private var palette
@@ -74,11 +82,14 @@ private struct AvatarPicker: View {
                 .boarText("ui.caption")
                 .fontWeight(.semibold)
                 .foregroundStyle(.boar(.secondary))
-            HStack(spacing: 8) {
-                ForEach(strip, id: \.self) { avatar($0) }
-                all
+            // Up to ten avatars and All, in a row that scrolls sideways (adam, 27 Nov; android 2fd000e0).
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(strip, id: \.self) { avatar($0) }
+                    all
+                }
+                .padding(.vertical, 3)
             }
-            .padding(.vertical, 3)
             // Android's notes; the iOS menu has no boar, and iOS changes the app icon at once (with its own alert).
             Text(TruffleVault.launcherIcons ? "Changes the boar in the chat and the app icon." : "Changes the boar in the chat.")
                 .boarText("ui.subtext")

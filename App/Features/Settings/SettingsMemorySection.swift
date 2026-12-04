@@ -2,7 +2,9 @@ import BoarAnswer
 import BoarCore
 import SwiftUI
 
-/// Chats (android's memory section): titles, long chats' older turns, how many saved chats to keep, and clearing them.
+/// Chats (android 2.1.0 `native.settings.chats`): titles, long chats' older turns, how many saved chats to keep, and
+/// clearing them. How many recent turns stay word for word is a builder's row: Advanced (android: Device setup).
+/// "Ask Before Deleting a Chat" stays on iOS (Android has Undo instead).
 struct SettingsMemorySection: View {
     @Environment(AppModel.self) private var model
     let services: BoarServices
@@ -27,25 +29,21 @@ struct SettingsMemorySection: View {
     var body: some View {
         Section {
             // The switches together, the choices under them (android ffaf3352).
-            Toggle(isOn: bridge.binding({ $0.autoGenerateTitles }, { $0.autoGenerateTitles = $1 })) {
-                SettingsLabel("Generate Chat Titles", symbol: "character.cursor.ibeam")
-            }
+            // Summaries first, then titles, as android 2.1.0's Chats.
             Toggle(isOn: bridge.binding({ $0.autoSummarize }, { $0.autoSummarize = $1 })) {
                 SettingsLabel("Summarize Older Turns", symbol: "text.append")
+            }
+            Toggle(isOn: bridge.binding({ $0.autoGenerateTitles }, { $0.autoGenerateTitles = $1 })) {
+                SettingsLabel("Generate Chat Titles", symbol: "character.cursor.ibeam")
             }
             Toggle(isOn: bridge.binding({ $0.confirmChatDelete }, { $0.confirmChatDelete = $1 })) {
                 SettingsLabel("Ask Before Deleting a Chat", symbol: "trash.fill")
             }
-            Stepper(value: bridge.binding({ $0.historyTurnThreshold }, { $0.historyTurnThreshold = $1 }), in: 2...12, step: 2) {
-                Text("Keep \(bridge.read { $0.historyTurnThreshold }) Recent Turns")
-                    .monospacedDigit()
-            }
-            .disabled(!bridge.read { $0.autoSummarize })
             Picker(selection: limit) {
                 Text("All Chats").tag(AppSettings.keepAllChats)
                 ForEach([5, 10, 25, 50], id: \.self) { Text(verbatim: "\($0)").tag($0) }
             } label: {
-                SettingsLabel("Saved Chats to Keep", symbol: "tray.full.fill")
+                SettingsLabel("Chats to Keep", symbol: "tray.full.fill")
             }
             .pickerStyle(.menu)
             SettingsClearChatsRows(services: services)

@@ -70,7 +70,7 @@ import Testing
         s.pinSalt = "salt"; s.pinWrapped = "wrapped"
         s.languageId = "pt"; s.customSystemPrompt = "Be brief."
         s.themeId = "campfire"; s.personalityId = "succinct"; s.deepResearchMode = true; s.maxTokensChoice = 2048
-        s.fontScale = "large"; s.showLiveStats = false; s.researchBannerHidden = true
+        s.fontScale = "large"; s.showLiveStats = true; s.researchBannerHidden = true
         s.engineTweaks = EngineTweaks(threads: 2)
         s.resetPreferences()
         let again = AppSettings(store: JSONFileKeyValueStore(url: f))
@@ -78,7 +78,7 @@ import Testing
         #expect(again.pinSalt == "salt"); #expect(again.pinWrapped == "wrapped")
         #expect(again.languageId == "pt"); #expect(again.customSystemPrompt == "Be brief.")
         #expect(again.themeId == nil); #expect(again.personalityId == nil); #expect(again.maxTokensChoice == nil)
-        #expect(!again.deepResearchMode); #expect(again.showLiveStats); #expect(!again.researchBannerHidden)
+        #expect(!again.deepResearchMode); #expect(!again.showLiveStats); #expect(!again.researchBannerHidden)
         #expect(again.fontScale == "standard")
         #expect(again.engineTweaks == EngineTweaks())
     }

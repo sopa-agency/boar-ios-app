@@ -54,10 +54,4 @@ struct LabDefaultsTests {
         #expect(!LabDefaults.userChoseOn(labsOn: false, stored: [true]))
         #expect(!LabDefaults.userChoseOn(labsOn: true, stored: [nil, false]))
     }
-
-    @Test func onlyProManagesLabs() {
-        #expect(!LabDefaults.managementShown(.simple))
-        #expect(!LabDefaults.managementShown(.explorer))
-        #expect(LabDefaults.managementShown(.pro))
-    }
 }

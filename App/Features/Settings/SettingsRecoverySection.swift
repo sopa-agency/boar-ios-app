@@ -1,8 +1,9 @@
 import BoarCore
 import SwiftUI
 
-/// Start over (android RecoverySection): run setup again, reset the settings (setup opens again), erase
-/// everything. Clearing the chats lives with the chats.
+/// Start over (android RecoverySection): run setup again, reset the settings (setup opens again), erase everything. One row
+/// each, the button on the right (android f5cc85bd); each that changes something asks first. Clearing the chats lives with
+/// the chats.
 struct SettingsRecoverySection: View {
     @Environment(AppModel.self) private var model
     let services: BoarServices
@@ -15,33 +16,23 @@ struct SettingsRecoverySection: View {
 
     var body: some View {
         Section {
-            Button(action: model.reopenSetup) {
-                Label("Run Setup Again", icon: Symbols.retry)
-                    .foregroundStyle(.boar(.link))
+            SettingsActionRow("Onboarding", note: Text("Run the first-time setup again: scan the \(Platform.deviceNoun), pick a model.")) {
+                SettingsRowButton("Launch", action: model.reopenSetup)
+                    .accessibilityIdentifier("settings.onboarding")
             }
-            #if os(macOS)
-            .buttonStyle(.plain)
-            #endif
-            Button(role: .destructive) {
-                confirmReset = true
-            } label: {
-                Label("Reset Settings", systemImage: "arrow.uturn.backward")
-                    .foregroundStyle(.boar(.link))
+            // Defaults back without the multi-GB re-download Delete All Data costs.
+            SettingsActionRow("Reset Settings", note: Text("Display, answer style and engine back to defaults. Models, chats and the lock stay.")) {
+                SettingsRowButton("Reset") { confirmReset = true }
+                    .accessibilityIdentifier("settings.reset")
             }
-            Button(role: .destructive) {
-                confirmPurge = true
-            } label: {
-                Label(purging ? "Erasing…" : "Erase All Data", systemImage: "xmark.bin")
-                    .foregroundStyle(.boar(.danger))
+            SettingsActionRow("Delete All Data", note: purging ? Text("Erasing…") : Text("Models, search indexes and chats. The app starts over.")) {
+                SettingsRowButton("Delete", danger: true) { confirmPurge = true }
+                    .disabled(purging || answering)
+                    .accessibilityIdentifier("settings.deleteAll")
             }
-            .disabled(purging || answering)
         } header: {
             BoarHeader {
                 Text("Start Over")
-            }
-        } footer: {
-            BoarFooter {
-                Text("Run Setup Again checks your models and library. Reset Settings and Erase All Data reopen setup.")
             }
         }
         .confirmationDialog("Reset all settings?", isPresented: $confirmReset, titleVisibility: .visible) {

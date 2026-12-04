@@ -400,13 +400,6 @@ final class Labs {
         defaults.set(recent, forKey: "labs.recent")
     }
 
-    /// Default-on plugins this install never switched: on because of the update (the one-time note names them).
-    var turnedOnByUpdate: [any LabPlugin] {
-        guard labsOn else { return [] }
-        let ids = LabDefaults.turnedOnByUpdate(ids: visible.compactMap(opened).map(\.id), stored: { stored[$0] })
-        return ids.compactMap(byId)
-    }
-
     func revealed(_ id: String) -> Bool { revealedIds.contains(id) }
     func reveal(_ id: String) { revealedIds.insert(id) }
     /// Leaving Boar Labs covers every leaked tile again; ten-odd taps reveal it again.

@@ -52,6 +52,8 @@ final class BoarServices: @unchecked Sendable {
         self.filesDir = filesDir
         let settings = AppSettings(store: UserDefaultsKeyValueStore(defaults: AppPaths.defaults))
         self.settings = settings
+        // 2.1.0 has no profiles: the one-time migration, before anything reads a setting (android 44bb63d0).
+        settings.retireProfiles()
         DebugLog.start(settings: settings)
         baseCatalog = try Catalog.bundled()
         var personalities = try Personalities.bundled()
@@ -106,6 +108,19 @@ final class BoarServices: @unchecked Sendable {
 
     /// The built-in catalog plus the models added from Hugging Face (listed after it, never twice).
     var catalog: Catalog { catalogLock.withLock { $0 } ?? baseCatalog }
+
+    /// An engine setting changed (Engine Tweaks, Settings' Reset to Auto): the model reloads with it on the next answer
+    /// (android `reloadForTweaks`, 5707a9f8). An answer being written stops first, so the unload doesn't cut it
+    /// mid-sentence. Marked on the host first, so a model an answer kept (or one that wouldn't stop) reloads at the next
+    /// load that finds it idle (android BOAR-97). A task of its own: leaving the page that made the change doesn't cancel it.
+    func reloadForTweaks() {
+        let host = self.host
+        let answers = self.answers
+        host.settingsChanged()
+        Task {
+            if await answers.stopAndWait() { await host.unload(onlyIfIdle: true) }
+        }
+    }
 
     /// A source under an answer, read whole from the phone (SourceArticle): the pack article or the user's file. Nil
     /// when its pack or collection is gone. Database work: call it off the main actor.

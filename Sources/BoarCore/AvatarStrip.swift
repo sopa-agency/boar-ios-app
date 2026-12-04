@@ -2,9 +2,9 @@ import Foundation
 
 /// The avatars Settings → Display & theme shows (android `AvatarStrip`, adam 23 Nov: Boar Avatars merged into it, "limit
 /// it to some avatars and on the last box we open the page"): the plain BOAR first, the one being worn, then the latest
-/// unlocked, `max` in all. nil stands for the plain BOAR. Pure.
+/// unlocked, `max` in all (10 since adam, 27 Nov; the row scrolls). nil stands for the plain BOAR. Pure.
 public enum AvatarStrip {
-    public static let max = 4
+    public static let max = 10
 
     /// `unlocked`: id to when it was unlocked; `known`: the ids that have art; `equipped`: the one worn, nil for BOAR.
     public static func pick(unlocked: [String: Int64], known: some Collection<String>, equipped: String?, max: Int = AvatarStrip.max) -> [String?] {

@@ -1,8 +1,8 @@
 import BoarCore
 import SwiftUI
 
-/// Clear Chat History (android SettingsScreen ClearChats, in the chats section since profiles): deletes every saved chat,
-/// keeps models, documents and settings; the Press basket only when asked.
+/// Chat history (android SettingsScreen ClearChats, f5cc85bd's row pattern): deletes every saved chat, keeps models,
+/// documents and settings; the Press basket only when asked. The note says when it's done.
 struct SettingsClearChatsRows: View {
     @Environment(AppModel.self) private var model
     let services: BoarServices
@@ -12,20 +12,12 @@ struct SettingsClearChatsRows: View {
     private var answering: Bool { model.chat?.isAnswering ?? false }
 
     var body: some View {
-        Button(role: .destructive) {
-            confirmClear = true
-        } label: {
-            // Android's LinkButton: danger until it's done, then the link color (SettingsScreen.kt ClearChats).
-            Label {
-                cleared ? Text("Chat History Cleared") : Text("Clear Chat History")
-            } icon: {
-                // The title names the button; the glyph stays out of VoiceOver (not "boar.delete").
-                (cleared ? Symbols.active : Symbols.delete).image.decorativeIcon()
-            }
-                .foregroundStyle(.boar(cleared ? .link : .danger))
-                .contentTransition(.symbolEffect(.replace))
+        SettingsActionRow("Chat History", note: cleared ? Text("Chat History Cleared") : Text("Deletes every saved chat. Asks first.")) {
+            // Android's RowButton: danger until it's done (SettingsScreen.kt ClearChats).
+            SettingsRowButton("Delete", danger: !cleared) { confirmClear = true }
+                .disabled(cleared || answering)
+                .accessibilityIdentifier("settings.clearHistory")
         }
-        .disabled(cleared || answering)
         .sensoryFeedback(.success, trigger: cleared) { _, new in new }
         .onAppear { cleared = false }
         .task {

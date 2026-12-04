@@ -3,8 +3,8 @@ import Foundation
 /// One-tap sets of `EngineTweaks`. Picking one sets every knob it names; changing any knob by hand afterwards makes it Custom.
 /// The CPU build is the device's own choice and no preset touches it.
 ///
-/// Boar's Path is Auto. The others lean one way from it: more threads is not more power on big.LITTLE-style chips, so
-/// Run Boar Run keeps Auto's threads on the fast cores and spends the rest (bigger prompt batches, no time limit) instead.
+/// Balanced (Auto) is Auto. The others lean one way from it: more threads is not more power on big.LITTLE-style chips, so
+/// Fastest keeps Auto's threads on the fast cores and spends the rest (bigger prompt batches, no time limit) instead.
 public enum TweakPreset: String, Sendable, CaseIterable {
     /// Fastest answers: pinned to the fast cores, bigger prompt batches, weights locked in RAM, no time limit.
     case run

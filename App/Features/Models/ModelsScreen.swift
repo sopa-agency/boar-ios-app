@@ -156,7 +156,7 @@ struct ModelsScreen: View {
     @ViewBuilder private var listContent: some View {
         if let missing = missingSearchModel {
             Section {
-                Label("The search model (\(missing)) isn't on this \(Platform.deviceNoun), so answers can't use your library. Run Setup Again in Settings.", icon: Symbols.caution)
+                Label("The search model (\(missing)) isn't on this \(Platform.deviceNoun), so answers can't use your library. Run setup again: Settings → Start Over.", icon: Symbols.caution)
                     .foregroundStyle(.boar(.warning))
             }
         }

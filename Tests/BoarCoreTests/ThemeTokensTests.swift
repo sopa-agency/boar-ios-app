@@ -113,8 +113,8 @@ struct ThemeTokensTests {
 
     @Test func typeScalesMatchKotlin() throws {
         let type = try #require(Self.fixture["type"] as? [String: [String: [String: Any]]])
-        #expect(Set(type.keys) == Set(TypeTokens.scales))
-        for scale in TypeTokens.scales {
+        #expect(Set(type.keys) == ["standard"])   // one base set since 910c59a4
+        for scale in ["standard"] {
             let expected = try #require(type[scale])
             let ours = TypeTokens.specs(scale)
             #expect(Set(ours.keys) == Set(expected.keys), "\(scale) style names differ")
@@ -140,29 +140,18 @@ struct ThemeTokensTests {
         #expect(BrandType.familyFor(nil, weight: 700) == (.lexend700, false))
     }
 
-    @Test func scaledSizes() {
-        #expect(BrandType.scaledSize(9.25) == 12)
-        #expect(BrandType.scaledSize(11) == 12)
-        #expect(BrandType.scaledSize(11.5) == 16)
-        #expect(BrandType.scaledSize(12) == 13)
-        #expect(BrandType.scaledSize(13) == 14)
-        #expect(BrandType.scaledSize(15) == 16)
-        #expect(BrandType.scaledSize(16) == 16)
-        #expect(BrandType.scaledSize(24) == 24)
-    }
-
-    /// Worked by hand from Theme.kt's brandStyle (Float math, Math.round).
+    /// Worked by hand from Theme.kt's brandStyle (TypeScale size; line height from the Standard ratio, Math.round).
     @Test func resolvedStyles() throws {
         let body = try #require(BrandType.style("ui.body", scale: "standard"))
         #expect(body.size == 16 && body.lineHeight == 24 && body.face == .lexend400 && !body.tabular)
         let monoMd = try #require(BrandType.style("mono.md", scale: "compact"))
         #expect(monoMd.size == 14 && monoMd.lineHeight == 19 && monoMd.face == .lexend600 && monoMd.tabular)
         let headline = try #require(BrandType.style("ui.headline", scale: "large"))
-        #expect(headline.size == 32 && headline.lineHeight == 40 && headline.face == .baloo800 && headline.letterSpacing == -0.3)
+        #expect(headline.size == 29 && headline.lineHeight == 36 && headline.face == .baloo800 && headline.letterSpacing == -0.3)
         let title = try #require(BrandType.style("ui.title", scale: nil))
         #expect(title.size == 16 && title.lineHeight == 22 && title.face == .baloo700)
         let micro = try #require(BrandType.style("ui.micro", scale: "large"))
-        #expect(micro.size == 19 && micro.lineHeight == 25)   // 11.5 → 16 × 1.2 = 19.2; 15 × 19 / 11.5 = 24.8
+        #expect(micro.size == 14 && micro.lineHeight == 18)   // 11 × 1.2 = 13.2 → 14 (up at Large); 13 × 14 / 10 = 18.2
         #expect(BrandType.style("ui.nope", scale: nil) == nil)
     }
 }

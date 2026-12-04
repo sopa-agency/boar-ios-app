@@ -153,21 +153,11 @@ final class SmokeUITests: BoarUITestCase {
     // MARK: Settings
 
     func testSettings() {
-        // Pro shows every part of Settings (a new install is Starter).
-        launch(["-uiProfile", "pro"])
+        launch()
         openMenu()
         tap(button("Settings"), "Settings")
         XCTAssertTrue(app.navigationBars[L("Settings")].waitForExistence(timeout: 5), "Settings didn't open")
         auditLabels("settings")
-
-        // Answers: the style list pushes, and back; the length menu.
-        tap(anything("Answer Style"), "Answer Style row")
-        auditLabels("settings answer style")
-        goBack()
-        tap(menuButton("Answer Length"), "Answer Length")
-        menuItem("Auto").tap()
-        assertRunning()
-        flipTwice("Deep Research")
 
         // Chats, display, privacy, voice.
         for name in ["Generate Chat Titles", "Summarize Older Turns", "Ask Before Deleting a Chat", "Haptics"] {
@@ -182,10 +172,16 @@ final class SmokeUITests: BoarUITestCase {
         assertRunning()
         auditLabels("settings after theme")
 
-        // Advanced (Pro) and everything under it.
+        // Advanced and everything under it: the engine, answering, memory and diagnostics rows.
         tap(anything("Advanced"), "Advanced")
         XCTAssertTrue(app.navigationBars[L("Advanced")].waitForExistence(timeout: 5))
         auditLabels("advanced")
+        tap(menuButton("Answer Length"), "Answer Length")
+        menuItem("Auto").tap()
+        assertRunning()
+        for name in ["Adaptive Routing", "Free Memory When I Leave BOAR", "Show Technical Details"] {
+            flipTwice(name)
+        }
         tap(anything("Engine"), "Engine")
         auditLabels("engine choice")
         goBack()
@@ -201,10 +197,8 @@ final class SmokeUITests: BoarUITestCase {
         goBack()
         goBack()
 
-        // Experimental, on the Settings page: Pro's moved rows and the switches.
-        for name in ["Show Technical Details", "Free Memory When I Leave BOAR", "Adaptive Routing", "Plugins"] {
-            flipTwice(name)
-        }
+        // Plugins, on the Settings page.
+        flipTwice("Plugins")
 
         // About, to its end.
         tap(anything("About BOAR"), "About BOAR")
@@ -215,8 +209,8 @@ final class SmokeUITests: BoarUITestCase {
         goBack()
 
         // The destructive actions: each one asks first; cancel them all.
-        for name in ["Clear Chat History", "Reset Settings", "Erase All Data"] {
-            tap(button(name), name)
+        for name in ["settings.clearHistory", "settings.reset", "settings.deleteAll"] {
+            tap(app.buttons[name].firstMatch, name)
             XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 3) || app.alerts.firstMatch.exists,
                           "\(name) didn't ask first")
             cancelDialog()

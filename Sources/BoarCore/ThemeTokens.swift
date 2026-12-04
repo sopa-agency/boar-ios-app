@@ -173,23 +173,6 @@ public struct TextSpec: Sendable, Hashable {
 public enum TypeTokens {
     public static let scales = ["compact", "standard", "large"]
 
-    public static let compact: [String: TextSpec] = [
-        "mono.xs": TextSpec("monospace", 9.25, 13, 400, 0.5),
-        "mono.sm": TextSpec("monospace", 10.875, 14.5, 400, 0.25),
-        "mono.base": TextSpec("monospace", 11.5, 16, 400, nil),
-        "mono.md": TextSpec("monospace", 13.5, 18, 600, nil),
-        "mono.lg": TextSpec("monospace", 16.5, 22, 700, nil),
-        "ui.micro": TextSpec("sans-serif", 9.25, 12, 600, nil),
-        "ui.caption": TextSpec("sans-serif", 10, 13.5, 500, nil),
-        "ui.subtext": TextSpec("sans-serif", 11, 14, 400, nil),
-        "ui.body": TextSpec("sans-serif", 12.5, 19, 400, nil),
-        "ui.bodyLg": TextSpec("sans-serif", 13.5, 20, 400, nil),
-        "ui.titleSm": TextSpec("display", 12.5, 16, 700, nil),
-        "ui.title": TextSpec("display", 14.5, 20, 700, nil),
-        "ui.titleLg": TextSpec("display", 18.5, 24, 800, nil),
-        "ui.headline": TextSpec("display", 22.5, 28, 900, -0.3),
-    ]
-
     public static let standard: [String: TextSpec] = [
         "mono.xs": TextSpec("monospace", 10, 14, 400, 0.5),
         "mono.sm": TextSpec("monospace", 12, 16, 400, 0.25),
@@ -207,29 +190,43 @@ public enum TypeTokens {
         "ui.headline": TextSpec("display", 24, 30, 900, -0.3),
     ]
 
-    public static let large: [String: TextSpec] = [
-        "mono.xs": TextSpec("monospace", 11.5, 16, 400, 0.5),
-        "mono.sm": TextSpec("monospace", 14.25, 19, 400, 0.25),
-        "mono.base": TextSpec("monospace", 16, 22, 400, nil),
-        "mono.md": TextSpec("monospace", 18, 24, 600, nil),
-        "mono.lg": TextSpec("monospace", 21, 28, 700, nil),
-        "ui.micro": TextSpec("sans-serif", 11.5, 15, 600, nil),
-        "ui.caption": TextSpec("sans-serif", 13.25, 18, 500, nil),
-        "ui.subtext": TextSpec("sans-serif", 15, 20, 400, nil),
-        "ui.body": TextSpec("sans-serif", 17, 25, 400, nil),
-        "ui.bodyLg": TextSpec("sans-serif", 18, 26, 400, nil),
-        "ui.titleSm": TextSpec("display", 17, 22, 700, nil),
-        "ui.title": TextSpec("display", 19, 26, 700, nil),
-        "ui.titleLg": TextSpec("display", 23, 30, 800, nil),
-        "ui.headline": TextSpec("display", 27, 34, 900, -0.3),
-    ]
+    /// One base set (Standard) since 910c59a4: TypeScale sizes it at every text size (the compact/large sets were
+    /// scaled twice). `scale` is kept for the callers; every scale reads Standard.
+    public static func specs(_ scale: String?) -> [String: TextSpec] { standard }
+}
 
-    public static func specs(_ scale: String?) -> [String: TextSpec] {
+/// BOAR's text sizes in points at each Settings text size (Android engine/ui/TypeScale.kt, 910c59a4; adam, 1 Dec). One
+/// base set (Standard) times the text-size factor, rounded away from Standard (up at Large, down at Compact), never under
+/// `floor`. Before, a floor ran before the factor on token sets that were already scaled, so Large was scaled twice and
+/// the small styles collapsed onto the body.
+public enum TypeScale {
+    public static let floor = 11
+
+    /// Standard sizes: body 16, subtext 14, caption 12, micro 11; titles and mono as the app showed them at Standard.
+    private static let base: [String: Int] = [
+        "ui.micro": 11, "ui.caption": 12, "ui.subtext": 14, "ui.body": 16, "ui.bodyLg": 17,
+        "ui.titleSm": 16, "ui.title": 16, "ui.titleLg": 20, "ui.headline": 24,
+        "mono.xs": 12, "mono.sm": 13, "mono.base": 14, "mono.md": 16, "mono.lg": 18,
+    ]
+    public static var styles: Set<String> { Set(base.keys) }
+
+    public static func factor(_ scale: String?) -> Float {
         switch scale {
-        case "compact": compact
-        case "large": large
-        default: standard
+        case "compact": 0.9
+        case "large": 1.2
+        default: 1
         }
+    }
+
+    /// `style`'s size at `scale`; an unknown style is 16 (the body) at Standard.
+    public static func size(_ style: String, scale: String?) -> Int {
+        let scaled = Float(base[style] ?? 16) * factor(scale)
+        let rounded: Float = switch scale {
+        case "large": (scaled - 1e-4).rounded(.up)
+        case "compact": (scaled + 1e-4).rounded(.down)
+        default: scaled
+        }
+        return max(floor, Int(rounded))
     }
 }
 
@@ -265,23 +262,8 @@ public enum BrandType {
         return (face, mono)
     }
 
-    /// scaledSize: the new UI's scale (body 16, nothing under 12); titles keep their size.
-    public static func scaledSize(_ size: Float) -> Float {
-        if size <= 11 { return 12 }
-        if size == 12 { return 13 }
-        if size == 13 { return 14 }
-        if size <= 15 { return 16 }
-        return size
-    }
-
     /// fontScaleFactor: the Settings text size.
-    public static func factor(_ scale: String?) -> Float {
-        switch scale {
-        case "compact": 0.9
-        case "large": 1.2
-        default: 1
-        }
-    }
+    public static func factor(_ scale: String?) -> Float { TypeScale.factor(scale) }
 
     /// A resolved text style: point size, line height and tracking in points.
     public struct Style: Sendable, Hashable {
@@ -293,10 +275,11 @@ public enum BrandType {
         public let letterSpacing: Float?
     }
 
-    /// brandStyle for a TextSpec at a text-size setting.
-    public static func style(_ spec: TextSpec, scale: String?) -> Style {
+    /// brandStyle for style `name` at a text-size setting: its size from TypeScale (Standard × the factor, the floor after
+    /// it; 910c59a4), its family, weight and line-height ratio from the Standard token `spec`.
+    public static func style(_ name: String, spec: TextSpec, scale: String?) -> Style {
         let (face, tabular) = familyFor(spec.family, weight: spec.weight)
-        let size = roundToInt(scaledSize(spec.size) * factor(scale))
+        let size = TypeScale.size(name, scale: scale)
         let line = spec.lineHeight.map { lh in
             spec.size > 0 ? roundToInt(lh * Float(size) / spec.size) : roundToInt(lh)
         }
@@ -305,7 +288,7 @@ public enum BrandType {
 
     /// The named style ("ui.body", "mono.sm") at a text-size setting; nil for an unknown name.
     public static func style(_ name: String, scale: String?) -> Style? {
-        TypeTokens.specs(scale)[name].map { style($0, scale: scale) }
+        TypeTokens.standard[name].map { style(name, spec: $0, scale: scale) }
     }
 
     /// Kotlin's Float.roundToInt (Math.round: half up).

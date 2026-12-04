@@ -104,9 +104,9 @@ final class AppModel {
     private var boarverse: Bool { services?.vault.enabled ?? Self.launchBoarverse }
     private static let launchBoarverse: Bool = {
         #if DEBUG
-        if DebugLaunch.boarverse { return LabsBuild.experimental }
+        if DebugLaunch.boarverse { return TruffleVault.available }
         #endif
-        return LabsBuild.experimental && AppPaths.defaults.bool(forKey: TruffleVault.enabledKey)
+        return TruffleVault.isOn(stored: AppPaths.defaults.object(forKey: TruffleVault.enabledKey) as? Bool)
     }()
 
     /// BOAR Simple offers System, Light and Dark: any other stored theme shows as System.
@@ -209,16 +209,6 @@ final class AppModel {
                 _ = await services.syncBoarPack()
                 services.warmUpSearch()
             }
-            Self.migrateTechnicalDetails(services)
-            // The install's profile, once: from what the user changed (a lab counts only while Boar Labs is on).
-            let labs = Labs.shared
-            services.settings.settleProfile(
-                anyLabOn: LabDefaults.userChoseOn(labsOn: labs.labsOn, stored: labs.all.map { labs.storedChoice($0.id) }),
-                boarverseOn: services.vault.enabled)
-            #if DEBUG
-            if let p = DebugLaunch.profile.flatMap(UserProfile.of) { services.settings.userProfile = p }
-            if DebugLaunch.profileNote { services.settings.profileNotePending = true }
-            #endif
             #if DEBUG
             await DemoSeed.run(services: services)
             if let remote = DebugLaunch.remote {
@@ -268,16 +258,6 @@ final class AppModel {
         } catch {
             phase = .failed(error.localizedDescription)
         }
-    }
-
-    /// This build starts with technical details hidden (speeds, token counts, match scores), once: a lay user sees plain
-    /// answers; Settings → Advanced → Show Technical Details turns them back on. The engine's default is untouched.
-    private static func migrateTechnicalDetails(_ services: BoarServices) {
-        let key = "ui.techDetailsOff.v1"
-        let defaults = AppPaths.defaults
-        guard !defaults.bool(forKey: key) else { return }
-        services.settings.showLiveStats = false
-        defaults.set(true, forKey: key)
     }
 
     /// The feature controllers and how they talk to the chat.

@@ -17,7 +17,9 @@ struct VoiceReloadWiringTests {
 
     @Test func theHostMarksTheChangeBeforeWaitingAndReloadsAtTheNextLoad() throws {
         let tweaks = try AppSource.text("App/Features/Settings/EngineTweaksScreen.swift")
-        #expect(tweaks.contains("host.settingsChanged()\n        Task {\n            if await answers.stopAndWait() { await host.unload(onlyIfIdle: true) }"))
+        #expect(tweaks.contains("services.reloadForTweaks()"))
+        let services = try AppSource.text("App/Sources/Services/BoarServices.swift")
+        #expect(services.contains("host.settingsChanged()\n        Task {\n            if await answers.stopAndWait() { await host.unload(onlyIfIdle: true) }"))
         let host = try AppSource.text("App/Sources/Services/SessionHost.swift")
         #expect(host.contains("settingsChanged: staleSettings.withLock { $0 }, answering: observed?.isGenerating == true"))
         let load = try #require(host.components(separatedBy: "private func doLoad(").dropFirst().first).components(separatedBy: "await closeAll()").first ?? ""
