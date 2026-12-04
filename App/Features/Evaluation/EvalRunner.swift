@@ -45,6 +45,8 @@ final class EvalRunner: Sendable {
         var plan: BenchPlan?
         /// The topic files, for the scorecard; empty: read them here.
         var topics: [String: BenchTopic] = [:]
+        /// The wizard's Custom setup for this run only (BOAR-82); nil: Auto, as before. Saved in the run's meta.
+        var tweaks: EngineTweaks?
     }
 
     /// The plugins that answer and check in a run, taken on the main actor before it starts: a topic's (the plugins
@@ -151,8 +153,10 @@ final class EvalRunner: Sendable {
         let runFile = evalDir.appending(path: "\(runId).run.json")
         var rows: [JSONValue] = []
         let personalities = try Personalities.bundled()
-        // The same Auto engine settings as Android's runner (EngineTweaks()), not the user's Advanced tweaks.
-        let params = EngineTweaks().resolve(services.topology, totalRamBytes: services.totalRamBytes).params
+        // The same Auto engine settings as Android's runner (EngineTweaks()), not the chat's tweaks; a wizard's Custom setup
+        // for this run only (BOAR-82).
+        let runTweaks = info.tweaks ?? EngineTweaks()
+        let params = runTweaks.resolve(services.topology, totalRamBytes: services.totalRamBytes).params
         let plan = info.plan
         let passes = plan?.passes ?? [BenchPass(personalities.defaultId)]
         let idsOf: (BenchPass) -> Set<String>? = { p in plan?.passQueries[p.key].map(Set.init) }
@@ -163,7 +167,7 @@ final class EvalRunner: Sendable {
                            level: plan?.preset.level.id, topics: plan?.preset.topics ?? [],
                            topicVersions: Dictionary((plan?.preset.topics ?? []).compactMap { t in topics?[t].map { (t, $0.version) } },
                                                      uniquingKeysWith: { _, last in last }),  // a topic named twice: Kotlin's toMap()
-                           passes: passes.map(\.key), source: info.source, requestId: info.requestId)
+                           passes: passes.map(\.key), source: info.source, requestId: info.requestId, tweaks: info.tweaks)
         store.writeMeta(meta)
         onStart(runId)
         say("[EVAL] run \(runId): \(configs.map(\.id).joined(separator: ", ")) × \(perConfig) answers" + (plan.map { " (preset \($0.preset.name))" } ?? ""))
@@ -226,10 +230,10 @@ final class EvalRunner: Sendable {
                                 var r = pass.deep
                                     ? await deepRow(s, runId: runId, config: config, modelId: modelId, q: q, personalityId: style, systemPrompt: systemPrompt,
                                                     maxTokens: limit, residency: residency, loadMs: loadMs,
-                                                    arm: searchArm ?? SearchArm.forDeepResearch(totalRamBytes: services.totalRamBytes))
+                                                    arm: searchArm ?? SearchArm.forDeepResearch(totalRamBytes: services.totalRamBytes, contextTokens: params.nCtx), tweaks: runTweaks)
                                     : await answerRow(s, runId: runId, config: config, modelId: modelId, q: q, personalityId: style, systemPrompt: systemPrompt,
                                                       styleReminder: styleReminder, maxTokens: limit, residency: residency, loadMs: loadMs, labs: labs,
-                                                      arm: searchArm ?? SearchArm.forChat(readMoreSources: services.settings.readMoreSources, totalRamBytes: services.totalRamBytes))
+                                                      arm: searchArm ?? SearchArm.forChat(readMoreSources: services.settings.readMoreSources, totalRamBytes: services.totalRamBytes, contextTokens: params.nCtx))
                                 running.withLock { $0 = nil }
                                 if stopRequested.value, case .object(var o) = r {
                                     o["outcome"] = .string("cancelled")
@@ -367,7 +371,7 @@ final class EvalRunner: Sendable {
     /// write-up in the question's language. Same fields as `answerRow`, path "deep"; ttftMs is the write-up's first word.
     private func deepRow(_ s: LlamaSession, runId: String, config: EvalConfig, modelId: String, q: EvalQuery, personalityId: String,
                          systemPrompt: String, maxTokens: Int, residency: String, loadMs: Double,
-                         arm: String) async -> JSONValue {
+                         arm: String, tweaks: EngineTweaks) async -> JSONValue {
         let peak = PeakFootprint()
         peak.start()
         let clock = ContinuousClock()
@@ -378,7 +382,7 @@ final class EvalRunner: Sendable {
         var result: ResearchResult?
         var failure: String?
         do {
-            result = try await DeepResearch(generator: SessionEngine(s), retriever: services.retriever, moreSources: services.moreOfArticle.researchFor(arm))
+            result = try await DeepResearch(generator: SessionEngine(s), retriever: services.retriever, tweaks: tweaks, moreSources: services.moreOfArticle.researchFor(arm))
                 .run(q.query, systemPrompt: systemPrompt, history: nil, maxTokens: maxTokens,
                      onToken: { _ in
                          count.withLock { $0 += 1 }

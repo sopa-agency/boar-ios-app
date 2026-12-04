@@ -6,6 +6,7 @@ import SwiftUI
 /// (tap to switch), the ones to download, and the ones too big for this iPhone tucked away; then the storage BOAR uses.
 /// Knowledge packs live on the Documents screen; Hugging Face search is the toolbar's one action.
 struct ModelsScreen: View {
+    @Environment(AppModel.self) private var model
     let controller: ModelsController
 
     @State private var detail: String?
@@ -180,6 +181,23 @@ struct ModelsScreen: View {
             }
         }
 
+        // Models Evaluation (android 9303731f, 2.1.0): under the models, the way into Evaluation and its Device Setup. Only
+        // with an Evaluation to open: a card that can't navigate never shows (CodeRabbit, bdc68b91).
+        if let evaluation = model.evaluation {
+            Section {
+                #if os(macOS)
+                Button { model.selection = .screen(.evaluation) } label: { EvaluationCard() }
+                    .buttonStyle(.plain)
+                #else
+                NavigationLink {
+                    EvaluationScreen(controller: evaluation, chatBusy: model.chat?.isAnswering ?? false)
+                } label: {
+                    EvaluationCard()
+                }
+                #endif
+            }
+        }
+
         Section("Storage") {
             StorageSummary(usedBytes: usedBytes, freeBytes: freeBytes)
         }
@@ -262,5 +280,29 @@ struct ModelsScreen: View {
         // Both block (the free-space query waits on the system's cache-delete service): off the main actor.
         freeBytes = (try? await controller.services.background { _ in DeviceStorage.availableBytes() }) ?? nil
         usedBytes = try? await controller.services.background { $0.storageUsedBytes() }
+    }
+}
+
+/// The Models Evaluation card (android `EvaluationCard`): what Evaluation is for, as a list row (Android draws a dashed card).
+struct EvaluationCard: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(icon: Symbols.benchmark)
+                .font(.title2)
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Models Evaluation")
+                    .font(.headline)
+                Text("Test models on this \(Platform.deviceNoun) and find the setup that fits it.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("models.evaluation")
     }
 }

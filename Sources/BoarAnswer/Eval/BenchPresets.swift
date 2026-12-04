@@ -32,13 +32,42 @@ public struct BenchPass: Sendable, Equatable {
     public var key: String { deep ? Self.pathDeep : style }
 }
 
+/// How deep the wizard's run goes (2.2.0, BOAR-97): the passes only; the models are chosen on their own. Quick: short
+/// answers. Medium: short and detailed. Complete: also Deep Research, for a topic that asks for it. `level` is the request
+/// level it is recorded and timed with.
+public enum BenchDepth: String, Sendable, CaseIterable, Equatable {
+    case quick, medium, complete
+
+    public var id: String { rawValue }
+
+    public var level: BenchLevel {
+        switch self {
+        case .quick: .fast
+        case .medium: .medium
+        case .complete: .complete
+        }
+    }
+
+    public func passes(deepTopic: Bool) -> [BenchPass] {
+        switch self {
+        case .quick: [BenchPass("succinct")]
+        case .medium: [BenchPass("succinct"), BenchPass("detailed")]
+        case .complete: [BenchPass("succinct"), BenchPass("detailed")] + (deepTopic ? [BenchPass("detailed", deep: true)] : [])
+        }
+    }
+
+    public static func of(_ id: String?) -> BenchDepth? { allCases.first { $0.id == id } }
+}
+
+/// A level (request presets: it also picks the models) or, from the wizard, a `depth` (the models are the user's).
 public struct BenchPreset: Sendable, Equatable {
     public var level: BenchLevel
     public var topics: [String]
+    public var depth: BenchDepth?
 
-    public init(_ level: BenchLevel, _ topics: [String]) { self.level = level; self.topics = topics }
+    public init(_ level: BenchLevel, _ topics: [String], depth: BenchDepth? = nil) { self.level = level; self.topics = topics; self.depth = depth }
 
-    public var name: String { ([level.id] + topics.filter { $0 != BenchPresets.core }).joined(separator: "-") }
+    public var name: String { ([depth?.id ?? level.id] + topics.filter { $0 != BenchPresets.core }).joined(separator: "-") }
 }
 
 /// What a preset runs: its models, its passes, its questions (each with its topic), and the labs it switches on.
@@ -129,7 +158,7 @@ public enum BenchPresets {
             }
         }
         let deepIds = queries.filter { q in chosen.first { $0.id == topicOf[q.id] }?.deepResearch == true }.map(\.id)
-        let passes = passes(preset.level, deepTopic: !deepIds.isEmpty)
+        let passes = preset.depth?.passes(deepTopic: !deepIds.isEmpty) ?? passes(preset.level, deepTopic: !deepIds.isEmpty)
         var passQueries: [String: [String]] = [:]
         for p in passes { passQueries[p.key] = p.deep ? deepIds : queries.map(\.id) }
         let topicLabs = chosen.compactMap(\.labs)
@@ -141,6 +170,16 @@ public enum BenchPresets {
         return .ok(BenchPlan(preset: preset, models: picked, passes: passes, queries: queries, topicOf: topicOf, passQueries: passQueries, labs: labsOut))
     }
 
+    /// The wizard's plan (2.2.0): exactly `models`, in their order, at `depth`, over `topicIds` (none: every topic, the
+    /// fixed 17 first). The request presets go through `plan` with `parse` as before.
+    public static func wizardPlan(_ models: [ModelRef], depth: BenchDepth, topicIds: [String], topics: [String: BenchTopic], sets: EvalSets,
+                                  labs: [String]? = nil) -> Planned {
+        if models.isEmpty { return .err("no model chosen") }
+        // Kotlin's map keys keep their insertion order; a Swift dictionary has none, so the others follow by id.
+        let ids = topicIds.isEmpty ? [core] + topics.keys.filter { $0 != core }.sorted() : topicIds
+        return plan(BenchPreset(depth.level, ids, depth: depth), installed: models, topics: topics, sets: sets, models: models, labs: labs)
+    }
+
     /// A run's expected length: `seconds` known, plus `untimed` Deep Research answers nobody has timed yet.
     public struct Estimate: Sendable, Equatable {
         public var seconds: Double
@@ -149,8 +188,9 @@ public enum BenchPresets {
     }
 
     /// Before a run starts (adam, Nov 14: "this waiting sucks"): per model and pass, the median whole answer of the last
-    /// run of the same level when it has rows for them, else the seed (a model not there counts as the 4B).
-    public static func estimate(_ plan: BenchPlan, previousRows: [JSONValue]? = nil) -> Estimate {
+    /// run of the same level when it has rows for them, else the seed (a model not there counts as the 4B). Deep Research
+    /// has no seed: `deepRows`, the Deep Research rows of any saved run, time it when that run has the model.
+    public static func estimate(_ plan: BenchPlan, previousRows: [JSONValue]? = nil, deepRows: [JSONValue]? = nil) -> Estimate {
         var seconds = 0.0
         var untimed = 0
         var fromPrevious = false
@@ -166,13 +206,33 @@ public enum BenchPresets {
                     seconds += n * measured / 1000
                     fromPrevious = true
                 } else if p.deep {
-                    untimed += Int(n)
+                    let timed = deepRows.flatMap { rows in
+                        EvalScore.median(rows.filter { r in
+                            r.str("modelId") == m.id && passKey(r) == p.key && r.str("outcome") == "success"
+                        }.compactMap { $0.num("totalLatencyMs") })
+                    }
+                    if let timed { seconds += n * timed / 1000 } else { untimed += Int(n) }
                 } else {
                     seconds += n * (seedSeconds(m.id, p.style) ?? seedSeconds(largeModel, p.style) ?? seedSeconds(largeModel, "detailed")!)
                 }
             }
         }
         return Estimate(seconds: seconds, untimed: untimed, fromPrevious: fromPrevious)
+    }
+
+    /// The topic a question runs under: the one the run's `plan` picked for it (a question can be in several, as the fixed
+    /// set's are in core and quick; t9 0405), else the first that has it (a run by hand).
+    public static func topicFor(_ queryId: String, plan: BenchPlan?, topics: [BenchTopic]) -> BenchTopic? {
+        if let id = plan?.topicOf[queryId], let t = topics.first(where: { $0.id == id }) { return t }
+        return topics.first { $0.question(queryId) != nil }
+    }
+
+    /// A saved run's topics by title, core left out ("Quick questions + Health and safety"); a topic no longer on the
+    /// device by its id.
+    public static func topicTitles(_ ids: [String], topics: [String: BenchTopic], pt: Bool) -> String? {
+        let shown = ids.filter { $0 != core }
+        guard !shown.isEmpty else { return nil }
+        return shown.map { topics[$0]?.title(pt: pt) ?? $0 }.joined(separator: " + ")
     }
 
     /// A row's pass: "deep" for Deep Research, else its style ("succinct"; the default style when it says none).

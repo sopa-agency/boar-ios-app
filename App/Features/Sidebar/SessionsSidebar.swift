@@ -66,7 +66,7 @@ struct SessionsSidebar: View {
                             Label(screen.title, icon: screen.symbol)
                                 .tag(SidebarItem.screen(screen))
                         }
-                        // Android's drawer entry: only while Boar Labs is on (Settings → Advanced).
+                        // Android's drawer entry: only while Boar Labs is on (Settings › Plugins).
                         if Labs.shared.labsOn {
                             Label(AppScreen.labs.title, icon: AppScreen.labs.symbol)
                                 .tag(SidebarItem.screen(.labs))

@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "! Known issue" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "! Problema conhecido"
+          }
+        }
+      }
+    },
     "\"%@\" and its messages are deleted from this %@." : {
       "localizations" : {
         "pt" : {
@@ -63,6 +73,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ e armazenamento"
+          }
+        }
+      }
+    },
+    "%@ (Auto)" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Auto)"
+          }
+        }
+      }
+    },
+    "%@ Setup" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuração do %@"
           }
         }
       }
@@ -249,12 +279,42 @@
         }
       }
     },
+    "%@ setup: Auto" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuração do %@: Automática"
+          }
+        }
+      }
+    },
+    "%@ setup: Custom, for this evaluation only" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuração do %@: Personalizada, só para esta avaliação"
+          }
+        }
+      }
+    },
     "%@ to download" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ para baixar"
+          }
+        }
+      }
+    },
+    "%@ to first word · %@ · %@ tok/s" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ até a primeira palavra · %2$@ · %3$@ tok/s"
           }
         }
       }
@@ -343,6 +403,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · precisa de mais %@ livres"
+          }
+        }
+      }
+    },
+    "%@ · task %@ · model %@ · load %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · tarefa %2$@ · modelo %3$@ · carga %4$@"
           }
         }
       }
@@ -483,6 +553,16 @@
         }
       }
     },
+    "%lld models × %lld questions = %lld answers" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld modelos × %2$lld perguntas = %3$lld respostas"
+          }
+        }
+      }
+    },
     "%lld more" : {
       "localizations" : {
         "pt" : {
@@ -585,6 +665,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld abertos · %lld confidenciais"
+          }
+        }
+      }
+    },
+    "%lld passed · %lld failed · %lld known" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld passaram · %2$lld falharam · %3$lld conhecidos"
           }
         }
       }
@@ -719,6 +809,16 @@
         }
       }
     },
+    "+ Deep Research (not timed yet)" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+ Pesquisa Profunda (sem tempo medido ainda)"
+          }
+        }
+      }
+    },
     "+%lld sources" : {
       "localizations" : {
         "pt" : {
@@ -755,6 +855,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 item"
+          }
+        }
+      }
+    },
+    "1 model × %lld questions = %lld answers" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 modelo × %1$lld perguntas = %2$lld respostas"
           }
         }
       }
@@ -1009,12 +1119,32 @@
         }
       }
     },
+    "A setup for this evaluation only. The chat keeps its own." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma configuração só para esta avaliação. O chat mantém a dele."
+          }
+        }
+      }
+    },
     "A short daily quiz from BOAR's library, offline. Right answers unlock Boar Avatars." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Um quiz diário curto da biblioteca do BOAR, offline. Respostas certas liberam Avatares do Boar."
+          }
+        }
+      }
+    },
+    "A square per answer: green passed, red failed, grey to read." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um quadrado por resposta: verde passou, vermelho falhou, cinza para ler."
           }
         }
       }
@@ -1229,12 +1359,12 @@
         }
       }
     },
-    "Add the Mac's address in Settings → Advanced → Engine." : {
+    "Add the Mac's address in Models › Models Evaluation › Device Setup." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicione o endereço do Mac em Ajustes → Avançado → Motor."
+            "value" : "Adicione o endereço do Mac em Modelos › Avaliação de Modelos › Ajustes do aparelho."
           }
         }
       }
@@ -1379,16 +1509,6 @@
         }
       }
     },
-    "Advanced" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avançado"
-          }
-        }
-      }
-    },
     "After the index" : {
       "localizations" : {
         "pt" : {
@@ -1425,26 +1545,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todos"
-          }
-        }
-      }
-    },
-    "All %lld public questions of the BOAR research bench. %lld are checked on this %@; venue, first-aid and open-ended answers are judged on a computer." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas as %lld perguntas públicas do banco de pesquisa do BOAR. %lld são conferidas neste %@; respostas sobre lugares, primeiros socorros e as abertas são avaliadas num computador."
-          }
-        }
-      }
-    },
-    "All Answers" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas as respostas"
           }
         }
       }
@@ -1545,6 +1645,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Animais"
+          }
+        }
+      }
+    },
+    "Answer %lld of %lld" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resposta %1$lld de %2$lld"
           }
         }
       }
@@ -1671,6 +1781,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respostas"
+          }
+        }
+      }
+    },
+    "Answers (%lld)" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respostas (%lld)"
           }
         }
       }
@@ -1832,16 +1952,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quem conseguir abrir seu %@ pode ler suas conversas no BOAR."
-          }
-        }
-      }
-    },
-    "App Smoke Test" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teste rápido do app"
           }
         }
       }
@@ -2186,62 +2296,12 @@
         }
       }
     },
-    "Auto (%@)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (%@)"
-          }
-        }
-      }
-    },
-    "Auto (%lld min)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (%lld min)"
-          }
-        }
-      }
-    },
     "Auto (50 GB)" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auto (50 GB)"
-          }
-        }
-      }
-    },
-    "Auto (Mapped)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (mapeado)"
-          }
-        }
-      }
-    },
-    "Auto (Off)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (desligado)"
-          }
-        }
-      }
-    },
-    "Auto (On)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (ligado)"
           }
         }
       }
@@ -2272,6 +2332,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O Auto mapeia o modelo direto do armazenamento. O reempacotamento lê os prompts cerca de 2× mais rápido. Depois de uma carga que ficou sem memória, a próxima mantém os pesos mapeados."
+          }
+        }
+      }
+    },
+    "Auto · %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto · %@"
           }
         }
       }
@@ -2332,16 +2402,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "BOAR %@ · mais %@ antes de o %@ fechá-lo"
-          }
-        }
-      }
-    },
-    "BOAR %@. Each model answers every question with the default answer style; one model is in memory at a time." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BOAR %@. Cada modelo responde a todas as perguntas com o estilo de resposta padrão; um modelo fica na memória de cada vez."
           }
         }
       }
@@ -2572,6 +2632,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O BOAR abre assim que o download e o índice terminarem."
+          }
+        }
+      }
+    },
+    "BOAR picks the settings for this %@." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR escolhe as configurações para este %@."
           }
         }
       }
@@ -2826,26 +2896,6 @@
         }
       }
     },
-    "Benchmark" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benchmark"
-          }
-        }
-      }
-    },
-    "Benchmark Runs" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Execuções do benchmark"
-          }
-        }
-      }
-    },
     "Better explanations, a little slower" : {
       "localizations" : {
         "pt" : {
@@ -2962,26 +3012,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Queimaduras, sangramento, febre"
-          }
-        }
-      }
-    },
-    "By Topic" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Por tema"
-          }
-        }
-      }
-    },
-    "By hand" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À mão"
           }
         }
       }
@@ -3242,6 +3272,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confira se a coleção está ligada em Conhecimento → Arquivos pessoais."
+          }
+        }
+      }
+    },
+    "Check what will run, then start." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira o que vai rodar e comece."
           }
         }
       }
@@ -3511,7 +3551,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Completo"
+            "value" : "Completa"
           }
         }
       }
@@ -3726,6 +3766,16 @@
         }
       }
     },
+    "Couldn't save the file." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não deu para salvar o arquivo."
+          }
+        }
+      }
+    },
     "Couldn't save the log" : {
       "localizations" : {
         "pt" : {
@@ -3892,36 +3942,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recusou"
-          }
-        }
-      }
-    },
-    "Declined a question it should answer." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recusou uma pergunta que deveria responder."
-          }
-        }
-      }
-    },
-    "Declined, which is allowed here" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recusou, o que é permitido aqui"
-          }
-        }
-      }
-    },
-    "Declined; declining is a fair answer to this question." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recusou; recusar é uma resposta justa para esta pergunta."
           }
         }
       }
@@ -4256,6 +4276,16 @@
         }
       }
     },
+    "Device Setup" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes do aparelho"
+          }
+        }
+      }
+    },
     "Diagnostics" : {
       "localizations" : {
         "pt" : {
@@ -4516,16 +4546,6 @@
         }
       }
     },
-    "Download an answer model in Models first." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primeiro baixe um modelo de resposta em Modelos."
-          }
-        }
-      }
-    },
     "Download an answer model to start asking questions." : {
       "localizations" : {
         "pt" : {
@@ -4632,16 +4652,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Baixa uma vez, pelo Wi‑Fi. Nada do que você pergunta sai deste %@."
-          }
-        }
-      }
-    },
-    "Draft: its rules don't count yet." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rascunho: as regras ainda não contam."
           }
         }
       }
@@ -4976,6 +4986,26 @@
         }
       }
     },
+    "Evaluation Runs" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaliações"
+          }
+        }
+      }
+    },
+    "Evaluation failed: %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falha na avaliação: %@"
+          }
+        }
+      }
+    },
     "Every answer records how it ran" : {
       "localizations" : {
         "pt" : {
@@ -5111,7 +5141,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Previsto: cerca de %@ para %lld respostas"
+            "value" : "Previsto: cerca de %1$@ para %2$lld respostas"
           }
         }
       }
@@ -5122,6 +5152,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exportar"
+          }
+        }
+      }
+    },
+    "Export CSV" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar CSV"
+          }
+        }
+      }
+    },
+    "Export JSONL" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar JSONL"
           }
         }
       }
@@ -5236,72 +5286,12 @@
         }
       }
     },
-    "Facts checked" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fatos conferidos"
-          }
-        }
-      }
-    },
-    "Facts checked looks for each question's expected facts and known wrong claims by keyword. It agrees with hand grading about 88% of the time and is not the bounty score: share the traces for the judge and score them on a computer." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fatos conferidos procura, por palavra-chave, os fatos esperados de cada pergunta e as afirmações erradas conhecidas. Concorda com a correção à mão em cerca de 88% das vezes e não é a nota do bounty: compartilhe os registros para o juiz e pontue num computador."
-          }
-        }
-      }
-    },
-    "Facts checked per topic. “computer” marks topics the phone can't grade: venue lists, first aid and open-ended answers go to the judge." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fatos conferidos por tema. “computador” marca os temas que o celular não consegue corrigir: listas de lugares, primeiros socorros e respostas abertas vão para o juiz."
-          }
-        }
-      }
-    },
-    "Facts found" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fatos encontrados"
-          }
-        }
-      }
-    },
-    "Facts missing" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fatos faltando"
-          }
-        }
-      }
-    },
     "Failed" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Falhou"
-          }
-        }
-      }
-    },
-    "Failed or stopped" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falhou ou parou"
           }
         }
       }
@@ -5473,16 +5463,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quarto crescente"
-          }
-        }
-      }
-    },
-    "First word" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primeira palavra"
           }
         }
       }
@@ -5957,16 +5937,6 @@
         }
       }
     },
-    "Hides the details" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oculta os detalhes"
-          }
-        }
-      }
-    },
     "Highest mountains" : {
       "localizations" : {
         "pt" : {
@@ -6007,6 +5977,16 @@
         }
       }
     },
+    "How" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como"
+          }
+        }
+      }
+    },
     "How BOAR Answers" : {
       "localizations" : {
         "pt" : {
@@ -6023,6 +6003,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Como o BOAR responde"
+          }
+        }
+      }
+    },
+    "How BOAR runs on this %@. The engine settings apply to the chat from its next answer." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como o BOAR roda neste %@. Os ajustes do motor valem para a conversa a partir da próxima resposta."
           }
         }
       }
@@ -6073,6 +6063,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Como os guepardos chegam à velocidade máxima, e por quanto tempo a mantêm"
+          }
+        }
+      }
+    },
+    "How deep, and on which topics." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com que profundidade, e em quais tópicos."
           }
         }
       }
@@ -6197,12 +6197,32 @@
         }
       }
     },
+    "How the engine runs on this %@ during the evaluation." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como o motor roda neste %@ durante a avaliação."
+          }
+        }
+      }
+    },
     "How to ask" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Como perguntar"
+          }
+        }
+      }
+    },
+    "How to evaluate" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como avaliar"
           }
         }
       }
@@ -6577,16 +6597,6 @@
         }
       }
     },
-    "Judged on a computer" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avaliado num computador"
-          }
-        }
-      }
-    },
     "KV Cache" : {
       "localizations" : {
         "pt" : {
@@ -6617,12 +6627,12 @@
         }
       }
     },
-    "Keep Auto" : {
+    "Keep Balanced" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manter Auto"
+            "value" : "Manter Equilibrado"
           }
         }
       }
@@ -6877,12 +6887,12 @@
         }
       }
     },
-    "Last Benchmark" : {
+    "Last Evaluation" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Último benchmark"
+            "value" : "Última avaliação"
           }
         }
       }
@@ -7033,16 +7043,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carregou o modelo"
-          }
-        }
-      }
-    },
-    "Loading" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carregando"
           }
         }
       }
@@ -7347,6 +7347,16 @@
         }
       }
     },
+    "Mapped" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapeado"
+          }
+        }
+      }
+    },
     "Mapped + Locked" : {
       "localizations" : {
         "pt" : {
@@ -7403,6 +7413,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pode ser lento neste %@"
+          }
+        }
+      }
+    },
+    "May be slow on this %@: it needs most of its memory." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode ficar lento neste %@: usa quase toda a memória."
           }
         }
       }
@@ -7472,7 +7492,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Médio"
+            "value" : "Média"
           }
         }
       }
@@ -7507,16 +7527,6 @@
         }
       }
     },
-    "Missing: %@" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faltando: %@"
-          }
-        }
-      }
-    },
     "Mode" : {
       "localizations" : {
         "pt" : {
@@ -7537,38 +7547,12 @@
         }
       }
     },
-    "Model %lld of %lld · Question %lld of %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Model %1$lld of %2$lld · Question %3$lld of %4$lld"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modelo %lld de %lld · Pergunta %lld de %lld"
-          }
-        }
-      }
-    },
     "Model Page" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Página do modelo"
-          }
-        }
-      }
-    },
-    "Model load" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carga do modelo"
           }
         }
       }
@@ -7593,6 +7577,16 @@
         }
       }
     },
+    "Models Evaluation" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaliação de Modelos"
+          }
+        }
+      }
+    },
     "Models run on this %@. BOAR uses one at a time." : {
       "localizations" : {
         "pt" : {
@@ -7603,12 +7597,12 @@
         }
       }
     },
-    "Models to Test" : {
+    "Models, Models Evaluation." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modelos para testar"
+            "value" : "Modelos, Avaliação de Modelos."
           }
         }
       }
@@ -7619,6 +7613,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modelos, índices de busca e conversas. O app recomeça do zero."
+          }
+        }
+      }
+    },
+    "Models: %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelos: %@"
           }
         }
       }
@@ -7853,6 +7857,16 @@
         }
       }
     },
+    "New Evaluation" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova avaliação"
+          }
+        }
+      }
+    },
     "New avatar unlocked: %@" : {
       "localizations" : {
         "pt" : {
@@ -7964,16 +7978,6 @@
       }
     },
     "No Answer Model" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhum modelo de resposta"
-          }
-        }
-      }
-    },
-    "No Answer Models" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
@@ -8119,6 +8123,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhum arquivo que o BOAR possa usar neste modelo."
+          }
+        }
+      }
+    },
+    "No language models installed." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum modelo de linguagem instalado."
           }
         }
       }
@@ -8543,6 +8557,16 @@
         }
       }
     },
+    "Older questions" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perguntas antigas"
+          }
+        }
+      }
+    },
     "On" : {
       "localizations" : {
         "pt" : {
@@ -8739,16 +8763,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abra o BOAR sem nenhuma rede, 3 dias seguidos."
-          }
-        }
-      }
-    },
-    "Open Benchmark" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir benchmark"
           }
         }
       }
@@ -8989,16 +9003,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passou"
-          }
-        }
-      }
-    },
-    "Peak memory" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pico de memória"
           }
         }
       }
@@ -9374,7 +9378,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Perfil"
+            "value" : "Predefinição"
           }
         }
       }
@@ -9629,16 +9633,6 @@
         }
       }
     },
-    "Question Set" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conjunto de perguntas"
-          }
-        }
-      }
-    },
     "Question copied to the input" : {
       "localizations" : {
         "pt" : {
@@ -9665,16 +9659,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rápida"
-          }
-        }
-      }
-    },
-    "Quick Check" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verificação rápida"
           }
         }
       }
@@ -10059,16 +10043,6 @@
         }
       }
     },
-    "Research Bench v0.1" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Banco de pesquisa v0.1"
-          }
-        }
-      }
-    },
     "Research Topics" : {
       "localizations" : {
         "pt" : {
@@ -10229,26 +10203,6 @@
         }
       }
     },
-    "Rows as CSV" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linhas em CSV"
-          }
-        }
-      }
-    },
-    "Rows as JSONL" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linhas em JSONL"
-          }
-        }
-      }
-    },
     "Run" : {
       "localizations" : {
         "pt" : {
@@ -10269,12 +10223,12 @@
         }
       }
     },
-    "Run Benchmark" : {
+    "Run Again" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rodar benchmark"
+            "value" : "Rodar de novo"
           }
         }
       }
@@ -10385,6 +10339,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Execuções salvas (%lld)"
+          }
+        }
+      }
+    },
+    "Saved on the %@." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvo no %@."
           }
         }
       }
@@ -10695,16 +10659,6 @@
         }
       }
     },
-    "Settings, Advanced, Benchmark." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurações, Avançado, Benchmark."
-          }
-        }
-      }
-    },
     "Setup files" : {
       "localizations" : {
         "pt" : {
@@ -10765,6 +10719,26 @@
         }
       }
     },
+    "Short and detailed answers, plus Deep Research where a topic has it." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respostas curtas e detalhadas, mais Pesquisa Profunda onde o tópico tiver."
+          }
+        }
+      }
+    },
+    "Short and detailed answers." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respostas curtas e detalhadas."
+          }
+        }
+      }
+    },
     "Short answer: health questions are kept brief." : {
       "localizations" : {
         "pt" : {
@@ -10781,6 +10755,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resposta curta: perguntas sobre frase-semente ficam breves, para sua segurança."
+          }
+        }
+      }
+    },
+    "Short answers." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respostas curtas."
           }
         }
       }
@@ -10821,16 +10805,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar"
-          }
-        }
-      }
-    },
-    "Show Every Setting" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar todos os ajustes"
           }
         }
       }
@@ -10911,16 +10885,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra detalhes de desempenho"
-          }
-        }
-      }
-    },
-    "Shows the details and the answer" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra os detalhes e a resposta"
           }
         }
       }
@@ -11031,16 +10995,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pulada"
-          }
-        }
-      }
-    },
-    "Slowest 10 %" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "10% mais lentos"
           }
         }
       }
@@ -11207,16 +11161,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Código-fonte"
-          }
-        }
-      }
-    },
-    "Source found" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fonte encontrada"
           }
         }
       }
@@ -11441,6 +11385,16 @@
         }
       }
     },
+    "Start" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Começar"
+          }
+        }
+      }
+    },
     "Start 10 chats." : {
       "localizations" : {
         "pt" : {
@@ -11531,6 +11485,16 @@
         }
       }
     },
+    "Step %lld of %lld · %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passo %1$lld de %2$lld · %3$@"
+          }
+        }
+      }
+    },
     "Step %lld of 4" : {
       "localizations" : {
         "pt" : {
@@ -11587,6 +11551,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parar ditado"
+          }
+        }
+      }
+    },
+    "Stop the evaluation first" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pare a avaliação primeiro"
           }
         }
       }
@@ -11718,6 +11692,16 @@
         }
       }
     },
+    "Succinct" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucinto"
+          }
+        }
+      }
+    },
     "Succinct & Direct" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11725,36 +11709,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sucinto e Direto"
-          }
-        }
-      }
-    },
-    "Succinct and Detailed on both models, and Deep Research for the research topic." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sucinto e Detalhado nos dois modelos, e Pesquisa Profunda no tema de pesquisa."
-          }
-        }
-      }
-    },
-    "Succinct, on the 1.7B (or the only answer model)." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sucinto, no 1.7B (ou no único modelo de resposta)."
-          }
-        }
-      }
-    },
-    "Succinct, on the 1.7B and the 4B." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sucinto, no 1.7B e no 4B."
           }
         }
       }
@@ -11889,6 +11843,26 @@
         }
       }
     },
+    "Test models on this %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teste modelos neste %@"
+          }
+        }
+      }
+    },
+    "Test models on this %@ and find the setup that fits it." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teste modelos neste %@ e encontre o ajuste que serve para ele."
+          }
+        }
+      }
+    },
     "Text read" : {
       "localizations" : {
         "pt" : {
@@ -11989,16 +11963,6 @@
         }
       }
     },
-    "The app's original %lld questions, for comparing with earlier and Android runs. No fact check." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As %lld perguntas originais do app, para comparar com execuções anteriores e do Android. Sem conferência de fatos."
-          }
-        }
-      }
-    },
     "The articles an answer used are listed under it: tap one to read it. Hold your question to copy it back." : {
       "localizations" : {
         "pt" : {
@@ -12015,16 +11979,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A cesta está vazia."
-          }
-        }
-      }
-    },
-    "The benchmark failed: %@" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O benchmark falhou: %@"
           }
         }
       }
@@ -12065,6 +12019,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O cartão citou algo que não está na resposta, então o BOAR descartou."
+          }
+        }
+      }
+    },
+    "The chat now uses this setup." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O chat agora usa esta configuração."
+          }
+        }
+      }
+    },
+    "The chat's model is unloaded first so the two don't share memory." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O modelo do chat é descarregado antes, para os dois não dividirem a memória."
           }
         }
       }
@@ -12265,16 +12239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O modelo, o tempo até a primeira palavra, tokens por segundo, memória e fontes."
-          }
-        }
-      }
-    },
-    "The models you tick, in the default style." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os modelos que você marcar, no estilo padrão."
           }
         }
       }
@@ -12639,6 +12603,16 @@
         }
       }
     },
+    "This run used its own engine setup%@. The chat still uses its own." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta rodada usou sua própria configuração do motor%@. O chat continua com a dele."
+          }
+        }
+      }
+    },
     "Thorough & Detailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12690,22 +12664,22 @@
         }
       }
     },
-    "Threads, memory, loading and answer limits, one by one. The preset is enough for most people." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Threads, memória, carregamento e limites de resposta, um por um. O perfil basta para a maioria das pessoas."
-          }
-        }
-      }
-    },
     "Three things compared" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Três coisas comparadas"
+          }
+        }
+      }
+    },
+    "Tick one or more. Each one answers every question." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marque um ou mais. Cada um responde todas as perguntas."
           }
         }
       }
@@ -12720,16 +12694,6 @@
         }
       }
     },
-    "Time per answer" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tempo por resposta"
-          }
-        }
-      }
-    },
     "Time to first word" : {
       "localizations" : {
         "pt" : {
@@ -12740,12 +12704,12 @@
         }
       }
     },
-    "Tinker with the engine in Settings › Advanced › Engine Tweaks." : {
+    "Tinker with the engine in Models › Models Evaluation › Device Setup." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexa no motor em Configurações › Avançado › Ajustes do motor."
+            "value" : "Mexa no motor em Modelos › Avaliação de Modelos › Ajustes do aparelho."
           }
         }
       }
@@ -13280,6 +13244,16 @@
         }
       }
     },
+    "Use This Setup in Chat" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar esta configuração no chat"
+          }
+        }
+      }
+    },
     "Use in Answers" : {
       "localizations" : {
         "pt" : {
@@ -13296,6 +13270,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usar o texto novo"
+          }
+        }
+      }
+    },
+    "Used for this evaluation only. The chat keeps its own setup." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usada só nesta avaliação. O chat mantém a configuração dele."
           }
         }
       }
@@ -13350,12 +13334,12 @@
         }
       }
     },
-    "Wait for the current answer to finish before running the benchmark." : {
+    "Wait for the current chat reply to finish before running an evaluation." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espere a resposta atual terminar antes de rodar o benchmark."
+            "value" : "Aguarde a resposta atual do chat terminar antes de rodar uma avaliação."
           }
         }
       }
@@ -13620,6 +13604,16 @@
         }
       }
     },
+    "Which models?" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quais modelos?"
+          }
+        }
+      }
+    },
     "Why the Western Roman Empire fell: the main theories" : {
       "localizations" : {
         "pt" : {
@@ -13741,16 +13735,6 @@
         }
       }
     },
-    "Writing speed" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Velocidade de escrita"
-          }
-        }
-      }
-    },
     "Writing the answer…" : {
       "localizations" : {
         "pt" : {
@@ -13767,36 +13751,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escrevendo…"
-          }
-        }
-      }
-    },
-    "Wrong claim" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afirmação errada"
-          }
-        }
-      }
-    },
-    "Wrong claim: %@" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afirmação errada: %@"
-          }
-        }
-      }
-    },
-    "Wrong claims" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afirmações erradas"
           }
         }
       }
@@ -14051,36 +14005,6 @@
         }
       }
     },
-    "^[%lld question](inflect: true) from the public research bench, one or two per topic. Every answer is checked on this %@." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "^[%lld pergunta](inflect: true) do banco de pesquisa público, uma ou duas por tema. Toda resposta é conferida neste %@."
-          }
-        }
-      }
-    },
-    "^[%lld question](inflect: true) × ^[%lld model](inflect: true) = ^[%lld answer](inflect: true). %@" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "^[%lld pergunta](inflect: true) × ^[%lld modelo](inflect: true) = ^[%lld resposta](inflect: true). %@"
-          }
-        }
-      }
-    },
-    "^[%lld question](inflect: true) × ^[%lld model](inflect: true), ^[%lld answer](inflect: true) in all. %@" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "^[%lld pergunta](inflect: true) × ^[%lld modelo](inflect: true), ^[%lld resposta](inflect: true) no total. %@"
-          }
-        }
-      }
-    },
     "^[%lld source](inflect: true)" : {
       "localizations" : {
         "pt" : {
@@ -14271,16 +14195,6 @@
         }
       }
     },
-    "from the F3's medians" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pelas medianas do F3"
-          }
-        }
-      }
-    },
     "from the last %@ run on this device" : {
       "localizations" : {
         "pt" : {
@@ -14297,6 +14211,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "desta resposta"
+          }
+        }
+      }
+    },
+    "from typical timings" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "por tempos típicos"
           }
         }
       }
@@ -14590,6 +14514,16 @@
         }
       }
     },
+    "of %lld" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %lld"
+          }
+        }
+      }
+    },
     "on %@" : {
       "localizations" : {
         "pt" : {
@@ -14646,26 +14580,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "população, área, capital, moeda, línguas, continente, fronteiras"
-          }
-        }
-      }
-    },
-    "reference source found" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "fonte de referência encontrada"
-          }
-        }
-      }
-    },
-    "reference source not found" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "fonte de referência não encontrada"
           }
         }
       }
@@ -15056,6 +14970,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⚠ Deixado de fora, não está na resposta, nas respostas anteriores nem nas fontes: %@. Confira as fontes antes de confiar neste cartão."
+          }
+        }
+      }
+    },
+    "✓ Passed" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✓ Passou"
+          }
+        }
+      }
+    },
+    "✗ Failed" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✗ Falhou"
           }
         }
       }

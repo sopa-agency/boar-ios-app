@@ -1,4 +1,4 @@
-/// Settings → Advanced → Answer Length: plain names over the engine's max output token values.
+/// Evaluation › Device Setup › Answer Length: plain names over the engine's max output token values.
 enum AnswerLength: CaseIterable, Identifiable {
     case auto, short, medium, long
 

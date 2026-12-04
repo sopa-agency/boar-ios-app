@@ -989,7 +989,7 @@ final class ChatController {
                     if let i = messages.lastIndex(where: { $0.id == answerId }) { messages[i].text = text }
                     if d.noModel {
                         if services.backend == .remote {
-                            throw ChatError.remoteUnreachable(services.host.lastRemoteError ?? String(localized: "Add the Mac's address in Settings → Advanced → Engine."))
+                            throw ChatError.remoteUnreachable(services.host.lastRemoteError ?? String(localized: "Add the Mac's address in Models › Models Evaluation › Device Setup."))
                         }
                         noModel = true
                         throw ChatError.noModel
@@ -1032,7 +1032,7 @@ final class ChatController {
             if services.host.current == nil { enter(.loadingModel, answerId: answerId) }
             guard let session = await services.activeSession() else {
                 if services.backend == .remote {
-                    throw ChatError.remoteUnreachable(services.host.lastRemoteError ?? String(localized: "Add the Mac's address in Settings → Advanced → Engine."))
+                    throw ChatError.remoteUnreachable(services.host.lastRemoteError ?? String(localized: "Add the Mac's address in Models › Models Evaluation › Device Setup."))
                 }
                 noModel = true
                 throw ChatError.noModel

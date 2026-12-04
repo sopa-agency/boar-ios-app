@@ -2,7 +2,7 @@ import BoarCore
 import BoarModels
 import SwiftUI
 
-/// Settings → Advanced → iPhone & Storage (android TelemetrySection / UsageStatsContent): this iPhone, what BOAR uses
+/// Evaluation › Device Setup › iPhone & Storage (android TelemetrySection / UsageStatsContent): this iPhone, what BOAR uses
 /// now, and the benchmarks it ran. Read only; nothing here leaves the phone. The rows are `DeviceInfoSections`, which
 /// About shows folded too.
 struct DeviceInfoScreen: View {
@@ -77,9 +77,9 @@ struct DeviceInfoSections: View {
                 }
             }
             ValueRow(label: "Saved Chats", value: model.sessions.count.formatted())
-            ValueRow(label: "Benchmark Runs", value: evals.count.formatted())
+            ValueRow(label: "Evaluation Runs", value: evals.count.formatted())
             if let last = evals.last {
-                ValueRow(label: "Last Benchmark", value: last.formatted(date: .abbreviated, time: .omitted))
+                ValueRow(label: "Last Evaluation", value: last.formatted(date: .abbreviated, time: .omitted))
             }
         } header: {
             BoarHeader {

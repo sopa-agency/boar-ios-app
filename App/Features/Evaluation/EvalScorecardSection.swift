@@ -11,7 +11,8 @@ struct EvalScorecardSection: View {
             ForEach(card.topics, id: \.topic) { line in
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
-                        Text(verbatim: line.topic)
+                        // Its title (2.2.0); a topic the app no longer has (an old run's) reads "Older questions".
+                        Text(verbatim: EvalText.topicTitle(line))
                             .font(.boar("ui.subtext").weight(.semibold))
                         Spacer()
                         Text("\(line.passed)/\(line.checked) passed")

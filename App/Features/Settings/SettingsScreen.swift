@@ -6,11 +6,11 @@ import SwiftUI
 
 /// Settings, one simple page for everyone (android SettingsScreen.kt, 2.1.0, BOAR-81): how BOAR looks and speaks, the chats
 /// it keeps, who can open it, its plugins, recovery and About. No profiles. How BOAR answers is the chat's style button
-/// (`ToneSheet`, with Deep Research); the builders' rows (engine, answer length, memory, diagnostics) are under Advanced
-/// until Evaluation's Device setup comes to iOS (Android has them there).
+/// (`ToneSheet`, with Deep Research); the builders' rows (engine, answer length, memory, diagnostics) are in Evaluation ›
+/// Device Setup, reached from Models (`DeviceSetupSections`).
 ///
 /// Not ported: Android's text size (Dynamic Type replaces it), orientation, and the language picker (iOS sets each app's
-/// language in the system Settings app; the app follows it, English or Portuguese). A page this one opens (About, Advanced,
+/// language in the system Settings app; the app follows it, English or Portuguese). A page this one opens (About,
 /// Avatars) returns to the same scroll: the navigation stack keeps it, and nothing here folds (android 7ab2fa6c).
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
@@ -32,14 +32,6 @@ struct SettingsScreen: View {
             SettingsMemorySection(services: services, bridge: bridge)
             if let lock = model.lock { SettingsSecuritySection(lock: lock) }
             if LabsBuild.experimental { SettingsPluginsSection() }
-            // iOS: the builders' rows wait here for Evaluation's Device setup (android 2.1.0 moved them there).
-            Section {
-                NavigationLink {
-                    AdvancedSettingsScreen(services: services, bridge: bridge)
-                } label: {
-                    SettingsLabel("Advanced", symbol: Symbols.advanced)
-                }
-            }
             SettingsRecoverySection(services: services, bridge: bridge)
             // The last row: About BOAR.
             Section {
@@ -52,7 +44,6 @@ struct SettingsScreen: View {
         }
         .navigationTitle(AppScreen.settings.title)
         .inlineNavigationTitle()
-        .debugPush("settings-advanced") { AdvancedSettingsScreen(services: services, bridge: bridge) }
         .debugPush("settings-engine") { EngineTweaksScreen(services: services, bridge: bridge) }
         .debugPush("device-info") { DeviceInfoScreen(services: services) }
         .debugPush("avatars") { BoarAvatarsScreen(vault: services.vault) }

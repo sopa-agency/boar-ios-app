@@ -44,6 +44,12 @@ public enum Scorecard {
         /// Failures with a known issue, and questions skipped (their plugin off): counted apart from `checked`.
         public var known = 0
         public var skipped = 0
+        /// The topic's titles (wizard spec, 2.2.0); nil for a topic the app no longer has: "Older questions".
+        public var title: String? = nil
+        public var titlePt: String? = nil
+
+        /// Its title in the app's language; nil for a topic the app no longer has.
+        public func title(pt: Bool) -> String? { (pt ? titlePt : nil) ?? title }
     }
 
     public struct ModelLine: Sendable, Equatable {
@@ -223,7 +229,8 @@ public enum Scorecard {
             let pChecked = prev?.count { $0.verdict == .pass || $0.verdict == .fail }
             return TopicLine(topic: topic, passed: passed, checked: checked, toRead: rs.count { $0.verdict == .toRead }, total: rs.count,
                              previousPassed: pPassed, previousChecked: pChecked, trend: trend(passed, checked, pPassed, pChecked),
-                             known: rs.count { $0.verdict == .known }, skipped: rs.count { $0.verdict == .skipped })
+                             known: rs.count { $0.verdict == .known }, skipped: rs.count { $0.verdict == .skipped },
+                             title: topics[topic]?.title, titlePt: topics[topic]?.titlePt)
         }
         struct Key: Hashable { let model: String; let pass: String }
         let models = grouped(rows, by: { Key(model: $0.str("modelId") ?? $0.str("configId") ?? "", pass: BenchPresets.passKey($0)) }).map { k, rs in
@@ -233,6 +240,27 @@ public enum Scorecard {
                              peakRssBytes: rs.compactMap { $0.num("peakRssBytes") }.max())
         }
         return Card(topics: lines, models: models, rows: results)
+    }
+
+    /// A whole run's score: its topics' passed over checked, and the trend against `previous` (a saved run's row, 2.2.0).
+    public struct RunScore: Sendable, Equatable {
+        public var passed: Int
+        public var checked: Int
+        public var trend: Trend?
+    }
+
+    public static func runScore(_ card: Card, previous: Card? = nil) -> RunScore {
+        let passed = card.topics.reduce(0) { $0 + $1.passed }
+        let checked = card.topics.reduce(0) { $0 + $1.checked }
+        return RunScore(passed: passed, checked: checked, trend: previous.flatMap { p in
+            trend(passed, checked, p.topics.reduce(0) { $0 + $1.passed }, p.topics.reduce(0) { $0 + $1.checked })
+        })
+    }
+
+    /// The run's answers by topic, in the scorecard's order: each topic's line and its rows' places in the run.
+    public static func byTopic(_ card: Card) -> [(line: TopicLine, places: [Int])] {
+        let places = Dictionary(grouping: card.rows.indices, by: { card.rows[$0].topic })
+        return card.topics.compactMap { line in places[line.topic].map { (line, $0) } }
     }
 
     /// Kotlin `groupBy`: groups in the order their first member comes.

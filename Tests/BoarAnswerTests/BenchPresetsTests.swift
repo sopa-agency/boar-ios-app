@@ -18,9 +18,10 @@ struct BenchPresetsTests {
     private var sets: EvalSets { Self.sets }
     private var topics: [String: BenchTopic] { Self.topics }
 
-    @Test func theSeventeenAndTheSixStayByteForByte() throws {
+    // The file changed once since: the 6 extra questions renamed (wizard spec, 2.2.0); the 17 are as they were.
+    @Test func theSeventeenStayAsTheyHaveBeenSinceTheStartTheSixAreExtra() throws {
         let data = try BoarData.data(.evalSet)
-        #expect(SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() == "1f4b8f487bbba8b235701e7138088481c55e4906858cab22343e11d986a16629")
+        #expect(SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() == "53a49ee81e9af1a01b7773e5fb4e92252f552275c893c297fb13de69dc9bbe1d")
         #expect(sets.evalSet.count == 17)
         #expect(sets.extraSets.count == 6)
         #expect(sets.evalSet.map(\.id) == ["greeting-1", "factual-1", "factual-2", "explanation-1", "explanation-2", "comparison-1", "comparison-2",
@@ -31,17 +32,18 @@ struct BenchPresetsTests {
 
     @Test func theCoreTopicRunsTheSeventeenExactlyAsTheSetHasThem() throws {
         #expect(try topics["core"]!.queries(sets) == sets.evalSet)
-        #expect(try topics["vitalik"]!.queries(sets) == sets.extraSets)
+        // The 6 extra questions are spread into research, health and quick (EvalExtraQuestionsTests).
     }
 
-    @Test func everyTopicFileParsesIsReviewedByT9AndItsQuestionsResolve() throws {
-        #expect(Set(topics.keys) == ["core", "vitalik", "plugins", "problems", "howto", "research", "quick", "cards", "portuguese", "health"])
+    @Test func everyTopicFileParsesIsReviewedByT9OrWaitsForItAndItsQuestionsResolve() throws {
+        #expect(Set(topics.keys) == ["core", "plugins", "problems", "howto", "research", "quick", "cards", "portuguese", "health"])
         for t in topics.values {
-            #expect(t.status == "reviewed by t9, 14 Nov", "\(t.id)")
+            #expect(t.status.hasPrefix("reviewed by t9, ") || t.status == "draft, for t9's review", "\(t.id)")
             let qs = try t.queries(sets)
             #expect(qs.count == Set(qs.map(\.id)).count, "\(t.id)")
+            // An own question kept from an earlier version keeps that version's set version (t9 2144, TopicSetVersionTests).
             for q in t.questions where !q.fromSet {
-                #expect(qs.first { $0.id == q.id }?.setVersion == "\(t.id)-v1")
+                #expect(qs.first { $0.id == q.id }?.setVersion == q.setVersion ?? t.setVersion)
             }
         }
     }

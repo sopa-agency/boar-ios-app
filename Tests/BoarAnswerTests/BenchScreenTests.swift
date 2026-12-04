@@ -18,12 +18,14 @@ struct BenchLogTests {
         #expect(BenchLog.since(ms: -5) == (nil, 0))
     }
 
-    @Test func theVitalsAndTheLogAreTheFirstSectionsWhileItRuns() throws {
-        let screen = try AppSource.text("App/Features/Evaluation/EvaluationScreen.swift")
+    /// 2.2.0's run page: the running card first (BOAR-97), then the vitals and the log, before Stop.
+    @Test func theVitalsAndTheLogComeRightAfterTheRunningCard() throws {
+        let screen = try AppSource.text("App/Features/Evaluation/EvalRunScreen.swift")
+        let card = try #require(screen.range(of: "EvalRunningCard(controller: controller, live: live)")?.lowerBound)
         let vitals = try #require(screen.range(of: "EvalVitalsSection()")?.lowerBound)
         let log = try #require(screen.range(of: "EvalLogSection(controller: controller)")?.lowerBound)
-        let preset = try #require(screen.range(of: "EvalPresetSection(controller: controller)")?.lowerBound)
-        #expect(vitals < log && log < preset)
+        let stop = try #require(screen.range(of: "action: controller.stop)")?.lowerBound)
+        #expect(card < vitals && vitals < log && log < stop)
         let section = try AppSource.text("App/Features/Evaluation/EvalLogSection.swift")
         #expect(section.contains("BenchLog.newestFirst(controller.log)") && section.contains("BenchLog.since(ms:"))
     }
@@ -73,7 +75,7 @@ struct BenchRunnerWiringTests {
     }
 
     @Test func completeRunsDeepResearchAsTheChatDoes() {
-        for k in ["DeepResearch(generator: SessionEngine(s), retriever: services.retriever, moreSources:", #"("path", .string(BenchPass.pathDeep))"#,
+        for k in ["DeepResearch(generator: SessionEngine(s), retriever: services.retriever, tweaks: tweaks, moreSources:", #"("path", .string(BenchPass.pathDeep))"#,
                   "AnswerLanguage.line(AnswerLanguage.of(q.query), withSources: true)"] {
             #expect(runner.contains(k), "\(k)")
         }

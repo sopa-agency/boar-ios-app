@@ -4,8 +4,8 @@ import BoarModels
 import BoarRAG
 import SwiftUI
 
-/// Boar Labs (android `src/labs`): unfinished experiments, hidden until the user turns on Settings → Advanced → Boar
-/// Labs. Off, no lab shows anywhere and every slot is empty. Each lab has its own Enabled switch on its page; every lab
+/// Boar Labs (android `src/labs`): unfinished experiments, hidden until the user turns on Settings › Plugins (Boar
+/// Labs). Off, no lab shows anywhere and every slot is empty. Each lab has its own Enabled switch on its page; every lab
 /// starts off (Android, Oct 24), and a switched-off lab fills no slot.
 ///
 /// Slots are where a lab reaches into the app: the tool slot (answers or adds context before the model), the check slot

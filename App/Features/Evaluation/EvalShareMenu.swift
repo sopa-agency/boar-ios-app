@@ -1,7 +1,8 @@
 import BoarAnswer
 import SwiftUI
 
-/// Shares a finished run: judge-ready traces per model, or every row as JSONL or CSV.
+/// Shares a finished run's judge-ready traces, one file per model and pass. The rows as JSONL or CSV are saved on the
+/// device with Save as instead (adam, 27 Nov), from the run page.
 struct EvalShareMenu: View {
     let controller: EvaluationController
     let configs: [EvalSummary.Config]
@@ -15,18 +16,6 @@ struct EvalShareMenu: View {
                             let name = controller.name(configId: config.configId, label: config.label).full
                             Label(trace.pass.map { "\(name) · \($0)" } ?? name, systemImage: "doc.badge.gearshape")
                         }
-                    }
-                }
-            }
-            Section("All Answers") {
-                if let jsonl = controller.exportFile(jsonl: true) {
-                    ShareLink(item: jsonl, preview: SharePreview(Text(verbatim: jsonl.filename))) {
-                        Label("Rows as JSONL", systemImage: "doc.text")
-                    }
-                }
-                if let csv = controller.exportFile(jsonl: false) {
-                    ShareLink(item: csv, preview: SharePreview(Text(verbatim: csv.filename))) {
-                        Label("Rows as CSV", systemImage: "tablecells")
                     }
                 }
             }

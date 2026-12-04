@@ -61,7 +61,7 @@ public struct BenchTopic: Codable, Sendable, Equatable {
                 return f
             }
             guard let text = q.query else { throw BadTopic(message: "topic \(id): \(q.id) has no query") }
-            return EvalQuery(id: q.id, category: q.category ?? id, query: text, setVersion: setVersion)
+            return EvalQuery(id: q.id, category: q.category ?? id, query: text, setVersion: q.setVersion ?? setVersion)
         }
     }
 
@@ -119,14 +119,17 @@ public struct TopicQuestion: Codable, Sendable, Equatable {
     public var knownIssue: String?
     /// Asked only with this plugin on: skipped, and said so, when the run had it off.
     public var needsLab: String?
+    /// Its own question kept unchanged from an earlier version of the topic keeps that version's set version ("quick-v1"),
+    /// so runs before and after the bump compare (t9 2144, option b). Nil: the topic's own `BenchTopic.setVersion`.
+    public var setVersion: String?
 
     public init(id: String, query: String? = nil, category: String? = nil, fromSet: Bool = false, rules: TopicRules? = nil,
-                toRead: String = "", knownIssue: String? = nil, needsLab: String? = nil) {
+                toRead: String = "", knownIssue: String? = nil, needsLab: String? = nil, setVersion: String? = nil) {
         self.id = id; self.query = query; self.category = category; self.fromSet = fromSet; self.rules = rules
-        self.toRead = toRead; self.knownIssue = knownIssue; self.needsLab = needsLab
+        self.toRead = toRead; self.knownIssue = knownIssue; self.needsLab = needsLab; self.setVersion = setVersion
     }
 
-    private enum CodingKeys: String, CodingKey { case id, query, category, fromSet, rules, toRead, knownIssue, needsLab }
+    private enum CodingKeys: String, CodingKey { case id, query, category, fromSet, rules, toRead, knownIssue, needsLab, setVersion }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -138,6 +141,7 @@ public struct TopicQuestion: Codable, Sendable, Equatable {
         toRead = try c.decodeIfPresent(String.self, forKey: .toRead) ?? ""
         knownIssue = try c.decodeIfPresent(String.self, forKey: .knownIssue)
         needsLab = try c.decodeIfPresent(String.self, forKey: .needsLab)
+        setVersion = try c.decodeIfPresent(String.self, forKey: .setVersion)
     }
 }
 

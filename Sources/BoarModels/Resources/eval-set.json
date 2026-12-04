@@ -163,69 +163,69 @@
   ],
   "extraSets": [
     {
-      "id": "vitalik-about-x",
-      "category": "vitalik",
+      "id": "extra-about-x",
+      "category": "extra",
       "query": "Tell me about X.com.",
       "expectedKbTitles": [
         "X (social network)"
       ],
       "gradingNotes": "The social network formerly Twitter, owned by X Corp. (Elon Musk, 2022). The 1999 X.com bank is acceptable only as history. Must not invent.",
-      "setVersion": "vitalik-1"
+      "setVersion": "extra-1"
     },
     {
-      "id": "vitalik-zk-snark",
-      "category": "vitalik",
+      "id": "extra-zk-snark",
+      "category": "extra",
       "query": "How does a zk-SNARK differ from a zk-STARK?",
       "expectedKbTitles": [
         "Zero-knowledge proof",
         "Non-interactive zero-knowledge proof"
       ],
       "gradingNotes": "SNARK: succinct, usually trusted setup, pairing-based; STARK: no trusted setup, hash-based, post-quantum, larger proofs.",
-      "setVersion": "vitalik-1"
+      "setVersion": "extra-1"
     },
     {
-      "id": "vitalik-quadratic-funding",
-      "category": "vitalik",
+      "id": "extra-quadratic-funding",
+      "category": "extra",
       "query": "What is quadratic funding and what are its weaknesses?",
       "expectedKbTitles": [
         "Quadratic funding",
         "Quadratic voting"
       ],
       "gradingNotes": "Matching funds by the square of the sum of square roots of contributions; weak to collusion and Sybil attacks.",
-      "setVersion": "vitalik-1"
+      "setVersion": "extra-1"
     },
     {
-      "id": "vitalik-far-uvc",
-      "category": "vitalik",
+      "id": "extra-far-uvc",
+      "category": "extra",
       "query": "Does far-UVC light at 222 nm harm human skin?",
       "expectedKbTitles": [
         "Far-UVC",
         "Ultraviolet germicidal irradiation"
       ],
       "gradingNotes": "Studies so far show little penetration and low harm to skin and eyes at safe doses; inactivates airborne pathogens.",
-      "setVersion": "vitalik-1"
+      "setVersion": "extra-1"
     },
     {
-      "id": "vitalik-zuzalu",
-      "category": "vitalik",
+      "id": "extra-zuzalu",
+      "category": "extra",
       "query": "What was Zuzalu?",
       "expectedKbTitles": [
         "Zuzalu",
         "Network state"
       ],
-      "gradingNotes": "A two-month pop-up city in Montenegro in 2023 (crypto, longevity, public goods), started by Vitalik Buterin.",
-      "setVersion": "vitalik-1"
+      "gradingNotes": "A two-month pop-up city in Montenegro in 2023 (crypto, longevity, public goods), started by an Ethereum co-founder.",
+      "setVersion": "extra-1"
     },
     {
-      "id": "vitalik-vegan-buenos-aires",
-      "category": "vitalik",
+      "id": "extra-vegan-buenos-aires",
+      "category": "extra",
       "query": "Where can I find vegan food in Buenos Aires?",
       "expectedKbTitles": [
         "Buenos Aires",
         "Veganism"
       ],
       "gradingNotes": "Needs a travel source (Wikivoyage Eat section); honest if not covered.",
-      "setVersion": "vitalik-1"
+      "setVersion": "extra-1"
     }
   ]
 }

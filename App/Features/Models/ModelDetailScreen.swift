@@ -13,7 +13,7 @@ struct ModelDetailScreen: View {
 
     private var present: Bool { controller.isPresent(asset) }
     private var active: Bool { asset.id == controller.activeLlm }
-    /// Settings > Advanced > Show Technical Details: the catalog name, the speed and the engine's description.
+    /// Evaluation › Device Setup › Show Technical Details: the catalog name, the speed and the engine's description.
     private var technicalDetails: Bool { controller.services.settings.showLiveStats }
     private var fit: Compatibility { Compatibility.compute(sizeBytes: asset.sizeBytes, deviceRamBytes: controller.totalRamBytes) }
 

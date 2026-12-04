@@ -2,8 +2,10 @@
 import BoarCore
 import SwiftUI
 
-/// The Mac's Settings window (⌘,): the iPhone's Settings page split into General, Privacy and Advanced tabs, each a
-/// grouped form in the theme (`BoarForm`'s cards, text colors and fonts). Changes reach the open chat at once.
+/// The Mac's Settings window (⌘,): the iPhone's Settings page split into General, Privacy and Storage tabs, each a
+/// grouped form in the theme (`BoarForm`'s cards, text colors and fonts). Changes reach the open chat at once. The
+/// builders' rows (engine, Engine Tweaks, answer length, memory, diagnostics) are in the main window's Models ›
+/// Models Evaluation › Device Setup, as on the iPhone (android 2.1.0).
 struct MacSettingsView: View {
     @Environment(AppModel.self) private var model
 
@@ -32,7 +34,7 @@ private struct MacSettingsTabs: View {
     }
 
     /// The iPhone's page in Android's order (2.1.0, no profiles): General has display, answers, voice and chats; Privacy the
-    /// lock and Start Over; Plugins its section in a build with them; then the builders' tabs.
+    /// lock and Start Over; Plugins its section in a build with them; then this Mac's storage.
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
@@ -63,20 +65,10 @@ private struct MacSettingsTabs: View {
                     .frame(width: 600, height: 380)
                 }
             }
-            Tab("Advanced", systemImage: "gearshape.2") {
-                AdvancedSettingsScreen(services: services, bridge: bridge)
-                    .formStyle(.grouped)
-                    .frame(width: 600, height: 620)
-            }
             Tab("Storage", systemImage: "internaldrive") {
                 DeviceInfoScreen(services: services)
                     .formStyle(.grouped)
                     .frame(width: 600, height: 480)
-            }
-            Tab("Engine", systemImage: "slider.horizontal.3") {
-                EngineTweaksScreen(services: services, bridge: bridge)
-                    .formStyle(.grouped)
-                    .frame(width: 600, height: 620)
             }
         }
         .onChange(of: bridge.version) {
