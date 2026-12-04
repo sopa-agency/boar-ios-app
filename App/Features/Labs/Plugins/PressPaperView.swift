@@ -273,6 +273,13 @@ private struct PaperBlock: View {
         return { v in PressStore.shared.change { $0.editText(id, field, v) } }
     }
 
+    /// A text paragraph by paragraph, as the PDF lays it out (`PressSpacing`): a small gap between them, not an empty line.
+    private func paragraphs(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: s.pt(PressPaper.paraGap)) {
+            ForEach(Array(PressSpacing.paragraphs(text).enumerated()), id: \.offset) { _, p in Text(verbatim: p).paper(s.body) }
+        }
+    }
+
     private func field(_ value: String, _ st: PaperStyle, fresh: Bool = false, placeholder: String? = nil, _ f: PressDoc.Field = .text) -> some View {
         PaperField(value: value, style: st, fresh: fresh, placeholder: placeholder, onFreshUsed: { edit.fresh = nil }, onSave: save(f))
     }
@@ -297,7 +304,7 @@ private struct PaperBlock: View {
                 Text(verbatim: q.trimmingCharacters(in: .whitespacesAndNewlines)).paper(s.question).padding(.top, s.pt(3))
             }
             Spacer().frame(height: s.pt(3))
-            if editing { field(a.text, s.body) } else { Text(verbatim: page.answerText(a)).paper(s.body) }
+            if editing { field(a.text, s.body) } else { paragraphs(page.answerText(a)) }
             if let refs = page.refsLine(a) { Text(verbatim: refs).paper(s.refs).padding(.top, s.pt(4)) }
             if let card = a.card { PaperCard(card: card, page: page, s: s) }
         // A paragraph and a list start empty and open for typing; empty, they show their hint on the screen only.
@@ -307,7 +314,7 @@ private struct PaperBlock: View {
             } else if t.allSatisfy(\.isWhitespace) {
                 Text("Write a paragraph…").paper(s.body).foregroundStyle(PaperStyle.rgb(PaperScale.hint))
             } else {
-                Text(verbatim: t.trimmingCharacters(in: .whitespacesAndNewlines)).paper(s.body)
+                paragraphs(t.trimmingCharacters(in: .whitespacesAndNewlines))
             }
         case .bullets(_, let t):
             if editing {

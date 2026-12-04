@@ -148,6 +148,16 @@ struct PressPDFTests {
         }
     }
 
+    /// t9 0735: the spacing basket was 7 pages before the fuller page (16 pt body, an empty line between paragraphs), 4 after.
+    @Test func theSpacingBasketTakesAFewPagesWithAGapBetweenParagraphsNotAnEmptyLine() throws {
+        let f = try Self.files()
+        defer { try? FileManager.default.removeItem(at: f.dir) }
+        let project = try #require(Self.projects(f).first { $0.0 == "spacing" }?.1)
+        let doc = try #require(open(PressPDF.compile(PressPage(project: project, date: "d", version: "v"), fileOf: Self.fileOf)))
+        #expect(doc.pageCount == PressPDF.pageStarts(PressPage(project: project, date: "d", version: "v"), fileOf: Self.fileOf).count + 1)
+        #expect(doc.pageCount <= 5, "\(doc.pageCount) pages")
+    }
+
     @Test func theTextIsAllThereAndInOrder() throws {
         let f = try Self.files()
         defer { try? FileManager.default.removeItem(at: f.dir) }

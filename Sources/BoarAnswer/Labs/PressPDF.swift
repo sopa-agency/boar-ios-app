@@ -11,26 +11,31 @@ public enum PressPaper {
     public static let m = 40.0
     public static let inner = w - 2 * m
 
-    public static let title = 30.0
-    public static let date = 11.5
-    public static let heading = 21.0
-    public static let question = 15.0
-    public static let body = 16.0
-    /// Line height over font size, on the screen; the PDF gets the same height through `pdfSpacing`.
-    public static let line = 1.4
-    public static let pdfSpacing = 1.2
-    public static let refs = 12.0
-    public static let note = 15.0
-    public static let caption = 13.0
-    public static let receiptTitle = 12.5
+    // A 12 pt body since t9 0735 (adam, 27 Nov: a page read thin, about 29 lines at 16 pt; he picked 12 pt), the rest
+    // scaled with it (about three quarters), margins and page as they were.
+    public static let title = 23.0
+    public static let date = 9.0
+    public static let heading = 15.5
+    public static let question = 11.5
+    public static let body = 12.0
+    /// Line height over font size, on the screen; the PDF gets the same height through `pdfSpacing`: Android measured 16 pt
+    /// per line for the 12 pt body, so 16 / 12.
+    public static let line = 1.333
+    public static let pdfSpacing = 1.15
+    /// Between two paragraphs of a text: a small gap, not a whole empty line (`PressSpacing`).
+    public static let paraGap = 6.0
+    public static let refs = 9.0
+    public static let note = 11.5
+    public static let caption = 10.0
+    public static let receiptTitle = 9.5
     /// The document's footer: small, light, centered (adam, Nov 13).
-    public static let footer = 8.5
-    public static let gap = 14.0
+    public static let footer = 7.5
+    public static let gap = 10.0
     /// The tallest a picture gets: about half a page.
     public static let pictureMaxH = 380.0
     /// A card's text: a little smaller than the answer's.
-    public static let card = 13.0
-    public static let cardTitle = 14.0
+    public static let card = 10.0
+    public static let cardTitle = 10.5
 
     public static let ink: UInt32 = 0x1D1D1F
     public static let muted: UInt32 = 0x55596A
@@ -185,7 +190,7 @@ public enum PressPDF {
             p.keepRoom(PressPaper.heading * 1.4 + PressPaper.body * 3)
             p.text(PressPage.oneLine(a.shownHeading), serif(PressPaper.heading, bold: true), after: 3)
             if let q = a.shownQuestion { p.text(q.kotlinTrim(), serif(PressPaper.question, italic: true, color: PressPaper.muted), after: 3) }
-            p.text(page.answerText(a), serif(PressPaper.body), after: 4, spacing: PressPaper.pdfSpacing)
+            p.paragraphs(page.answerText(a), serif(PressPaper.body), after: 4, spacing: PressPaper.pdfSpacing)
             if let refs = page.refsLine(a) { p.text(refs, sans(PressPaper.refs, color: PressPaper.meta), after: 0) }
             // The card after the answer's own lines, as on the paper (beside a picture too, where it goes below it).
             if let card = a.card { self.card(p, page, card) }
@@ -196,10 +201,10 @@ public enum PressPDF {
                    spacing: PressPaper.pdfSpacing, indent: 12)
         case .paragraph(_, let t):
             guard !PressDoc.isBlank(t) else { return }
-            p.text(t.kotlinTrim(), serif(PressPaper.body), after: PressPaper.gap, spacing: PressPaper.pdfSpacing)
+            p.paragraphs(t.kotlinTrim(), serif(PressPaper.body), after: PressPaper.gap, spacing: PressPaper.pdfSpacing)
         case .bullets(_, let t):
             guard !PressDoc.items(t).isEmpty else { return }
-            p.text(PressDoc.bulleted(t), serif(PressPaper.body), after: PressPaper.gap, spacing: PressPaper.pdfSpacing)
+            p.paragraphs(PressDoc.bulleted(t), serif(PressPaper.body), after: PressPaper.gap, spacing: PressPaper.pdfSpacing)
         case .divider:
             p.gap(4); p.rule(); p.gap(PressPaper.gap - 10)
         case .picture, .unknown:
@@ -495,6 +500,15 @@ public enum PressPDF {
                 if let f, lines[last].bottom <= room { y = max(y, f.bottom); float = nil } else { newPage() }
             }
             y += after
+        }
+
+        /// `s` paragraph by paragraph (`PressSpacing`): a small gap between them, not an empty line; `after` after the last.
+        func paragraphs(_ s: String, _ font: Font, after: Double, spacing: Double) {
+            let ps = PressSpacing.paragraphs(s)
+            if ps.isEmpty { y += after; return }
+            for (i, para) in ps.enumerated() {
+                text(para, font, after: i == ps.count - 1 ? after : PressPaper.paraGap, spacing: spacing)
+            }
         }
 
         /// Ends the text beside a picture: what follows starts below it, at the full width.

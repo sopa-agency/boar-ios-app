@@ -107,11 +107,15 @@ extension PressPDF {
         case .answer(let a):
             var out = [Piece(PressPage.oneLine(a.shownHeading), .heading, 0)]
             if let q = a.shownQuestion { out.append(Piece(q.kotlinTrim(), .question, 3)) }
-            out.append(Piece(page.answerText(a), .body, 3))
+            // Paragraph by paragraph, as the PDF: a small gap between them, not an empty line (t9 0735).
+            for (i, para) in PressSpacing.paragraphs(page.answerText(a)).enumerated() {
+                out.append(Piece(para, .body, i == 0 ? 3 : PressPaper.paraGap))
+            }
             if let refs = page.refsLine(a) { out.append(Piece(refs, .refs, 4)) }
             return out
         case .note(_, let t): return [Piece(t, .note, 0)]
-        case .paragraph(_, let t): return [Piece(t.kotlinTrim(), .body, 0)]
+        case .paragraph(_, let t):
+            return PressSpacing.paragraphs(t.kotlinTrim()).enumerated().map { i, para in Piece(para, .body, i == 0 ? 0 : PressPaper.paraGap) }
         case .bullets(_, let t): return [Piece(PressDoc.bulleted(t), .body, 0)]
         default: return []
         }
