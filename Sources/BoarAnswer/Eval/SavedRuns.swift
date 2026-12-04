@@ -30,19 +30,23 @@ public struct RunMeta: Codable, Sendable, Equatable, Identifiable {
     public var rows: Int
     public var finishedAt: Int64?
     public var error: String?
+    /// The wizard's Custom engine setup the run used (BOAR-82); nil: Auto.
+    public var tweaks: EngineTweaks?
 
     public var id: String { runId }
 
     public init(runId: String, createdAt: Int64, appVersion: String? = nil, models: [String] = [], level: String? = nil, topics: [String] = [],
                 topicVersions: [String: Int] = [:], passes: [String] = [], source: String = "app", requestId: String? = nil,
-                state: String = RunMeta.stateRunning, rows: Int = 0, finishedAt: Int64? = nil, error: String? = nil) {
+                state: String = RunMeta.stateRunning, rows: Int = 0, finishedAt: Int64? = nil, error: String? = nil,
+                tweaks: EngineTweaks? = nil) {
         self.runId = runId; self.createdAt = createdAt; self.appVersion = appVersion; self.models = models; self.level = level
         self.topics = topics; self.topicVersions = topicVersions; self.passes = passes; self.source = source; self.requestId = requestId
         self.state = state; self.rows = rows; self.finishedAt = finishedAt; self.error = error
+        self.tweaks = tweaks
     }
 
     private enum CodingKeys: String, CodingKey {
-        case runId, createdAt, appVersion, models, level, topics, topicVersions, passes, source, requestId, state, rows, finishedAt, error
+        case runId, createdAt, appVersion, models, level, topics, topicVersions, passes, source, requestId, state, rows, finishedAt, error, tweaks
     }
 
     public init(from decoder: Decoder) throws {
@@ -61,6 +65,7 @@ public struct RunMeta: Codable, Sendable, Equatable, Identifiable {
         rows = try c.decodeIfPresent(Int.self, forKey: .rows) ?? 0
         finishedAt = try c.decodeIfPresent(Int64.self, forKey: .finishedAt)
         error = try c.decodeIfPresent(String.self, forKey: .error)
+        tweaks = try c.decodeIfPresent(EngineTweaks.self, forKey: .tweaks)
     }
 
     /// Kotlin `encodeDefaults = true` with explicit nulls, so the file reads the same as Android's.
@@ -71,6 +76,7 @@ public struct RunMeta: Codable, Sendable, Equatable, Identifiable {
         try c.encode(topicVersions, forKey: .topicVersions); try c.encode(passes, forKey: .passes); try c.encode(source, forKey: .source)
         try c.encode(requestId, forKey: .requestId); try c.encode(state, forKey: .state); try c.encode(rows, forKey: .rows)
         try c.encode(finishedAt, forKey: .finishedAt); try c.encode(error, forKey: .error)
+        try c.encode(tweaks, forKey: .tweaks)
     }
 }
 
