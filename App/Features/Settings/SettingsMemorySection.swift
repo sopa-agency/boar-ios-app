@@ -29,11 +29,12 @@ struct SettingsMemorySection: View {
     var body: some View {
         Section {
             // The switches together, the choices under them (android ffaf3352).
-            Toggle(isOn: bridge.binding({ $0.autoGenerateTitles }, { $0.autoGenerateTitles = $1 })) {
-                SettingsLabel("Generate Chat Titles", symbol: "character.cursor.ibeam")
-            }
+            // Summaries first, then titles, as android 2.1.0's Chats.
             Toggle(isOn: bridge.binding({ $0.autoSummarize }, { $0.autoSummarize = $1 })) {
                 SettingsLabel("Summarize Older Turns", symbol: "text.append")
+            }
+            Toggle(isOn: bridge.binding({ $0.autoGenerateTitles }, { $0.autoGenerateTitles = $1 })) {
+                SettingsLabel("Generate Chat Titles", symbol: "character.cursor.ibeam")
             }
             Toggle(isOn: bridge.binding({ $0.confirmChatDelete }, { $0.confirmChatDelete = $1 })) {
                 SettingsLabel("Ask Before Deleting a Chat", symbol: "trash.fill")

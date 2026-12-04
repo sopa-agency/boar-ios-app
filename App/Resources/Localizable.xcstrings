@@ -12319,12 +12319,12 @@
         }
       }
     },
-    "The search model (%@) isn't on this %@, so answers can't use your library. Run Setup Again in Settings." : {
+    "The search model (%@) isn't on this %@, so answers can't use your library. Run setup again: Settings → Start Over." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O modelo de busca (%@) não está neste %@, então as respostas não podem usar a sua biblioteca. Rode a configuração de novo em Configurações."
+            "value" : "O modelo de busca (%@) não está neste %@, então as respostas não podem usar a sua biblioteca. Rode a configuração de novo: Configurações → Recomeçar."
           }
         }
       }

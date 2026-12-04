@@ -50,6 +50,8 @@ struct DeviceInfoSections: View {
                 Text(verbatim: Platform.deviceNoun)
             }
         }
+        // Once, on the first section: on the whole body each section would start its own polling loop.
+        .task { await load() }
 
         Section {
             // Memory against what iOS lets BOAR use before it ends the app (android shows BOAR and the other apps
