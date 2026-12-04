@@ -113,7 +113,7 @@ Differences from Android, on purpose:
 - The by-hand sets, configs, comparison and category sections are gone, as on Android; device requests still take
   bench ids and categories (D12).
 - JSONL and CSV use Save as; the judge's traces keep the share menu in the toolbar.
-- The engine rows keep iOS's pickers (Android's Auto switch and sliders are not ported); the Custom draft reuses them.
+- The engine rows follow Android's row pattern (ddcda45e): the preset on top (Balanced first, Custom when a row differs), Speed, Memory and Answers groups, number rows with an Auto switch and a slider, choices as pickers that name their Auto value, a bordered Reset All to Auto. The CPU build, core set and strict-cores rows stay out (one llama.cpp build, no thread affinity on Darwin). The Custom draft reuses the rows.
 - The Mac reaches Evaluation through the Models card; the adb/desktop runner and the Designer are not ported.
 
 ## Not in scope (next iterations)

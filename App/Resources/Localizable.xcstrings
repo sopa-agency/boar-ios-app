@@ -77,6 +77,16 @@
         }
       }
     },
+    "%@ (Auto)" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Auto)"
+          }
+        }
+      }
+    },
     "%@ Setup" : {
       "localizations" : {
         "pt" : {
@@ -2296,62 +2306,12 @@
         }
       }
     },
-    "Auto (%@)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (%@)"
-          }
-        }
-      }
-    },
-    "Auto (%lld min)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (%lld min)"
-          }
-        }
-      }
-    },
     "Auto (50 GB)" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auto (50 GB)"
-          }
-        }
-      }
-    },
-    "Auto (Mapped)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (mapeado)"
-          }
-        }
-      }
-    },
-    "Auto (Off)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (desligado)"
-          }
-        }
-      }
-    },
-    "Auto (On)" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto (ligado)"
           }
         }
       }
@@ -2382,6 +2342,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O Auto mapeia o modelo direto do armazenamento. O reempacotamento lê os prompts cerca de 2× mais rápido. Depois de uma carga que ficou sem memória, a próxima mantém os pesos mapeados."
+          }
+        }
+      }
+    },
+    "Auto · %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto · %@"
           }
         }
       }
@@ -6677,12 +6647,12 @@
         }
       }
     },
-    "Keep Auto" : {
+    "Keep Balanced" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manter Auto"
+            "value" : "Manter Equilibrado"
           }
         }
       }
@@ -7403,6 +7373,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gerenciar plugins ›"
+          }
+        }
+      }
+    },
+    "Mapped" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapeado"
           }
         }
       }
@@ -9438,7 +9418,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Perfil"
+            "value" : "Predefinição"
           }
         }
       }
@@ -10855,16 +10835,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar"
-          }
-        }
-      }
-    },
-    "Show Every Setting" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar todos os ajustes"
           }
         }
       }
@@ -12730,16 +12700,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Threads"
-          }
-        }
-      }
-    },
-    "Threads, memory, loading and answer limits, one by one. The preset is enough for most people." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Threads, memória, carregamento e limites de resposta, um por um. O perfil basta para a maioria das pessoas."
           }
         }
       }
