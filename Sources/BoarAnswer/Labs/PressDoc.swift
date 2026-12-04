@@ -306,11 +306,13 @@ public enum PressDoc {
             }
         }
 
-        /// The user saw `projectId`'s new answers (Show, or left the page); nothing changes when there were none.
+        /// The user saw `projectId` (Show, or left the page): its new answers are seen, and it moves up the short list, which
+        /// is by last seen or made (`shortList`, adam Nov 12). With no new answers it still counts as seen (BOAR-79: an
+        /// opened project stayed down the list); `seenAt` never goes back.
         public func markSeen(_ now: Int64, projectId: String? = nil) -> Library {
             let id = projectId ?? current.id
-            guard (projects.first { $0.id == id }?.unseen ?? 0) != 0 else { return self }
-            return mapProject(id) { var p = $0; p.seenAt = now; return p }
+            guard projects.contains(where: { $0.id == id }) else { return self }
+            return mapProject(id) { var p = $0; p.seenAt = max(p.seenAt, now); return p }
         }
 
         /// A deleted chat's answers leave every project, with the drawings that came with them (adam chose (a), Nov 12).
