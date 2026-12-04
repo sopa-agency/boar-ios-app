@@ -172,7 +172,11 @@ struct PressDocTests {
         // p1 still has its two unseen answers: marked from p2's page, they're seen; again, nothing else changes.
         let seen = lib.markSeen(9, projectId: "p1")
         #expect(seen.projects.first { $0.id == "p1" }?.unseen == 0)
-        #expect(seen.markSeen(10, projectId: "p1").projects.first { $0.id == "p1" }?.unseen == 0)
+        let again = seen.markSeen(10, projectId: "p1")
+        #expect(again.projects.first { $0.id == "p1" }?.unseen == 0)
+        // Seen again moves the mark forward (android f9932157: maxOf(seenAt, now)), and only on p1.
+        #expect(again.projects.first { $0.id == "p1" }?.seenAt == 10)
+        #expect(again.projects.first { $0.id == "p2" }?.seenAt == seen.projects.first { $0.id == "p2" }?.seenAt)
         #expect(seen.current == lib.current)
     }
 }
