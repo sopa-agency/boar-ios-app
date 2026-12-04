@@ -45,6 +45,8 @@ final class EvalRunner: Sendable {
         var plan: BenchPlan?
         /// The topic files, for the scorecard; empty: read them here.
         var topics: [String: BenchTopic] = [:]
+        /// The wizard's Custom setup for this run only (BOAR-82); nil: Auto, as before. Saved in the run's meta.
+        var tweaks: EngineTweaks?
     }
 
     /// The plugins that answer and check in a run, taken on the main actor before it starts: a topic's (the plugins
@@ -151,8 +153,9 @@ final class EvalRunner: Sendable {
         let runFile = evalDir.appending(path: "\(runId).run.json")
         var rows: [JSONValue] = []
         let personalities = try Personalities.bundled()
-        // The same Auto engine settings as Android's runner (EngineTweaks()), not the user's Advanced tweaks.
-        let params = EngineTweaks().resolve(services.topology, totalRamBytes: services.totalRamBytes).params
+        // The same Auto engine settings as Android's runner (EngineTweaks()), not the chat's tweaks; a wizard's Custom setup
+        // for this run only (BOAR-82).
+        let params = (info.tweaks ?? EngineTweaks()).resolve(services.topology, totalRamBytes: services.totalRamBytes).params
         let plan = info.plan
         let passes = plan?.passes ?? [BenchPass(personalities.defaultId)]
         let idsOf: (BenchPass) -> Set<String>? = { p in plan?.passQueries[p.key].map(Set.init) }
@@ -163,7 +166,7 @@ final class EvalRunner: Sendable {
                            level: plan?.preset.level.id, topics: plan?.preset.topics ?? [],
                            topicVersions: Dictionary((plan?.preset.topics ?? []).compactMap { t in topics?[t].map { (t, $0.version) } },
                                                      uniquingKeysWith: { _, last in last }),  // a topic named twice: Kotlin's toMap()
-                           passes: passes.map(\.key), source: info.source, requestId: info.requestId)
+                           passes: passes.map(\.key), source: info.source, requestId: info.requestId, tweaks: info.tweaks)
         store.writeMeta(meta)
         onStart(runId)
         say("[EVAL] run \(runId): \(configs.map(\.id).joined(separator: ", ")) × \(perConfig) answers" + (plan.map { " (preset \($0.preset.name))" } ?? ""))
