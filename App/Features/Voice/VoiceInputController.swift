@@ -64,6 +64,8 @@ final class VoiceInputController {
     /// Typing pauses the recognizer until this moment; its words in the meantime belong to what the typed text replaced.
     @ObservationIgnored private var holdUntil = ContinuousClock.now
     @ObservationIgnored private var pausedForTyping = false
+    /// The open mic is starting its next session: the state still says listening, but there is nothing yet to stop.
+    @ObservationIgnored private var relistening = false
     private static let log = BoarLog.logger("voice")
 
     /// This iPhone has the on-device transcriber (iOS 26 SpeechTranscriber).
@@ -88,6 +90,7 @@ final class VoiceInputController {
         pending = false
         consumed = ""
         pausedForTyping = false
+        relistening = false
         holdUntil = .now
         lastHeardMs = Self.nowMs()
         guard #available(iOS 26.0, macOS 26.0, *) else {
@@ -127,7 +130,20 @@ final class VoiceInputController {
                 }
                 try Task.checkCancellation()
                 let updates = try await voice.startMicrophone()
+                let restarted = relistening
+                relistening = false
+                // A stop (a tap, the idle watch, a send) or a newer start came in while the microphone was starting: it stays
+                // off, instead of the state going back to listening over the stop (review of #86, as #78 for the first start).
+                guard sessions.isCurrent(session), !Task.isCancelled else {
+                    await voice.cancel()
+                    break retry
+                }
                 state = .listening
+                // Typed while the open mic was starting again: this session starts over too, once typing stops.
+                if restarted, open != nil, ContinuousClock.now < holdUntil {
+                    pausedForTyping = true
+                    stopTask = Task { await voice.stop() }
+                }
                 for try await update in updates {
                     let spoken = update.text.trimmingCharacters(in: .whitespacesAndNewlines)
                     if open == nil {
@@ -155,10 +171,15 @@ final class VoiceInputController {
                     stopTask = nil
                     pausedForTyping = false
                     consumed = ""
-                    if sessions.isCurrent(session), state == .listening { continue retry }
+                    if sessions.isCurrent(session), state == .listening {
+                        relistening = true
+                        continue retry
+                    }
                 }
             } catch is CancellationError {
+                relistening = false
             } catch {
+                relistening = false
                 Self.log.error("dictation: \(String(describing: error), privacy: .public) (language \(asked ?? "device's", privacy: .public))")
                 // Whatever failed, the next tap starts clean instead of finding the transcriber still "running".
                 await voice.cancel()
@@ -283,7 +304,7 @@ final class VoiceInputController {
         cancelSend()
         before = text.trimmingCharacters(in: .whitespacesAndNewlines)
         holdUntil = .now + .milliseconds(VoiceStop.restartAfterTypingMs)
-        if state == .listening, !pausedForTyping, #available(iOS 26.0, macOS 26.0, *), let voice = transcriber as? VoiceTranscriber {
+        if state == .listening, !pausedForTyping, !relistening, #available(iOS 26.0, macOS 26.0, *), let voice = transcriber as? VoiceTranscriber {
             pausedForTyping = true
             stopTask = Task { await voice.stop() }
         }
@@ -325,8 +346,9 @@ final class VoiceInputController {
         sessions.next()
         // Still preparing, nothing heard yet: a second tap means "never mind". stop() found nothing to stop then, and the
         // microphone came on anyway once the start finished (review of #78). cancel() ends the start (it checks).
-        guard state == .listening else {
-            if state == .preparing { cancel() } else if case .installing = state { cancel() }
+        // The open mic starting its next session has nothing to stop yet either: cancel() ends the start.
+        guard state == .listening, !relistening else {
+            if relistening || state == .preparing { cancel() } else if case .installing = state { cancel() }
             return
         }
         state = .finishing

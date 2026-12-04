@@ -166,6 +166,12 @@ struct ChatView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { voice.cancel() }
         }
+        // Leaving the chat (Settings, Models… from the sidebar) or turning voice input off closes the mic: nothing keeps
+        // listening and sending with no button to stop it (review of #86; android PromptBar's onDispose stops it).
+        .onDisappear { voice.cancel() }
+        .onChange(of: voiceOn) { _, on in
+            if !on { voice.cancel() }
+        }
         .onAppear {
             // A new chat opens ready to type, as Messages and ChatGPT do.
             focusIfEmpty()

@@ -66,6 +66,23 @@ import Testing
         #expect(again.contains("max(holdUntil - .now, .milliseconds(VoiceStop.relistenDelayMs))"))
     }
 
+    @Test func leavingTheChatOrTurningVoiceOffClosesTheMic() throws {
+        // android PromptBar: DisposableEffect { onDispose { ...; voice.stop() } } (review of #86).
+        #expect(chat.contains(".onDisappear { voice.cancel() }"))
+        #expect(chat.contains(".onChange(of: voiceOn) { _, on in\n            if !on { voice.cancel() }"))
+    }
+
+    @Test func aStopWhileTheOpenMicStartsAgainKeepsItOff() throws {
+        // The state still says listening while the next session starts: a tap, the idle watch or a send cancels the start,
+        // the start checks it is still current before listening, and typing then starts it over (review of #86).
+        let afterStart = try AppSource.slice(controller, after: "let updates = try await voice.startMicrophone()", before: "for try await update in updates")
+        #expect(afterStart.contains("guard sessions.isCurrent(session), !Task.isCancelled else {\n                    await voice.cancel()\n                    break retry"))
+        #expect(afterStart.contains("if restarted, open != nil, ContinuousClock.now < holdUntil {"))
+        #expect(controller.contains("relistening = true\n                        continue retry"))
+        #expect(controller.contains("guard state == .listening, !relistening else {\n            if relistening || state == .preparing { cancel() }"))
+        #expect(controller.contains("if state == .listening, !pausedForTyping, !relistening, #available"))
+    }
+
     @Test func sendStaysBesideTheOpenMicWhenTheFieldHasText() throws {
         // android: Send is always there; the open mic with text in the field moves beside it.
         #expect(composer.contains("if voice.isOpenMic { return !hasText }"))
