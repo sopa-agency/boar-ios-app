@@ -155,7 +155,8 @@ final class EvalRunner: Sendable {
         let personalities = try Personalities.bundled()
         // The same Auto engine settings as Android's runner (EngineTweaks()), not the chat's tweaks; a wizard's Custom setup
         // for this run only (BOAR-82).
-        let params = (info.tweaks ?? EngineTweaks()).resolve(services.topology, totalRamBytes: services.totalRamBytes).params
+        let runTweaks = info.tweaks ?? EngineTweaks()
+        let params = runTweaks.resolve(services.topology, totalRamBytes: services.totalRamBytes).params
         let plan = info.plan
         let passes = plan?.passes ?? [BenchPass(personalities.defaultId)]
         let idsOf: (BenchPass) -> Set<String>? = { p in plan?.passQueries[p.key].map(Set.init) }
@@ -229,10 +230,10 @@ final class EvalRunner: Sendable {
                                 var r = pass.deep
                                     ? await deepRow(s, runId: runId, config: config, modelId: modelId, q: q, personalityId: style, systemPrompt: systemPrompt,
                                                     maxTokens: limit, residency: residency, loadMs: loadMs,
-                                                    arm: searchArm ?? SearchArm.forDeepResearch(totalRamBytes: services.totalRamBytes))
+                                                    arm: searchArm ?? SearchArm.forDeepResearch(totalRamBytes: services.totalRamBytes, contextTokens: params.nCtx), tweaks: runTweaks)
                                     : await answerRow(s, runId: runId, config: config, modelId: modelId, q: q, personalityId: style, systemPrompt: systemPrompt,
                                                       styleReminder: styleReminder, maxTokens: limit, residency: residency, loadMs: loadMs, labs: labs,
-                                                      arm: searchArm ?? SearchArm.forChat(readMoreSources: services.settings.readMoreSources, totalRamBytes: services.totalRamBytes))
+                                                      arm: searchArm ?? SearchArm.forChat(readMoreSources: services.settings.readMoreSources, totalRamBytes: services.totalRamBytes, contextTokens: params.nCtx))
                                 running.withLock { $0 = nil }
                                 if stopRequested.value, case .object(var o) = r {
                                     o["outcome"] = .string("cancelled")
@@ -370,7 +371,7 @@ final class EvalRunner: Sendable {
     /// write-up in the question's language. Same fields as `answerRow`, path "deep"; ttftMs is the write-up's first word.
     private func deepRow(_ s: LlamaSession, runId: String, config: EvalConfig, modelId: String, q: EvalQuery, personalityId: String,
                          systemPrompt: String, maxTokens: Int, residency: String, loadMs: Double,
-                         arm: String) async -> JSONValue {
+                         arm: String, tweaks: EngineTweaks) async -> JSONValue {
         let peak = PeakFootprint()
         peak.start()
         let clock = ContinuousClock()
@@ -381,7 +382,7 @@ final class EvalRunner: Sendable {
         var result: ResearchResult?
         var failure: String?
         do {
-            result = try await DeepResearch(generator: SessionEngine(s), retriever: services.retriever, moreSources: services.moreOfArticle.researchFor(arm))
+            result = try await DeepResearch(generator: SessionEngine(s), retriever: services.retriever, tweaks: tweaks, moreSources: services.moreOfArticle.researchFor(arm))
                 .run(q.query, systemPrompt: systemPrompt, history: nil, maxTokens: maxTokens,
                      onToken: { _ in
                          count.withLock { $0 += 1 }

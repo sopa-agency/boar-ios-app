@@ -101,6 +101,8 @@ struct EvaluationScreen: View {
             #if !DEBUG
             controller.stopPolling()
             #endif
+            // Device Setup may have changed technical details, the engine setup or the model, as Settings could.
+            Task { await model.chat?.refreshSettings() }
         }
     }
 

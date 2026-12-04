@@ -173,7 +173,10 @@ struct EvalCustomSetupWiringTests {
         #expect(c.contains("topics: topicsById, tweaks: tweaks)"))
         let runner = try AppSource.text("App/Features/Evaluation/EvalRunner.swift")
         #expect(runner.contains("var tweaks: EngineTweaks?"))
-        #expect(runner.contains("let params = (info.tweaks ?? EngineTweaks()).resolve(services.topology, totalRamBytes: services.totalRamBytes).params"))
+        #expect(runner.contains("let runTweaks = info.tweaks ?? EngineTweaks()"))
+        #expect(runner.contains("let params = runTweaks.resolve(services.topology, totalRamBytes: services.totalRamBytes).params"))
+        // android DeviceEvalRunner: Deep Research's time limits are the run's setup (tweaks::stageTimeoutMs, ::writeUpTimeoutMs).
+        #expect(runner.contains("contextTokens: params.nCtx), tweaks: runTweaks)"))
         #expect(!runner.contains("= EngineTweaks().resolve"))
         #expect(runner.contains("requestId: info.requestId, tweaks: info.tweaks)"))
     }

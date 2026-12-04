@@ -248,6 +248,8 @@ private struct AutoSliderRow: View {
 
     /// Moves locally; the value is saved when the finger lifts, so the model doesn't reload on every step.
     @State private var at = 0.0
+    /// A finger on the track. A step from VoiceOver or the keyboard has no drag, so it's saved as it lands.
+    @State private var dragging = false
 
     private var values: [Int] { steps.map(\.value) }
     private var index: Int { min(max(Int(at.rounded()), 0), steps.count - 1) }
@@ -274,7 +276,11 @@ private struct AutoSliderRow: View {
             }
             if value != nil, steps.count > 1 {
                 Slider(value: $at, in: 0...Double(steps.count - 1), step: 1) { editing in
+                    dragging = editing
                     if !editing { onChange(values[index]) }
+                }
+                .onChange(of: at) { _, _ in
+                    if !dragging, values[index] != value { onChange(values[index]) }
                 }
                 .accessibilityLabel(label)
                 // Only the two ends under the track: every step's label would squeeze at Large text.

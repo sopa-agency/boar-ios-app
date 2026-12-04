@@ -22,8 +22,8 @@ struct SearchArmRequestTests {
         #expect(controller.contains("searchArm: request.searchArm)"))
         let runner = try AppSource.text("App/Features/Evaluation/EvalRunner.swift")
         // The app's choice unless the request overrides it: the switch on a 12 GB phone, Deep Research there.
-        #expect(runner.contains("searchArm ?? SearchArm.forChat(readMoreSources: services.settings.readMoreSources, totalRamBytes: services.totalRamBytes)"))
-        #expect(runner.contains("searchArm ?? SearchArm.forDeepResearch(totalRamBytes: services.totalRamBytes)"))
+        #expect(runner.contains("searchArm ?? SearchArm.forChat(readMoreSources: services.settings.readMoreSources, totalRamBytes: services.totalRamBytes, contextTokens: params.nCtx)"))
+        #expect(runner.contains("searchArm ?? SearchArm.forDeepResearch(totalRamBytes: services.totalRamBytes, contextTokens: params.nCtx)"))
         for row in ["private func deepRow(", "private func answerRow("] {
             let body = try #require(runner.components(separatedBy: row).dropFirst().first).components(separatedBy: "\n    private func ").first ?? ""
             #expect(body.contains(#"("searchArm", .string(arm))"#), "\(row)")
