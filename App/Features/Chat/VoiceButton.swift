@@ -4,6 +4,8 @@ import SwiftUI
 struct VoiceButton: View {
     @Bindable var voice: VoiceInputController
     @Binding var text: String
+    /// The chat's open mic: each pause sends what was said (to the queue while BOAR answers). Nil: dictation only.
+    var onVoiceSend: (@MainActor (String) -> Void)?
 
     var body: some View {
         Button(action: toggle) {
@@ -25,6 +27,11 @@ struct VoiceButton: View {
     }
 
     private func toggle() {
-        if voice.active { voice.stop() } else { voice.start(prefix: text) { text = $0 } }
+        if voice.active {
+            voice.stop()
+        } else {
+            let open = onVoiceSend.map { send in OpenMic(send: send, currentText: { text }) }
+            voice.start(prefix: text, openMic: open) { text = $0 }
+        }
     }
 }

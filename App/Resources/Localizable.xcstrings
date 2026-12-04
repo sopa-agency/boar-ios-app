@@ -7537,6 +7537,16 @@
         }
       }
     },
+    "Merge" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar"
+          }
+        }
+      }
+    },
     "Merge into one question" : {
       "localizations" : {
         "pt" : {
@@ -10009,6 +10019,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tirar da lista?"
+          }
+        }
+      }
+    },
+    "Remove from the queue" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirar da fila"
           }
         }
       }
@@ -13430,6 +13450,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aguardando · %@"
+          }
+        }
+      }
+    },
+    "Waiting: %lld" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na fila: %lld"
           }
         }
       }

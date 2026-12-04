@@ -50,4 +50,50 @@ struct VoiceStopTests {
         sessions.next() // stop, or a new start (which stops first)
         #expect(!sessions.isCurrent(queued))
     }
+
+    // android VoiceOpenMicTest (the engine's part): the chat's open mic.
+    @Test func threeWordsOrMoreGoAtAPauseFewerWait() {
+        #expect(VoiceStop.readyToSend("what is photosynthesis"))
+        #expect(VoiceStop.readyToSend("  qual a capital do Brasil  "))
+        #expect(!VoiceStop.readyToSend("ok"))
+        #expect(!VoiceStop.readyToSend("hum, so"))
+        #expect(!VoiceStop.readyToSend(""))
+        // A word has a letter or a digit (Kotlin isLetterOrDigit): "1 2 3" counts, fractions like ½ don't.
+        #expect(VoiceStop.readyToSend("1 2 3"))
+        #expect(!VoiceStop.readyToSend("½ ½ ½"))
+        // Punctuation alone isn't a word.
+        #expect(!VoiceStop.readyToSend("so - ok ..."))
+    }
+
+    @Test func eraseAndStopSaidAloneAreCommandsInEnglishAndPortuguese() {
+        #expect(VoiceStop.command("erase") == .erase)
+        #expect(VoiceStop.command(" Erase. ") == .erase)
+        #expect(VoiceStop.command("apagar") == .erase)
+        #expect(VoiceStop.command("Stop") == .stop)
+        #expect(VoiceStop.command("parar!") == .stop)
+        // Inside a question they're words.
+        #expect(VoiceStop.command("stop the war") == nil)
+        #expect(VoiceStop.command("how to erase a disk") == nil)
+        #expect(VoiceStop.command("") == nil)
+        // A number after it makes it text (CodeRabbit).
+        #expect(VoiceStop.command("erase 123") == nil)
+    }
+
+    @Test func aMinuteWithoutAWordClosesTheOpenMic() {
+        #expect(!VoiceStop.idleOff(lastHeardMs: 0, nowMs: 59_999))
+        #expect(VoiceStop.idleOff(lastHeardMs: 0, nowMs: 60_000))
+    }
+
+    @Test func theSendWaitsAWhileAfterAPause() {
+        #expect(VoiceStop.sendHoldMs >= 2000)
+    }
+
+    @Test func silenceKeepsTheMicOnRealErrorsCloseIt() {
+        #expect(VoiceStop.keepListening(nil))
+        #expect(VoiceStop.keepListening(VoiceStop.speechTimeout))
+        #expect(VoiceStop.keepListening(VoiceStop.noMatch))
+        #expect(!VoiceStop.keepListening(VoiceStop.client))
+        #expect(!VoiceStop.keepListening(VoiceStop.insufficientPermissions))
+        #expect(!VoiceStop.keepListening(VoiceStop.audio))
+    }
 }

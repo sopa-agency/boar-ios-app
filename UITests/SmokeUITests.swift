@@ -167,35 +167,17 @@ final class SmokeUITests: BoarUITestCase {
         tap(menuButton("Theme"), "Theme")
         menuItem("Campfire").tap()
         assertRunning()
+        // "New avatar unlocked: … Equip" slides in over the top of the page after a few taps (Boarverse is on): wait for it
+        // to leave, or a tap on the theme row lands on Equip.
+        let unlocked = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", L("New avatar unlocked"))).firstMatch
+        if unlocked.waitForExistence(timeout: 3) {
+            let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: unlocked)
+            XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15), .completed, "the avatar toast stayed")
+        }
         tap(menuButton("Theme"), "Theme")
         menuItem("System").tap()
         assertRunning()
         auditLabels("settings after theme")
-
-        // Advanced and everything under it: the engine, answering, memory and diagnostics rows.
-        tap(anything("Advanced"), "Advanced")
-        XCTAssertTrue(app.navigationBars[L("Advanced")].waitForExistence(timeout: 5))
-        auditLabels("advanced")
-        tap(menuButton("Answer Length"), "Answer Length")
-        menuItem("Auto").tap()
-        assertRunning()
-        for name in ["Adaptive Routing", "Free Memory When I Leave BOAR", "Show Technical Details"] {
-            flipTwice(name)
-        }
-        tap(anything("Engine"), "Engine")
-        auditLabels("engine choice")
-        goBack()
-        // Built from "%@ & Storage" with the device's name, so it has no catalog key of its own.
-        tap(anything(String(format: L("%@ & Storage"), "iPhone")), "iPhone & Storage")
-        auditLabels("device info")
-        goBack()
-        tap(anything("Engine Tweaks"), "Engine Tweaks")
-        auditLabels("engine tweaks")
-        goBack()
-        tap(anything("Benchmark"), "Benchmark")
-        auditLabels("benchmark")
-        goBack()
-        goBack()
 
         // Plugins, on the Settings page.
         flipTwice("Plugins")
@@ -216,6 +198,47 @@ final class SmokeUITests: BoarUITestCase {
             cancelDialog()
         }
         XCTAssertTrue(app.navigationBars[L("Settings")].exists, "a cancelled dialog left Settings")
+    }
+
+    // MARK: Evaluation › Device Setup
+
+    /// The builders' rows that were in Settings › Advanced: Models → Models Evaluation → Device Setup (Android 2.1.0).
+    func testDeviceSetup() {
+        launch()
+        openMenuRow("Models")
+        XCTAssertTrue(app.navigationBars[L("Models")].waitForExistence(timeout: 5), "Models didn't open")
+        // The Models Evaluation card is the way in, at the end of the list.
+        tap(anything("Models Evaluation"), "Models Evaluation")
+        XCTAssertTrue(anything("Device Setup").waitForExistence(timeout: 5), "Evaluation didn't open\n\(app.debugDescription)")
+        auditLabels("evaluation")
+        // Device Setup is folded under the saved runs: open it for the engine, answering, memory and diagnostics rows.
+        tap(anything("Device Setup"), "Device Setup")
+        XCTAssertTrue(menuButton("Answer Length").waitForExistence(timeout: 5), "Device Setup didn't open\n\(app.debugDescription)")
+        auditLabels("device setup")
+        tap(menuButton("Answer Length"), "Answer Length")
+        menuItem("Auto").tap()
+        assertRunning()
+        for name in ["Adaptive Routing", "Free Memory When I Leave BOAR", "Show Technical Details"] {
+            flipTwice(name)
+        }
+        // The Engine row (a push), not its section header above it or the Engine Tweaks row below it.
+        let engine = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT label BEGINSWITH %@", L("Engine"), L("Engine Tweaks"))).firstMatch
+        tap(engine, "Engine")
+        auditLabels("engine choice")
+        goBack()
+        XCTAssertTrue(anything("Device Setup").exists, "Engine's back left Evaluation")
+        // Built from "%@ & Storage" with the device's name, so it has no catalog key of its own.
+        tap(anything(String(format: L("%@ & Storage"), "iPhone")), "iPhone & Storage")
+        auditLabels("device info")
+        goBack()
+        tap(anything("Engine Tweaks"), "Engine Tweaks")
+        auditLabels("engine tweaks")
+        goBack()
+        // The wizard's first page, and out again.
+        tap(anything("New Evaluation"), "New Evaluation")
+        auditLabels("new evaluation")
+        goBack()
+        assertRunning()
     }
 
     /// A menu picker's button ("Answer Length, Auto"): the text under it isn't hittable.

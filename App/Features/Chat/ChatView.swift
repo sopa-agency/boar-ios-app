@@ -74,7 +74,9 @@ struct ChatView: View {
                 if !chat.queued.isEmpty { QueueStrip(chat: chat) }
                 Composer(text: $input, focused: $composerFocused, toneSymbol: chat.currentTone.symbol, toneLabel: chat.currentTone.label,
                          deepResearch: chat.deepResearch, answering: chat.holdsModel, stopping: chat.stopping,
-                         onSend: sendInput, onStop: chat.stop, onTones: showTones, voice: voiceOn ? voice : nil, chat: chat)
+                         onSend: sendInput, onStop: chat.stop, onTones: showTones, voice: voiceOn ? voice : nil,
+                         // The open mic: each pause sends, to the queue while BOAR answers; the keyboard stays as it is.
+                         onVoiceSend: { chat.send($0) }, chat: chat)
             }
         }
         .navigationTitle(Text(verbatim: title))
@@ -163,6 +165,12 @@ struct ChatView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { voice.cancel() }
+        }
+        // Leaving the chat (Settings, Models… from the sidebar) or turning voice input off closes the mic: nothing keeps
+        // listening and sending with no button to stop it (review of #86; android PromptBar's onDispose stops it).
+        .onDisappear { voice.cancel() }
+        .onChange(of: voiceOn) { _, on in
+            if !on { voice.cancel() }
         }
         .onAppear {
             // A new chat opens ready to type, as Messages and ChatGPT do.
@@ -259,7 +267,8 @@ struct ChatView: View {
     private func send(_ text: String) {
         // While BOAR answers the question waits its turn (the queue); the chat decides.
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        voice.cancel()
+        // The open mic goes on listening on the empty field; plain dictation ends.
+        voice.fieldSent()
         chat.send(text)
         input = ""
         // The answer gets the whole screen: the keyboard closes on send.

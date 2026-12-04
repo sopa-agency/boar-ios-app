@@ -72,18 +72,23 @@ struct PromptQueueWiringTests {
         // Every send rests, on an idle chat too, the return key included (Q-6).
         #expect(bar.contains("onSend()\n        resting = true"))
         #expect(bar.contains("if hasText && !resting { send() }"))
-        // The mic stays off while answering, as on Android.
+        // The trailing slot's mic stays off while answering; the open mic sits beside Stop and Send then (android: the chat's
+        // mic is enabled while answering, its questions go to the queue).
         #expect(bar.contains("guard let voice, !answering else { return false }"))
+        #expect(bar.contains("private var micBesideButton: Bool {\n        guard let voice, onVoiceSend != nil else { return false }\n        return answering || (voice.isOpenMic && hasText)"))
         let view = try source("App/Features/Chat/ChatView.swift")
         #expect(view.contains("if !chat.queued.isEmpty { QueueStrip(chat: chat) }"))
     }
 
-    /// each waiting row is the hourglass and its number, clear and merge are icons
-    @Test func eachWaitingRowIsTheHourglassAndItsNumber() throws {
+    /// the queue is a card, each row a number badge and an x, Merge a word, clear the bin, no emoji (android, adam Dec 3)
+    @Test func theQueueIsACardWithNumberBadgesAndNoEmoji() throws {
         let strip = try source("App/Features/Chat/QueueStrip.swift")
-        #expect(strip.contains("Text(verbatim: \"⏳ \\(index + 1)\")"))
-        #expect(strip.contains("if chat.queued.count >= 2 {") && strip.contains("Text(verbatim: \"⇉\")"))
-        #expect(strip.contains("Button(action: chat.clearQueue)") && strip.contains("chat.removeQueued(prompt.id)") && strip.contains("Text(verbatim: \"✕\")"))
+        #expect(strip.contains("Text(verbatim: \"\\(index + 1)\")"))
+        #expect(strip.contains("if chat.queued.count >= 2 {") && strip.contains("Button(action: chat.mergeQueue)") && strip.contains("Text(\"Merge\")"))
+        #expect(strip.contains("Text(\"Waiting: \\(chat.queued.count)\")"))
+        #expect(strip.contains("Button(action: chat.clearQueue)") && strip.contains("chat.removeQueued(prompt.id)"))
+        #expect(strip.contains("icon: Symbols.close") && strip.contains("icon: Symbols.delete"))
+        for glyph in ["⏳", "⇉", "✕"] { #expect(!strip.contains(glyph), "\(glyph)") }
         #expect(try controller().contains("func mergeQueue() { flow.merge { LabTools.coHazard($0) != nil } }"))
     }
 
@@ -98,6 +103,9 @@ struct PromptQueueWiringTests {
             "%lld waiting questions were dropped: the new chat was not started.": "%lld perguntas na fila foram descartadas: a conversa nova não foi começada.",
             "%lld waiting questions were dropped: they were asked in the chat you left.": "%lld perguntas na fila foram descartadas: eram da conversa que você deixou.",
             "Clear queue": "Limpar fila",
+            "Waiting: %lld": "Na fila: %lld",
+            "Merge": "Juntar",
+            "Remove from the queue": "Tirar da fila",
             "They run one at a time, after this answer.": "Elas rodam uma de cada vez, depois desta resposta.",
             "Merge into one question": "Juntar numa só pergunta",
             "BOAR is still answering. Stop the answer, then pick %@ again.": "O BOAR ainda está respondendo. Pare a resposta e escolha %@ de novo.",

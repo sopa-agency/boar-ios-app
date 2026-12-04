@@ -49,6 +49,49 @@ public enum VoiceStop {
         askedLanguage && (error == languageNotSupported || error == languageUnavailable)
     }
 
+    /// The chat's open mic (android, adam Dec 3): the mic stays on, and each pause sends what was said, or queues it while BOAR
+    /// answers. Fewer than `minWords` words ("ok", "hum, so") don't go: they wait for the next pause and join it.
+    public static let minWords = 3
+
+    /// How long the open mic waits after the recognizer's own pause before it sends (adam, Dec 3, F3: "wait more"). Speaking
+    /// again within it cancels the send, and the new words join the question.
+    public static let sendHoldMs = 2500
+
+    /// Typing while the open mic listens pauses it; it listens again this long after the last key.
+    public static let restartAfterTypingMs = 1_000
+
+    /// Gap before listening again after the recognizer closed a session: the speech service is still closing it.
+    public static let relistenDelayMs = 300
+
+    /// `said` is long enough to send at a pause: `minWords` words with a letter or a digit (android readyToSend).
+    public static func readyToSend(_ said: String) -> Bool {
+        said.split(whereSeparator: \.isWhitespace).filter { $0.contains { $0.isLetter || $0.isWholeNumber } }.count >= minWords
+    }
+
+    /// A word said alone at a pause in the open mic (adam, Dec 3): not a question.
+    public enum Command: Sendable, Equatable { case erase, stop }
+
+    private static let commands: [String: Command] = [
+        "erase": .erase, "apagar": .erase, "apaga": .erase, "apague": .erase,
+        "stop": .stop, "parar": .stop, "para": .stop, "pare": .stop,
+    ]
+
+    /// `said` is only a command word, English or Portuguese ("Erase.", "parar"); nil for anything else.
+    public static func command(_ said: String) -> Command? {
+        let word = said.trimmingCharacters(in: .whitespacesAndNewlines)
+        let core = String(word.drop(while: { !$0.isLetter && !$0.isWholeNumber }).reversed().drop(while: { !$0.isLetter && !$0.isWholeNumber }).reversed())
+        return commands[core.lowercased()]
+    }
+
+    /// The open mic turns off after this long without a word (adam, Dec 3: "after 1 min no audio, turn off mic").
+    public static let idleOffMs = 60_000
+
+    /// Nothing heard since `lastHeardMs`: time to close the open mic.
+    public static func idleOff(lastHeardMs: Int, nowMs: Int) -> Bool { nowMs - lastHeardMs >= idleOffMs }
+
+    /// In the open mic, silence isn't an end: the mic listens again instead of closing.
+    public static func keepListening(_ error: Int?) -> Bool { error == nil || error == speechTimeout || error == noMatch }
+
     /// The note to show, or nil: a normal end, or `client` (what a tap on stop gives).
     public static func note(_ error: Int?) -> Note? {
         switch error {
