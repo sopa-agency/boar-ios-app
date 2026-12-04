@@ -27,7 +27,7 @@ struct PressPaperView: View {
     @State private var width: CGFloat = 0
 
     var body: some View {
-        let s = PaperScale(width > 0 ? width / PressPaper.w : 0.6)
+        let s = PaperScale(width > 0 ? width / PressPaper.w : 0.6, face: page.options.font)
         let project = page.project
         VStack(alignment: .leading, spacing: 0) {
             PaperTitle(project: project, s: s, focusTitle: focusTitle) { edit.close() }
@@ -151,8 +151,10 @@ struct PaperStyle {
 struct PaperScale {
     static let space = "press-paper"
     let k: CGFloat
+    /// The document's font (Press settings): what the PDF prints with (`PressPDF.ctFont`).
+    let face: PressFont
 
-    init(_ k: CGFloat) { self.k = k }
+    init(_ k: CGFloat, face: PressFont = .serif) { self.k = k; self.face = face }
 
     func pt(_ v: Double) -> CGFloat { CGFloat(v) * k }
 
@@ -162,9 +164,8 @@ struct PaperScale {
         let font: Font
         let natural: CGFloat
         if serif {
-            let name = bold ? (italic ? "Georgia-BoldItalic" : "Georgia-Bold") : (italic ? "Georgia-Italic" : "Georgia")
-            font = .custom(name, fixedSize: px)
-            let ct = CTFontCreateWithName(name as CFString, px, nil)
+            let ct = PressPDF.ctFont(face, px, bold: bold, italic: italic)
+            font = Font(ct)
             natural = CTFontGetAscent(ct) + CTFontGetDescent(ct) + CTFontGetLeading(ct)
         } else {
             font = .system(size: px, weight: bold ? .bold : .regular)
@@ -273,6 +274,13 @@ private struct PaperBlock: View {
         return { v in PressStore.shared.change { $0.editText(id, field, v) } }
     }
 
+    /// A text paragraph by paragraph, as the PDF lays it out (`PressSpacing`): a small gap between them, not an empty line.
+    private func paragraphs(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: s.pt(PressPaper.paraGap)) {
+            ForEach(Array(PressSpacing.paragraphs(text).enumerated()), id: \.offset) { _, p in Text(verbatim: p).paper(s.body) }
+        }
+    }
+
     private func field(_ value: String, _ st: PaperStyle, fresh: Bool = false, placeholder: String? = nil, _ f: PressDoc.Field = .text) -> some View {
         PaperField(value: value, style: st, fresh: fresh, placeholder: placeholder, onFreshUsed: { edit.fresh = nil }, onSave: save(f))
     }
@@ -297,7 +305,7 @@ private struct PaperBlock: View {
                 Text(verbatim: q.trimmingCharacters(in: .whitespacesAndNewlines)).paper(s.question).padding(.top, s.pt(3))
             }
             Spacer().frame(height: s.pt(3))
-            if editing { field(a.text, s.body) } else { Text(verbatim: page.answerText(a)).paper(s.body) }
+            if editing { field(a.text, s.body) } else { paragraphs(page.answerText(a)) }
             if let refs = page.refsLine(a) { Text(verbatim: refs).paper(s.refs).padding(.top, s.pt(4)) }
             if let card = a.card { PaperCard(card: card, page: page, s: s) }
         // A paragraph and a list start empty and open for typing; empty, they show their hint on the screen only.
@@ -307,7 +315,7 @@ private struct PaperBlock: View {
             } else if t.allSatisfy(\.isWhitespace) {
                 Text("Write a paragraph…").paper(s.body).foregroundStyle(PaperStyle.rgb(PaperScale.hint))
             } else {
-                Text(verbatim: t.trimmingCharacters(in: .whitespacesAndNewlines)).paper(s.body)
+                paragraphs(t.trimmingCharacters(in: .whitespacesAndNewlines))
             }
         case .bullets(_, let t):
             if editing {
@@ -323,7 +331,7 @@ private struct PaperBlock: View {
                 .frame(maxWidth: .infinity, minHeight: s.pt(14))
                 .accessibilityLabel(Text("Divider"))
         case .picture(let p):
-            PaperPicture(picture: p, projectId: page.project.id, dir: dir, s: s, maxW: PressPaper.inner, editing: editing,
+            PaperPicture(picture: p, projectId: page.project.id, dir: dir, s: s, maxW: PressPaper.inner * p.size.center, editing: editing,
                          fresh: fresh, center: true, edit: $edit)
         case .unknown:
             EmptyView()
@@ -401,7 +409,8 @@ private struct PaperPicture: View {
     var body: some View {
         let file = PressStore.fileOf(dir, projectId)(picture)
         let ok = picture.width > 0 && picture.height > 0
-        let (w, h) = PictureFit.within(ok ? picture.width : 1, ok ? picture.height : 1, maxW, PressPaper.pictureMaxH)
+        // A centered picture's height cap follows its size, as in the PDF; beside the text it keeps the page's cap.
+        let (w, h) = PictureFit.within(ok ? picture.width : 1, ok ? picture.height : 1, maxW, center ? PressPaper.pictureMaxH * picture.size.center : PressPaper.pictureMaxH)
         VStack(spacing: 0) {
             Group {
                 if let file {
@@ -477,7 +486,7 @@ private struct PaperBeside: View {
     @Binding var edit: PressEdit
     @State private var picH: CGFloat?
 
-    private var side: Double { PressLayout.sideWidth(PressPaper.inner) }
+    private var side: Double { PressLayout.sideWidth(PressPaper.inner, picture.size) }
 
     private var pictureView: some View {
         PaperPicture(picture: picture, projectId: page.project.id, dir: dir, s: s, maxW: side, editing: edit.editing == picture.id,
@@ -514,7 +523,7 @@ private struct PaperBeside: View {
         let fit = PictureFit.within(ok ? picture.width : 1, ok ? picture.height : 1, side, PressPaper.pictureMaxH).1
         // The picture's height on the paper, back in PDF points, and 8 more (as the PDF's float).
         let room = Double(picH.map { s.k > 0 ? $0 / s.k : fit } ?? fit) + 8
-        let split = PressPDF.splitBeside(PressPDF.pieces(text, page), room: room, indent: note ? 12 : 0)
+        let split = PressPDF.splitBeside(PressPDF.pieces(text, page), room: room, indent: note ? 12 : 0, size: picture.size, face: page.options.font)
         let selected = edit.selected == text.id
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: gutter) {

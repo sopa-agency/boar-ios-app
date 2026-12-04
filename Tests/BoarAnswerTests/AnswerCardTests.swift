@@ -5,7 +5,7 @@ import Testing
 @testable import BoarAnswer
 
 /// android AnswerCardTest (t9 0207 items 3 and 4): the card shown under an answer, its switch, its place in the meta, and
-/// its Markdown. The PressDoc part of R-E3 waits for Press's card (BOAR-55).
+/// its Markdown. An edit of an answer's text in Press keeps its card.
 struct AnswerCardTests {
     typealias Shape = CardRules.Shape
     private let peaksQ = "What are the three highest mountains, and how tall is each?"
@@ -112,7 +112,7 @@ struct AnswerCardTests {
         #expect(AnswerCard.markdown(AnswerCard(.table, "", .table(header: ["a|b"], rows: [["x"]]))).hasPrefix("| a\\|b |"))
     }
 
-    @Test func aModelsCardNegativesAsATableNoAnswerMarksRE1RE2() {
+    @Test func aModelsCardNegativesAsATableNoAnswerMarksAndKeptWhenPressEditsTheTextRE1RE2() {
         let cold = Visual.series(.init("Coldest", .bars, "°C", [VisualItem("Oymyakon [1]", -67), VisualItem("Yakutsk", 5)]))
         let c = AnswerCard.ofVisual(cold, leftOut: [], fallbackTitle: "t")
         #expect(c.shape == .table)
@@ -120,6 +120,13 @@ struct AnswerCardTests {
         let steps = AnswerCard.ofVisual(.steps(.init("Boil [2]", ["Boil the water [1]", "Let it cool [1, 2]"])), leftOut: [], fallbackTitle: "t")
         #expect(steps.body == .steps(["Boil the water", "Let it cool"]))
         #expect(steps.title == "Boil")
+        // Press: an edit of the text keeps the card (adam, 27 Nov: he removed the table from the text to keep only the card,
+        // and the card went too); the answer is marked edited, as the receipt says.
+        let a = PressDoc.Answer("a", "Chat", "Q?", "Everest 8,849 m, K2 8,611 m.", [], 1, card: c)
+        let lib = PressDoc.Library("p", [PressDoc.Project("p", "P", 1, [.answer(a)])])
+        let edited = lib.editText("a", .text, "Mountains are tall.").current.blocks.first?.answer
+        #expect(edited?.card == c)
+        #expect(edited?.edited == true)
     }
 
     /// android CanvasLab `titleSources` over PressReceipt.shareable (validator R-A1): a rule card's title comes from a

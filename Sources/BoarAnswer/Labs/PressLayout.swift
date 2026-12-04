@@ -26,10 +26,16 @@ public enum PressLayout {
         case beside(PressDoc.Picture, text: PressDoc.Block?, left: Bool)
     }
 
-    /// Text that may flow beside a picture; a heading (and another picture, or a divider) never does.
+    /// Text that may flow beside a picture; a heading (and another picture, or a divider) never does, nor an empty
+    /// paragraph, list or note (BOAR-79: beside the picture it was invisible and couldn't be tapped, yet took the side). It
+    /// goes below the picture at the full width, where its hint shows and a tap edits it.
     public static func flows(_ b: PressDoc.Block?) -> Bool {
         switch b {
-        case .answer?, .note?, .paragraph?, .bullets?: true
+        case .answer?: true
+        case .note(_, let text)?: !PressDoc.isBlank(text)
+        case .paragraph(_, let text)?: !PressDoc.isBlank(text)
+        // Marker-only text ("-\n*") is an empty list too.
+        case .bullets(_, let text)?: !PressDoc.items(text).isEmpty
         default: false
         }
     }
@@ -51,11 +57,11 @@ public enum PressLayout {
         return out
     }
 
-    /// A side picture's box width in a column of `inner` points.
-    public static func sideWidth(_ inner: Double) -> Double { inner * side }
+    /// A side picture's box width in a column of `inner` points: its size's share (Large, 45 %, is how it was).
+    public static func sideWidth(_ inner: Double, _ size: PressDoc.PicSize = .large) -> Double { inner * size.side }
 
     /// The text's width beside a side picture.
-    public static func besideWidth(_ inner: Double) -> Double { inner - sideWidth(inner) - gutter }
+    public static func besideWidth(_ inner: Double, _ size: PressDoc.PicSize = .large) -> Double { inner - sideWidth(inner, size) - gutter }
 
     /// How many lines go beside a picture `height` tall: those whose top is above the picture's bottom (`lineTops` from
     /// the top of the text beside it, in order). The rest continue at the full width.

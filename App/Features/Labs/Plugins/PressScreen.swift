@@ -230,6 +230,8 @@ struct PressScreen: View {
                 PressTool(place.0, place.1, on: true, hint: "Tap for the next place") {
                     store.change { $0.place(p.id, p.place.next) }
                 }
+                // Its size (adam, 27 Nov): one button, each tap the next size, its letter on it.
+                PressSizeTool(size: p.size) { store.change { $0.resize(p.id, p.size.next) } }
             }
             PressTool("Remove", "trash", danger: true) { remove(b, i, project.id) }
             PressTool("Close", "xmark") { edit.close() }
@@ -526,6 +528,35 @@ struct PressTool: View {
     }
 }
 
+/// A picture's size as a letter in the action bar (S, M, L): a tap goes to the next one (android `SizeAction`).
+struct PressSizeTool: View {
+    let size: PressDoc.PicSize
+    let action: () -> Void
+
+    private var label: LocalizedStringResource {
+        switch size {
+        case .small: LocalizedStringResource("press.size.small", defaultValue: "Small", comment: "A picture's size; PT is feminine (a imagem)")
+        case .medium: LocalizedStringResource("press.size.medium", defaultValue: "Medium", comment: "A picture's size; PT is feminine (a imagem)")
+        case .large: LocalizedStringResource("press.size.large", defaultValue: "Large", comment: "A picture's size; PT is feminine (a imagem)")
+        }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: size.key.prefix(1).uppercased())
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(.boar(.accent))
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
+        .accessibilityHint(Text("press.size.next"))
+        .help(Text(label))
+        .frame(maxWidth: 56)
+    }
+}
+
 struct PressToolLabel: View {
     let systemImage: String
     var on = false
@@ -592,6 +623,17 @@ private struct PressSettingsSheet: View {
                 } footer: {
                     BoarFooter { Text("\"Made offline with BOAR\" always prints at the end.") }
                 }
+                // The document's font and each page's foot (adam, 27 Nov).
+                Section {
+                    Picker("Font", selection: $options.font) {
+                        ForEach(PressFont.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    Toggle("Page numbers", isOn: $options.pageNumbers)
+                    Toggle("Footer on every page", isOn: $options.pageFooter)
+                } footer: {
+                    BoarFooter { Text("A thin line and the project's name at the foot of each PDF page.") }
+                }
                 if let about = lab.about { AboutPluginFold(about: about) }
             }
             .navigationTitle(Text("Press settings"))
@@ -601,6 +643,17 @@ private struct PressSettingsSheet: View {
             }
         }
         .macSheetSize()
+    }
+}
+
+extension PressFont {
+    /// The font's name in Press settings.
+    fileprivate var label: LocalizedStringResource {
+        switch self {
+        case .serif: "Serif"
+        case .sans: "Sans"
+        case .mono: "Mono"
+        }
     }
 }
 

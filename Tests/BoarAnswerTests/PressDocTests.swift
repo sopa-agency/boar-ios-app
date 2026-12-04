@@ -161,7 +161,7 @@ struct PressDocTests {
         #expect(ids(lib.current) == ["a1", "a2"])
     }
 
-    /// dfb41659: Undo after a project switch goes back where it was; markSeen of a project changes nothing without news.
+    /// dfb41659: Undo after a project switch goes back where it was; markSeen of a project only stamps it (BOAR-79).
     @Test func undoAndSeenMarksAreScopedToTheirProject() {
         var lib = PressDoc.emptyLibrary("p1", "A", 1).addAnswer(Self.answer("a1", at: 5)).addAnswer(Self.answer("a2", at: 6))
         let removed = lib.current.blocks[0]
@@ -169,10 +169,14 @@ struct PressDocTests {
         lib = lib.insert(removed, at: 0, projectId: "p1")
         #expect(lib.projects.first { $0.id == "p1" }.map(ids) == ["a1", "a2"])
         #expect(lib.current.blocks.isEmpty)
-        // p1 still has its two unseen answers: marked from p2's page, they're seen; again, nothing changes.
+        // p1 still has its two unseen answers: marked from p2's page, they're seen; again, nothing else changes.
         let seen = lib.markSeen(9, projectId: "p1")
         #expect(seen.projects.first { $0.id == "p1" }?.unseen == 0)
-        #expect(seen.markSeen(10, projectId: "p1") == seen)
+        let again = seen.markSeen(10, projectId: "p1")
+        #expect(again.projects.first { $0.id == "p1" }?.unseen == 0)
+        // Seen again moves the mark forward (android f9932157: maxOf(seenAt, now)), and only on p1.
+        #expect(again.projects.first { $0.id == "p1" }?.seenAt == 10)
+        #expect(again.projects.first { $0.id == "p2" }?.seenAt == seen.projects.first { $0.id == "p2" }?.seenAt)
         #expect(seen.current == lib.current)
     }
 }
@@ -249,8 +253,11 @@ struct PressCardTests {
     @Test func anAnswersCardAndItsTicksAreKeptInTheProject() throws {
         let back = try PressDoc.parse(PressDoc.toJson(lib(steps)))
         #expect(back.current.answers.first?.card == steps)
-        // Golden change (validator R-E3): an edit of the text drops the card, which showed the old text's figures.
-        #expect(back.editText("m1", .text, "Boil it.").current.answers.first?.card == nil)
+        // adam, 27 Nov (replaces validator R-E3): an edit of the text keeps the card, as when the table is taken out of the
+        // text to keep only the card; the answer is marked edited.
+        let edited = back.editText("m1", .text, "Boil it.").current.answers.first
+        #expect(edited?.card == steps)
+        #expect(edited?.edited == true)
         // Its heading edited, the card stays.
         #expect(back.editText("m1", .heading, "Water").current.answers.first?.card == steps)
     }

@@ -107,24 +107,28 @@ extension PressPDF {
         case .answer(let a):
             var out = [Piece(PressPage.oneLine(a.shownHeading), .heading, 0)]
             if let q = a.shownQuestion { out.append(Piece(q.kotlinTrim(), .question, 3)) }
-            out.append(Piece(page.answerText(a), .body, 3))
+            // Paragraph by paragraph, as the PDF: a small gap between them, not an empty line (t9 0735).
+            for (i, para) in PressSpacing.paragraphs(page.answerText(a)).enumerated() {
+                out.append(Piece(para, .body, i == 0 ? 3 : PressPaper.paraGap))
+            }
             if let refs = page.refsLine(a) { out.append(Piece(refs, .refs, 4)) }
             return out
         case .note(_, let t): return [Piece(t, .note, 0)]
-        case .paragraph(_, let t): return [Piece(t.kotlinTrim(), .body, 0)]
+        case .paragraph(_, let t):
+            return PressSpacing.paragraphs(t.kotlinTrim()).enumerated().map { i, para in Piece(para, .body, i == 0 ? 0 : PressPaper.paraGap) }
         case .bullets(_, let t): return [Piece(PressDoc.bulleted(t), .body, 0)]
         default: return []
         }
     }
 
     /// The type the PDF uses for a piece, and its line spacing.
-    static func font(_ s: Piece.Style) -> (Font, Double) {
+    static func font(_ s: Piece.Style, face: PressFont = .serif) -> (Font, Double) {
         switch s {
-        case .heading: (serif(PressPaper.heading, bold: true), 1.15)
-        case .question: (serif(PressPaper.question, italic: true, color: PressPaper.muted), 1.15)
-        case .body: (serif(PressPaper.body), PressPaper.pdfSpacing)
+        case .heading: (serif(PressPaper.heading, bold: true, face: face), 1.15)
+        case .question: (serif(PressPaper.question, italic: true, color: PressPaper.muted, face: face), 1.15)
+        case .body: (serif(PressPaper.body, face: face), PressPaper.pdfSpacing)
         case .refs: (sans(PressPaper.refs, color: PressPaper.meta), 1.15)
-        case .note: (serif(PressPaper.note, italic: true, color: PressPaper.muted), PressPaper.pdfSpacing)
+        case .note: (serif(PressPaper.note, italic: true, color: PressPaper.muted, face: face), PressPaper.pdfSpacing)
         }
     }
 
@@ -132,15 +136,15 @@ extension PressPDF {
     /// is above `room` (the picture's height and 8 points, from the top of the text) go beside it, at the beside width
     /// (less a note's indent), the rest continue below at the full width. Measured with the PDF's own lines, in points,
     /// so the paper breaks where the PDF does.
-    public static func splitBeside(_ pieces: [Piece], room: Double, indent: Double = 0) -> (beside: [Piece], below: [Piece]) {
-        let width = (PressLayout.besideWidth(PressPaper.inner) - indent).rounded(.towardZero)
+    public static func splitBeside(_ pieces: [Piece], room: Double, indent: Double = 0, size: PressDoc.PicSize = .large, face: PressFont = .serif) -> (beside: [Piece], below: [Piece]) {
+        let width = (PressLayout.besideWidth(PressPaper.inner, size) - indent).rounded(.towardZero)
         var beside: [Piece] = []
         var below: [Piece] = []
         var y = 0.0
         for p in pieces {
             if PressDoc.isBlank(p.text) { continue }
             if y >= room { below.append(p); continue }
-            let (font, spacing) = font(p.style)
+            let (font, spacing) = font(p.style, face: face)
             let laid = Laid(p.text, font, spacing: spacing)
             let lines = laid.lines(from: 0, width: width)
             let n = PressLayout.linesBeside(lines.map { y + p.gap + $0.top }, room)

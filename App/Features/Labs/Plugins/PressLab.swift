@@ -289,7 +289,7 @@ enum PressPrefs {
     /// The basket's document title before projects: it names the first project, once.
     static var title: String { d.string(forKey: "labs.printer.title") ?? "" }
 
-    /// Android's defaults: the date, the sources and the models on, the speed off. Before projects iOS kept the date
+    /// Android's defaults: the date, the sources, the models and the page numbers on, the speed and the page footer off, Serif. Before projects iOS kept the date
     /// and the sources under `labs.printer.date` / `labs.printer.sources`: those choices carry over.
     static var options: PressReceipt.Options {
         get {
@@ -302,13 +302,18 @@ enum PressPrefs {
             }
             return PressReceipt.Options(date: on("labs.printer.showDate", old: "labs.printer.date", true),
                                         sources: on("labs.printer.showSources", old: "labs.printer.sources", true),
-                                        models: on("labs.printer.showModels", true), speed: on("labs.printer.showSpeed", false))
+                                        models: on("labs.printer.showModels", true), speed: on("labs.printer.showSpeed", false),
+                                        font: PressFont.of(d.string(forKey: "labs.printer.font")),
+                                        pageNumbers: on("labs.printer.pageNumbers", true), pageFooter: on("labs.printer.pageFooter", false))
         }
         set {
             d.set(newValue.date ? "on" : "off", forKey: "labs.printer.showDate")
             d.set(newValue.sources ? "on" : "off", forKey: "labs.printer.showSources")
             d.set(newValue.models ? "on" : "off", forKey: "labs.printer.showModels")
             d.set(newValue.speed ? "on" : "off", forKey: "labs.printer.showSpeed")
+            d.set(newValue.pageNumbers ? "on" : "off", forKey: "labs.printer.pageNumbers")
+            d.set(newValue.pageFooter ? "on" : "off", forKey: "labs.printer.pageFooter")
+            d.set(newValue.font.key, forKey: "labs.printer.font")
         }
     }
 
@@ -336,6 +341,7 @@ enum PressPrefs {
         let l = labels
         return PressPage(project: scrub ? PressReceipt.scrubOwnFiles(project, ownFile: l.ownFile) : project, date: today, version: version, labels: l,
                          sourcesLabel: String(localized: "Sources"), options: options,
-                         cardByModel: String(localized: "made by the model · checked against the answer"))
+                         cardByModel: String(localized: "made by the model · checked against the answer"),
+                         pageLabel: String(localized: "Page {{n}}"))
     }
 }

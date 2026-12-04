@@ -40,6 +40,21 @@ public enum PressDoc {
         public static func of(_ s: String?) -> Place { allCases.first { $0.rawValue == s?.lowercased() } ?? .center }
     }
 
+    /// A picture's size on the page (adam, 27 Nov: "small medium big … its one size only"): `center` its share of the column
+    /// when centered, `side` when text flows beside it (`PressLayout`). Large is how every picture printed before.
+    public enum PicSize: String, Sendable, CaseIterable {
+        case small, medium, large
+
+        public var center: Double { switch self { case .small: 0.4; case .medium: 0.65; case .large: 1 } }
+        public var side: Double { switch self { case .small: 0.3; case .medium: 0.38; case .large: PressLayout.side } }
+        /// The key it is saved under.
+        public var key: String { rawValue }
+        /// A saved key back to its size; Large for none (a project saved before sizes) or one this build doesn't know.
+        public static func of(_ s: String?) -> PicSize { allCases.first { $0.rawValue == s } ?? .large }
+        /// The size button's next tap: small, medium, large, then small again.
+        public var next: PicSize { Self.allCases[(Self.allCases.firstIndex(of: self)! + 1) % Self.allCases.count] }
+    }
+
     public enum Field: Sendable { case text, heading, caption }
 
     /// An answer from a chat; `id` is the chat message's id, so the same answer is in a project only once.
@@ -92,11 +107,12 @@ public enum PressDoc {
         public var recipe: Recipe?
         public var width: Int
         public var height: Int
+        public var size: PicSize
 
         public init(_ id: String, _ kind: Kind, _ file: String, caption: String = "", place: Place = .center,
-                    answerId: String? = nil, recipe: Recipe? = nil, width: Int = 0, height: Int = 0) {
+                    answerId: String? = nil, recipe: Recipe? = nil, width: Int = 0, height: Int = 0, size: PicSize = .large) {
             self.id = id; self.kind = kind; self.file = file; self.caption = caption; self.place = place
-            self.answerId = answerId; self.recipe = recipe; self.width = width; self.height = height
+            self.answerId = answerId; self.recipe = recipe; self.width = width; self.height = height; self.size = size
         }
     }
 
@@ -285,9 +301,10 @@ public enum PressDoc {
                         a.heading = value.kotlinTrim() == a.question.kotlinTrim() ? "" : value
                         return .answer(a)
                     }
-                    // The card showed the old text's figures: it goes with the edit, as `edited` tells the receipt (R-E3).
+                    // The card stays (adam, 27 Nov: he took the table out of the text to keep only the card, and the card went
+                    // too; replaces validator R-E3); `edited` tells the receipt the text was changed.
                     if value == a.text { return b }
-                    a.text = value; a.edited = true; a.card = nil
+                    a.text = value; a.edited = true
                     return .answer(a)
                 case .picture(var p) where field == .caption:
                     p.caption = value
@@ -306,11 +323,22 @@ public enum PressDoc {
             }
         }
 
-        /// The user saw `projectId`'s new answers (Show, or left the page); nothing changes when there were none.
+        /// A picture's size: small, medium or large (adam, 27 Nov).
+        public func resize(_ blockId: String, _ size: PicSize) -> Library {
+            mapBlock(blockId) { b in
+                guard case .picture(var p) = b else { return b }
+                p.size = size
+                return .picture(p)
+            }
+        }
+
+        /// The user saw `projectId` (Show, or left the page): its new answers are seen, and it moves up the short list, which
+        /// is by last seen or made (`shortList`, adam Nov 12). With no new answers it still counts as seen (BOAR-79: an
+        /// opened project stayed down the list); `seenAt` never goes back.
         public func markSeen(_ now: Int64, projectId: String? = nil) -> Library {
             let id = projectId ?? current.id
-            guard (projects.first { $0.id == id }?.unseen ?? 0) != 0 else { return self }
-            return mapProject(id) { var p = $0; p.seenAt = now; return p }
+            guard projects.contains(where: { $0.id == id }) else { return self }
+            return mapProject(id) { var p = $0; p.seenAt = max(p.seenAt, now); return p }
         }
 
         /// A deleted chat's answers leave every project, with the drawings that came with them (adam chose (a), Nov 12).
@@ -393,7 +421,7 @@ public enum PressDoc {
             return .object([
                 "type": "picture", "id": .string(p.id), "kind": .string(p.kind.rawValue), "file": .string(p.file),
                 "caption": .string(p.caption), "place": .string(p.place.rawValue), "answerId": str(p.answerId),
-                "width": .int(Int64(p.width)), "height": .int(Int64(p.height)),
+                "width": .int(Int64(p.width)), "height": .int(Int64(p.height)), "size": .string(p.size.key),
                 "recipe": p.recipe.map { r in
                     .object(["subject": str(r.subject), "style": str(r.style), "size": str(r.size), "seed": r.seed.map { .int($0) } ?? .null])
                 } ?? .null,
@@ -438,7 +466,7 @@ public enum PressDoc {
             let recipe = o["recipe"]?.objectValue.map { r in Recipe(subject: s(r, "subject"), style: s(r, "style"), size: s(r, "size"), seed: l(r, "seed")) }
             return .picture(Picture(id, s(o, "kind") == "photo" ? .photo : .drawing, file, caption: s(o, "caption") ?? "",
                                     place: Place.of(s(o, "place")), answerId: s(o, "answerId"), recipe: recipe,
-                                    width: Int(l(o, "width") ?? 0), height: Int(l(o, "height") ?? 0)))
+                                    width: Int(l(o, "width") ?? 0), height: Int(l(o, "height") ?? 0), size: PicSize.of(s(o, "size"))))
         default:
             return .unknown(id: id, raw: o)
         }

@@ -11,26 +11,33 @@ public enum PressPaper {
     public static let m = 40.0
     public static let inner = w - 2 * m
 
-    public static let title = 30.0
-    public static let date = 11.5
-    public static let heading = 21.0
-    public static let question = 15.0
-    public static let body = 16.0
-    /// Line height over font size, on the screen; the PDF gets the same height through `pdfSpacing`.
-    public static let line = 1.4
-    public static let pdfSpacing = 1.2
-    public static let refs = 12.0
-    public static let note = 15.0
-    public static let caption = 13.0
-    public static let receiptTitle = 12.5
+    // A 12 pt body since t9 0735 (adam, 27 Nov: a page read thin, about 29 lines at 16 pt; he picked 12 pt), the rest
+    // scaled with it (about three quarters), margins and page as they were.
+    public static let title = 23.0
+    public static let date = 9.0
+    public static let heading = 15.5
+    public static let question = 11.5
+    public static let body = 12.0
+    /// Line height over font size, on the screen; the PDF gets the same height through `pdfSpacing`: Android measured 16 pt
+    /// per line for the 12 pt body, so 16 / 12.
+    public static let line = 1.333
+    public static let pdfSpacing = 1.15
+    /// Between two paragraphs of a text: a small gap, not a whole empty line (`PressSpacing`).
+    public static let paraGap = 6.0
+    public static let refs = 9.0
+    public static let note = 11.5
+    public static let caption = 10.0
+    public static let receiptTitle = 9.5
     /// The document's footer: small, light, centered (adam, Nov 13).
-    public static let footer = 8.5
-    public static let gap = 14.0
+    public static let footer = 7.5
+    /// Each PDF page's foot (the page number, and the footer line when on): 7.5 pt, as adam's sample PDF.
+    public static let pageFoot = 7.5
+    public static let gap = 10.0
     /// The tallest a picture gets: about half a page.
     public static let pictureMaxH = 380.0
     /// A card's text: a little smaller than the answer's.
-    public static let card = 13.0
-    public static let cardTitle = 14.0
+    public static let card = 10.0
+    public static let cardTitle = 10.5
 
     public static let ink: UInt32 = 0x1D1D1F
     public static let muted: UInt32 = 0x55596A
@@ -58,13 +65,16 @@ public struct PressPage: Sendable {
     public var options: PressReceipt.Options
     /// The line under a card the model made ("made by the model · checked against the answer").
     public var cardByModel: String
+    /// "Page {{n}}" at the foot of each PDF page (when on).
+    public var pageLabel: String
 
     public init(project: PressDoc.Project, date: String, version: String, receipt: PressReceipt.Receipt? = nil,
                 labels: PressReceipt.Labels = PressReceipt.Labels(), sourcesLabel: String = "Sources",
-                options: PressReceipt.Options = PressReceipt.Options(), cardByModel: String = "") {
+                options: PressReceipt.Options = PressReceipt.Options(), cardByModel: String = "", pageLabel: String = "Page {{n}}") {
         self.project = project; self.date = date; self.version = version
         self.receipt = receipt ?? PressReceipt.build(project)
         self.labels = labels; self.sourcesLabel = sourcesLabel; self.options = options; self.cardByModel = cardByModel
+        self.pageLabel = pageLabel
     }
 
     public var rows: [PressReceipt.Row] { PressReceipt.rows(receipt, labels, date: date, version: version) }
@@ -132,9 +142,11 @@ public enum PressPDF {
     }
 
     private static func layout(_ p: Pager, _ page: PressPage, _ fileOf: (PressDoc.Picture) -> URL?) {
+        let face = page.options.font
+        p.foot = Foot(line: page.options.pageFooter, numbers: page.options.pageNumbers, text: page.project.name.kotlinTrim(), label: page.pageLabel)
         p.begin(titleUnit)
         let name = page.project.name.kotlinTrim()
-        p.text(name.isEmpty ? " " : name, serif(PressPaper.title, bold: true), after: 4)
+        p.text(name.isEmpty ? " " : name, serif(PressPaper.title, bold: true, face: face), after: 4)
         if page.options.date {
             p.text(page.date.uppercased(), sans(PressPaper.date, color: PressPaper.dateInk), after: PressPaper.gap + 4)
         } else {
@@ -142,7 +154,7 @@ public enum PressPDF {
         }
         func caption(_ b: PressDoc.Picture) -> (String, Font)? {
             let c = b.caption.kotlinTrim()
-            return c.isEmpty ? nil : (c, serif(PressPaper.caption, italic: true, color: PressPaper.muted))
+            return c.isEmpty ? nil : (c, serif(PressPaper.caption, italic: true, color: PressPaper.muted, face: face))
         }
         // The same plan as the paper on screen: a side picture with the next text block beside it (PressLayout).
         for item in PressLayout.plan(page.project.blocks) {
@@ -152,7 +164,7 @@ public enum PressPDF {
                 if case .picture(let pic) = b {
                     if let f = fileOf(pic) {
                         // Empty captions don't print.
-                        p.picture(f, caption: caption(pic))
+                        p.picture(f, caption: caption(pic), size: pic.size)
                         p.gap(PressPaper.gap)
                     }
                 } else {
@@ -161,7 +173,7 @@ public enum PressPDF {
             case .beside(let pic, let text, let left):
                 let f = fileOf(pic)
                 p.begin(pic.id)
-                if let f { p.sidePicture(f, left: left, caption: caption(pic)) }
+                if let f { p.sidePicture(f, left: left, caption: caption(pic), size: pic.size) }
                 if let text { p.begin(text.id); block(p, page, text) }
                 // What follows (a heading above all) starts below the picture.
                 p.endBeside()
@@ -176,30 +188,31 @@ public enum PressPDF {
 
     /// A text block (or nothing for the others): beside a picture, the Pager narrows its lines.
     private static func block(_ p: Pager, _ page: PressPage, _ b: PressDoc.Block) {
+        let face = page.options.font
         switch b {
         case .heading(_, let t):
             guard !PressDoc.isBlank(t) else { return }
             p.keepRoom(PressPaper.heading * 1.4 + PressPaper.body * 3)
-            p.text(t.kotlinTrim(), serif(PressPaper.heading, bold: true), after: PressPaper.gap)
+            p.text(t.kotlinTrim(), serif(PressPaper.heading, bold: true, face: face), after: PressPaper.gap)
         case .answer(let a):
             p.keepRoom(PressPaper.heading * 1.4 + PressPaper.body * 3)
-            p.text(PressPage.oneLine(a.shownHeading), serif(PressPaper.heading, bold: true), after: 3)
-            if let q = a.shownQuestion { p.text(q.kotlinTrim(), serif(PressPaper.question, italic: true, color: PressPaper.muted), after: 3) }
-            p.text(page.answerText(a), serif(PressPaper.body), after: 4, spacing: PressPaper.pdfSpacing)
+            p.text(PressPage.oneLine(a.shownHeading), serif(PressPaper.heading, bold: true, face: face), after: 3)
+            if let q = a.shownQuestion { p.text(q.kotlinTrim(), serif(PressPaper.question, italic: true, color: PressPaper.muted, face: face), after: 3) }
+            p.paragraphs(page.answerText(a), serif(PressPaper.body, face: face), after: 4, spacing: PressPaper.pdfSpacing)
             if let refs = page.refsLine(a) { p.text(refs, sans(PressPaper.refs, color: PressPaper.meta), after: 0) }
             // The card after the answer's own lines, as on the paper (beside a picture too, where it goes below it).
             if let card = a.card { self.card(p, page, card) }
             p.gap(PressPaper.gap)
         case .note(_, let t):
             guard !PressDoc.isBlank(t) else { return }
-            p.text(t.kotlinTrim(), serif(PressPaper.note, italic: true, color: PressPaper.muted), after: PressPaper.gap,
+            p.text(t.kotlinTrim(), serif(PressPaper.note, italic: true, color: PressPaper.muted, face: face), after: PressPaper.gap,
                    spacing: PressPaper.pdfSpacing, indent: 12)
         case .paragraph(_, let t):
             guard !PressDoc.isBlank(t) else { return }
-            p.text(t.kotlinTrim(), serif(PressPaper.body), after: PressPaper.gap, spacing: PressPaper.pdfSpacing)
+            p.paragraphs(t.kotlinTrim(), serif(PressPaper.body, face: face), after: PressPaper.gap, spacing: PressPaper.pdfSpacing)
         case .bullets(_, let t):
             guard !PressDoc.items(t).isEmpty else { return }
-            p.text(PressDoc.bulleted(t), serif(PressPaper.body), after: PressPaper.gap, spacing: PressPaper.pdfSpacing)
+            p.paragraphs(PressDoc.bulleted(t), serif(PressPaper.body, face: face), after: PressPaper.gap, spacing: PressPaper.pdfSpacing)
         case .divider:
             p.gap(4); p.rule(); p.gap(PressPaper.gap - 10)
         case .picture, .unknown:
@@ -280,15 +293,37 @@ public enum PressPDF {
         var size: Double { Double(CTFontGetSize(ct)) }
     }
 
-    /// Android's Typeface.SERIF; Core Text falls back per character for scripts Georgia lacks (Arabic, Chinese, emoji).
-    static func serif(_ size: Double, bold: Bool = false, italic: Bool = false, color: UInt32 = PressPaper.ink) -> Font {
-        let name = switch (bold, italic) {
-        case (true, true): "Georgia-BoldItalic"
-        case (true, false): "Georgia-Bold"
-        case (false, true): "Georgia-Italic"
-        case (false, false): "Georgia"
+    /// The document's face (`PressFont`): Android's Typeface.SERIF is Georgia here, SANS_SERIF the system's and MONOSPACE
+    /// Menlo. Core Text falls back per character for scripts a face lacks (Arabic, Chinese, emoji).
+    public static func ctFont(_ face: PressFont, _ size: Double, bold: Bool = false, italic: Bool = false) -> CTFont {
+        switch face {
+        case .serif:
+            let name = switch (bold, italic) {
+            case (true, true): "Georgia-BoldItalic"
+            case (true, false): "Georgia-Bold"
+            case (false, true): "Georgia-Italic"
+            case (false, false): "Georgia"
+            }
+            return CTFontCreateWithName(name as CFString, size, nil)
+        case .mono:
+            let name = switch (bold, italic) {
+            case (true, true): "Menlo-BoldItalic"
+            case (true, false): "Menlo-Bold"
+            case (false, true): "Menlo-Italic"
+            case (false, false): "Menlo-Regular"
+            }
+            return CTFontCreateWithName(name as CFString, size, nil)
+        case .sans:
+            let base = CTFontCreateUIFontForLanguage(.system, size, nil) ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
+            var traits: CTFontSymbolicTraits = []
+            if bold { traits.insert(.traitBold) }
+            if italic { traits.insert(.traitItalic) }
+            return traits.isEmpty ? base : CTFontCreateCopyWithSymbolicTraits(base, size, nil, traits, traits) ?? base
         }
-        return Font(ct: CTFontCreateWithName(name as CFString, size, nil), color: color)
+    }
+
+    static func serif(_ size: Double, bold: Bool = false, italic: Bool = false, color: UInt32 = PressPaper.ink, face: PressFont = .serif) -> Font {
+        Font(ct: ctFont(face, size, bold: bold, italic: italic), color: color)
     }
 
     /// Android's Typeface.SANS_SERIF: the system's.
@@ -354,6 +389,14 @@ public enum PressPDF {
         func height(width: Double) -> Double { lines(from: 0, width: width).last?.bottom ?? 0 }
     }
 
+    /// Each page's foot: `line` a light rule and `text` on the left; `numbers` the `label` ("Page {{n}}") on the right.
+    struct Foot {
+        var line: Bool
+        var numbers: Bool
+        var text: String
+        var label: String
+    }
+
     /// Pages and the pen's height on the current one (`y` from the top, as Android's canvas counts). `dry`: lay out only
     /// (pageStarts): pictures are measured from their size, nothing is decoded.
     final class Pager {
@@ -370,8 +413,11 @@ public enum PressPDF {
         private let bottom = PressPaper.h - PressPaper.m
 
         /// A side picture's region: the text beside it is narrower until `bottom`; `left` puts the picture on the left.
-        private struct Beside { let left: Bool; let bottom: Double }
+        private struct Beside { let left: Bool; let bottom: Double; let size: PressDoc.PicSize }
         private var float: Beside?
+
+        /// What each page's foot shows (Press settings).
+        var foot = Foot(line: false, numbers: true, text: "", label: "Page {{n}}")
 
         init?(data: NSMutableData, dry: Bool) {
             var box = CGRect(x: 0, y: 0, width: PressPaper.w, height: PressPaper.h)
@@ -415,15 +461,26 @@ public enum PressPDF {
         }
 
         private func finishPage() {
-            let number = NSAttributedString(string: "\(n)", attributes: [
-                kCTFontAttributeName as NSAttributedString.Key: CTFontCreateWithName("Helvetica" as CFString, 8, nil),
-                kCTForegroundColorAttributeName as NSAttributedString.Key: cgColor(PressPaper.footInk),
-            ])
-            let line = CTLineCreateWithAttributedString(number)
-            let w = CTLineGetTypographicBounds(line, nil, nil, nil)
+            // As adam's sample PDF (27 Nov): a light rule, the footer text on the left and "Page N" on the right, 7.5 pt.
+            let base = PressPaper.h - PressPaper.m / 2
+            let ink = sans(PressPaper.pageFoot, color: PressPaper.footInk)
             ctx.textMatrix = .identity
-            ctx.textPosition = CGPoint(x: PressPaper.w / 2 - w / 2, y: PressPaper.m / 2)
-            CTLineDraw(line, ctx)
+            if foot.line {
+                line(PressPaper.m, PressPaper.w - PressPaper.m, at: base - PressPaper.pageFoot - 5, color: PressPaper.rule, width: 0.6)
+                if !foot.text.isEmpty {
+                    let text = CTLineCreateWithAttributedString(Laid(foot.text, ink, spacing: 1).attributed)
+                    let ellipsis = CTLineCreateWithAttributedString(Laid("…", ink, spacing: 1).attributed)
+                    let shown = CTLineCreateTruncatedLine(text, PressPaper.inner * 0.7, .end, ellipsis) ?? text
+                    ctx.textPosition = CGPoint(x: PressPaper.m, y: PressPaper.h - base)
+                    CTLineDraw(shown, ctx)
+                }
+            }
+            if foot.numbers {
+                let number = CTLineCreateWithAttributedString(Laid(foot.label.replacingOccurrences(of: "{{n}}", with: "\(n)"), ink, spacing: 1).attributed)
+                let w = CTLineGetTypographicBounds(number, nil, nil, nil)
+                ctx.textPosition = CGPoint(x: PressPaper.w - PressPaper.m - w, y: PressPaper.h - base)
+                CTLineDraw(number, ctx)
+            }
             ctx.endPDFPage()
             open = false
         }
@@ -456,8 +513,8 @@ public enum PressPDF {
             while start < laid.length {
                 ensurePage()
                 let f = float.flatMap { y < $0.bottom ? $0 : nil }
-                let column = f != nil ? PressLayout.besideWidth(PressPaper.inner) : PressPaper.inner
-                let x0 = f?.left == true ? PressPaper.m + PressLayout.sideWidth(PressPaper.inner) + PressLayout.gutter : PressPaper.m
+                let column = f.map { PressLayout.besideWidth(PressPaper.inner, $0.size) } ?? PressPaper.inner
+                let x0 = f.flatMap { $0.left ? PressPaper.m + PressLayout.sideWidth(PressPaper.inner, $0.size) + PressLayout.gutter : nil } ?? PressPaper.m
                 let width = (column - indent).rounded(.towardZero)
                 let lines = laid.lines(from: start, width: width)
                 guard !lines.isEmpty else { break }
@@ -497,6 +554,15 @@ public enum PressPDF {
             y += after
         }
 
+        /// `s` paragraph by paragraph (`PressSpacing`): a small gap between them, not an empty line; `after` after the last.
+        func paragraphs(_ s: String, _ font: Font, after: Double, spacing: Double) {
+            let ps = PressSpacing.paragraphs(s)
+            if ps.isEmpty { y += after; return }
+            for (i, para) in ps.enumerated() {
+                text(para, font, after: i == ps.count - 1 ? after : PressPaper.paraGap, spacing: spacing)
+            }
+        }
+
         /// Ends the text beside a picture: what follows starts below it, at the full width.
         func endBeside() {
             if let f = float { y = max(y, f.bottom) }
@@ -509,13 +575,13 @@ public enum PressPDF {
             ctx.draw(img, in: CGRect(x: x, y: PressPaper.h - (top + h), width: w, height: h))
         }
 
-        /// A picture on the left or right, PressLayout.sideWidth of the column, its caption under it in the same width;
+        /// A picture on the left or right, PressLayout.sideWidth of the column (its size's share), its caption under it in the same width;
         /// the text that follows goes beside it (`text`).
-        func sidePicture(_ url: URL, left: Bool, caption: (String, Font)?) {
+        func sidePicture(_ url: URL, left: Bool, caption: (String, Font)?, size: PressDoc.PicSize = .large) {
             endBeside()
-            guard let size = imageOrSize(url) else { return }
-            let (img, pw, ph) = size
-            let box = PressLayout.sideWidth(PressPaper.inner)
+            guard let dims = imageOrSize(url) else { return }
+            let (img, pw, ph) = dims
+            let box = PressLayout.sideWidth(PressPaper.inner, size)
             let (w, h) = PictureFit.within(pw, ph, box, PressPaper.pictureMaxH)
             let cap = caption.map { Laid($0.0, $0.1, spacing: 1.1) }
             let capLines = cap?.lines(from: 0, width: box.rounded(.towardZero)) ?? []
@@ -527,15 +593,15 @@ public enum PressPDF {
             let px = left ? x : x + box - w
             drawImage(img, x: px, top: y, w: w, h: h)
             for l in capLines { draw(l, x: x, top: y + h + 4, width: box, center: false) }
-            float = Beside(left: left, bottom: y + total + 8)
+            float = Beside(left: left, bottom: y + total + 8, size: size)
         }
 
         /// A picture centered at the column's width in its own shape, no taller than half a page; its caption under it.
-        func picture(_ url: URL, caption: (String, Font)?) {
+        func picture(_ url: URL, caption: (String, Font)?, size: PressDoc.PicSize = .large) {
             endBeside()
-            guard let size = imageOrSize(url) else { return }
-            let (img, pw, ph) = size
-            let (w, h) = PictureFit.within(pw, ph, PressPaper.inner, PressPaper.pictureMaxH)
+            guard let dims = imageOrSize(url) else { return }
+            let (img, pw, ph) = dims
+            let (w, h) = PictureFit.within(pw, ph, PressPaper.inner * size.center, PressPaper.pictureMaxH * size.center)
             ensurePage()
             if bottom - y < h + (caption != nil ? 24 : 0) { newPage() }
             drawImage(img, x: (PressPaper.w - w) / 2, top: y, w: w, h: h)
