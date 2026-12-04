@@ -257,3 +257,18 @@ struct EvalExpectedLabelTests {
         #expect(strings.keys.filter { $0.contains(f3) }.isEmpty)
     }
 }
+
+/// Android's EvalWizardTest "a change to what runs drops the plan, so Start waits for the new one" (CodeRabbit): a
+/// selection change kept the old plan until `replanWizard()` finished, and a run takes any plan, so model A's plan could
+/// run while B was ticked.
+struct EvalWizardDropsThePlanWiringTests {
+    @Test func aChangeToWhatRunsDropsThePlanSoStartWaitsForTheNewOne() throws {
+        let c = try AppSource.text("App/Features/Evaluation/EvaluationController.swift")
+        let body = try AppSource.slice(c, after: "func wizard(_ change: (EvalWizard) -> EvalWizard?) {", before: "\n    }\n")
+        #expect(body.contains("let same = after?.plansSameAs(before) ?? false"))
+        #expect(body.contains("if !same {\n            plan = nil\n            estimate = nil\n        }"))
+        #expect(body.contains("if after != nil && !same { replanWizard() }"))
+        let screen = try AppSource.text("App/Features/Evaluation/EvalWizardScreen.swift")
+        #expect(screen.contains(".disabled(chatBusy || controller.plan == nil)"))
+    }
+}
