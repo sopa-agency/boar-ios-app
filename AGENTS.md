@@ -105,7 +105,7 @@ xcodebuild -project Boar.xcodeproj -scheme BoarMac -destination 'platform=macOS'
 
 ## Mac on Your Network (remote engine)
 
-- Settings → Advanced → Engine → "Mac on Your Network": an address (`mac-mini.local:8080`) and an optional API key (Keychain). Retrieval, the library and chats stay on the device; generation streams from llama-server.
+- Evaluation › Device Setup › Engine › "Mac on Your Network": an address (`mac-mini.local:8080`) and an optional API key (Keychain). Retrieval, the library and chats stay on the device; generation streams from llama-server.
 - On the serving Mac: `scripts/serve-remote.sh <model.gguf> [port] [api-key]` (binds 0.0.0.0, `--jinja`). A shared build Mac can serve it on the LAN for tests: always set an API key, and stop it afterwards.
 - Tests: `swift test --filter BoarRemoteTests` (pure); `BOAR_REMOTE_URL=http://127.0.0.1:8199 swift test --filter RemoteSmokeTests` against a real server. DEBUG launch arg `-uiRemote <address>` selects the engine and checks the connection on launch.
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs llama-server for BOAR's "Mac on Your Network" engine (Settings → Advanced → Engine): on the Mac that answers,
+# Runs llama-server for BOAR's "Mac on Your Network" engine (Evaluation › Device Setup › Engine): on the Mac that answers,
 # listening on the local network. BOAR keeps search, the library and the chats on the device; only the writing comes here.
 #
 #   scripts/serve-remote.sh <model.gguf> [port] [api-key]
