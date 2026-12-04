@@ -3,8 +3,20 @@ import BoarCore
 import Foundation
 import Observation
 
+/// What the chat gives the mic to make it an open mic (android `MicButton`'s `onVoiceSend`, adam Dec 3: "keep mic open").
+struct OpenMic {
+    /// A question the mic heard: asks it, or queues it while BOAR answers.
+    let send: @MainActor (String) -> Void
+    /// The field's text now, to tell what the user typed or sent from what the mic wrote.
+    let currentText: @MainActor () -> String
+}
+
 /// Dictation in the composer (android `VoiceInput`): SpeechAnalyzer's on-device English transcriber, so the audio
 /// stays on the iPhone. The live text replaces what was dictated so far after whatever was typed before the mic.
+///
+/// With an `OpenMic` (the chat) the mic stays on until tapped: at each pause what was said goes (`VoiceStop.readyToSend`:
+/// three words or more; fewer wait in the field for the next pause and join it) after `VoiceStop.sendHoldMs`, speaking
+/// again cancels that send, "erase" and "stop" said alone are commands, and a minute of silence closes the mic.
 @MainActor
 @Observable
 final class VoiceInputController {
@@ -33,6 +45,23 @@ final class VoiceInputController {
     @ObservationIgnored var languageId: @MainActor () -> String? = { nil }
     /// A dictation ended with words heard (Boar Avatars counts voice input, android VoiceInput.onResults).
     @ObservationIgnored var onRecognized: (@MainActor () -> Void)?
+
+    // The open mic (android MicButton). `before` is the text the mic builds on: the draft typed before it, then each question
+    // heard and still waiting; the recognizer's own words come after it.
+    @ObservationIgnored private var open: OpenMic?
+    @ObservationIgnored private var show: @MainActor (String) -> Void = { _ in }
+    @ObservationIgnored private var before = ""
+    /// A recognized question waits to be sent (its timer may be paused by a partial); only that is ever sent on its own,
+    /// never a draft typed before the mic opened (CodeRabbit, PR #155).
+    @ObservationIgnored private var pending = false
+    /// What this recognition session finalized so far: the transcript it reports starts with it.
+    @ObservationIgnored private var consumed = ""
+    @ObservationIgnored private var sendTask: Task<Void, Never>?
+    @ObservationIgnored private var idleTask: Task<Void, Never>?
+    @ObservationIgnored private var lastHeardMs = 0
+    /// Typing pauses the recognizer until this moment; its words in the meantime belong to what the typed text replaced.
+    @ObservationIgnored private var holdUntil = ContinuousClock.now
+    @ObservationIgnored private var pausedForTyping = false
     private static let log = BoarLog.logger("voice")
 
     /// This iPhone has the on-device transcriber (iOS 26 SpeechTranscriber).
@@ -40,12 +69,26 @@ final class VoiceInputController {
 
     var active: Bool { state != .idle }
 
+    /// The mic is on and sends what it hears (the chat's open mic).
+    var isOpenMic: Bool { open != nil && active }
+
+    private static func nowMs() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
+
     /// Starts listening; `onText` gets the composer's whole new text (the text before the mic plus the transcript).
-    func start(prefix: String, onText: @escaping @MainActor (String) -> Void) {
+    func start(prefix: String, openMic: OpenMic? = nil, onText: @escaping @MainActor (String) -> Void) {
         guard state == .idle else { return }
         error = nil
         state = .preparing
         let base = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        open = openMic
+        show = onText
+        before = base
+        pending = false
+        consumed = ""
+        pausedForTyping = false
+        holdUntil = .now
+        lastHeardMs = Self.nowMs()
+        if openMic != nil { watchIdle() }
         guard #available(iOS 26.0, macOS 26.0, *) else {
             error = Self.message(VoiceTranscriberError.speechUnavailable)
             state = .idle
@@ -84,8 +127,29 @@ final class VoiceInputController {
                 state = .listening
                 for try await update in updates {
                     let spoken = update.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !spoken.isEmpty { heard = true }
-                    onText(base.isEmpty ? spoken : spoken.isEmpty ? base : "\(base) \(spoken)")
+                    if open == nil {
+                        if !spoken.isEmpty { heard = true }
+                        onText(base.isEmpty ? spoken : spoken.isEmpty ? base : "\(base) \(spoken)")
+                    } else if hear(update) {
+                        heard = true
+                    }
+                }
+                // The open mic doesn't end with the session (the recognizer closed it, or typing paused it): it listens again,
+                // once the pause after typing is over (android onEnd: keepListening(null), RELISTEN_DELAY_MS, RESTART_AFTER_TYPING_MS).
+                if open != nil, sessions.isCurrent(session), !Task.isCancelled, state == .listening {
+                    if ContinuousClock.now >= holdUntil {
+                        // No final words this time: the partial goes, and a question that was waiting, whose timer that partial
+                        // paused, waits again.
+                        show(before)
+                        if pending && sendTask == nil { schedule() }
+                    }
+                    repeat {
+                        let wait = max(holdUntil - .now, .milliseconds(VoiceStop.relistenDelayMs))
+                        try await Task.sleep(for: wait)
+                    } while ContinuousClock.now < holdUntil
+                    pausedForTyping = false
+                    consumed = ""
+                    if sessions.isCurrent(session), state == .listening { continue retry }
                 }
             } catch is CancellationError {
             } catch {
@@ -106,8 +170,141 @@ final class VoiceInputController {
             break retry
             }
             if heard { onRecognized?() }
-            if run == current { state = .idle }
+            if run == current {
+                state = .idle
+                closeOpenMic()
+            }
         }
+    }
+
+    /// One update of the open mic (android MicButton's onPartial and onResult). Returns whether it brought words.
+    private func hear(_ update: VoiceTranscriptUpdate) -> Bool {
+        // Typing paused the recognizer: what it still says belongs to words the typed text replaced.
+        guard ContinuousClock.now >= holdUntil, open != nil else { return false }
+        let whole = update.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let said = (consumed.isEmpty || !whole.hasPrefix(consumed) ? whole : String(whole.dropFirst(consumed.count)))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        switch update {
+        case .partial:
+            if said.isEmpty {
+                // A guess revised to nothing is no words: a send it paused comes back.
+                if pending && sendTask == nil { schedule() }
+            } else {
+                sendTask?.cancel()
+                sendTask = nil
+                lastHeardMs = Self.nowMs()
+            }
+            show(Self.join(before, said))
+        case .final:
+            consumed = whole
+            // An empty final result is no result (CodeRabbit, PR #155).
+            if said.isEmpty { return false }
+            lastHeardMs = Self.nowMs()
+            // Said alone at a pause: "erase" clears what waits to be sent, "stop" closes the mic (what waits stays).
+            switch VoiceStop.command(said) {
+            case .erase?:
+                cancelSend()
+                before = ""
+                show("")
+                return true
+            case .stop?:
+                cancelSend()
+                show(before)
+                stop()
+                return true
+            case nil:
+                break
+            }
+            before = Self.join(before, said)
+            show(before)
+            if VoiceStop.readyToSend(before) { schedule() }
+        }
+        return true
+    }
+
+    private static func join(_ a: String, _ b: String) -> String {
+        [a, b].filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.joined(separator: " ")
+    }
+
+    private func cancelSend() {
+        sendTask?.cancel()
+        sendTask = nil
+        pending = false
+    }
+
+    /// The send waits `VoiceStop.sendHoldMs` after a pause; words in the meantime pause it and join the question.
+    private func schedule() {
+        sendTask?.cancel()
+        pending = true
+        sendTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(VoiceStop.sendHoldMs))
+            guard !Task.isCancelled else { return }
+            self?.sendWaiting()
+        }
+    }
+
+    private func sendWaiting() {
+        sendTask = nil
+        guard let open else { return }
+        let all = before
+        pending = false
+        // The user sent it with the button, or edited it, while the send waited: their input wins, nothing goes twice.
+        let now = open.currentText()
+        if now.trimmingCharacters(in: .whitespacesAndNewlines) != all.trimmingCharacters(in: .whitespacesAndNewlines) {
+            before = now.trimmingCharacters(in: .whitespaces)
+            return
+        }
+        if VoiceStop.readyToSend(all) {
+            before = ""
+            show("")
+            open.send(all)
+        }
+    }
+
+    /// The user typed in the field while the mic listens (android `edits`, CodeRabbit PR #155): their text replaces what
+    /// waits, its send is off (they send it with the button), and recognition starts over once typing stops, so earlier
+    /// words aren't repeated. Send with the button calls it with an empty text, so a question already sent never joins
+    /// the next words.
+    func typed(_ text: String) {
+        guard open != nil, active else { return }
+        cancelSend()
+        before = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        holdUntil = .now + .milliseconds(VoiceStop.restartAfterTypingMs)
+        if state == .listening, !pausedForTyping, #available(iOS 26.0, macOS 26.0, *), let voice = transcriber as? VoiceTranscriber {
+            pausedForTyping = true
+            Task { await voice.stop() }
+        }
+    }
+
+    /// A message left the field (Send, Return, a tapped suggestion): the open mic goes on listening with an empty field;
+    /// plain dictation ends.
+    func fieldSent() {
+        if open != nil, active { typed("") } else { cancel() }
+    }
+
+    /// A minute without a word closes the open mic (android idleOff, adam Dec 3: "after 1 min no audio, turn off mic").
+    private func watchIdle() {
+        idleTask?.cancel()
+        idleTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard let self, !Task.isCancelled else { return }
+                if VoiceStop.idleOff(lastHeardMs: lastHeardMs, nowMs: Self.nowMs()) {
+                    error = Self.line(VoiceStop.speechTimeout)
+                    stop()
+                    return
+                }
+            }
+        }
+    }
+
+    /// The open mic is over: nothing waits to be sent on its own any more (what is in the field stays there).
+    private func closeOpenMic() {
+        cancelSend()
+        idleTask?.cancel()
+        idleTask = nil
+        open = nil
+        pausedForTyping = false
     }
 
     /// Ends the dictation; the last words are finalized into the text.
@@ -127,6 +324,7 @@ final class VoiceInputController {
     /// Stops at once (the message is being sent, or the app left the foreground).
     func cancel() {
         sessions.next()
+        closeOpenMic()
         guard active else { return }
         task?.cancel()
         if #available(iOS 26.0, macOS 26.0, *), let voice = transcriber as? VoiceTranscriber {
@@ -153,7 +351,11 @@ final class VoiceInputController {
         if case .speechUnavailable? = error as? VoiceTranscriberError {
             return String(localized: "On-device dictation isn't available on this \(Platform.deviceNoun).")
         }
-        switch VoiceStop.note(code(error)) {
+        return line(code(error))
+    }
+
+    private static func line(_ code: Int) -> String {
+        switch VoiceStop.note(code) {
         case .heardNothing?: return String(localized: "Didn't hear anything. Tap the mic and speak.")
         case .permission?: return String(localized: "BOAR needs the microphone for dictation. Allow it in Settings → Privacy & Security → Microphone.")
         case .language?: return String(localized: "No speech pack for this language on this \(Platform.deviceNoun). Add one in Settings → General → Keyboard → Dictation, or try again when online.")

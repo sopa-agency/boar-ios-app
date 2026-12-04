@@ -72,8 +72,10 @@ struct PromptQueueWiringTests {
         // Every send rests, on an idle chat too, the return key included (Q-6).
         #expect(bar.contains("onSend()\n        resting = true"))
         #expect(bar.contains("if hasText && !resting { send() }"))
-        // The mic stays off while answering, as on Android.
+        // The trailing slot's mic stays off while answering; the open mic sits beside Stop and Send then (android: the chat's
+        // mic is enabled while answering, its questions go to the queue).
         #expect(bar.contains("guard let voice, !answering else { return false }"))
+        #expect(bar.contains("private var micBesideButton: Bool { voice != nil && answering && onVoiceSend != nil }"))
         let view = try source("App/Features/Chat/ChatView.swift")
         #expect(view.contains("if !chat.queued.isEmpty { QueueStrip(chat: chat) }"))
     }

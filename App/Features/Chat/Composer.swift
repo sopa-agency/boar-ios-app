@@ -17,6 +17,8 @@ struct Composer: View {
     let onTones: () -> Void
     /// On-device dictation; nil when voice input is off in Settings or this iPhone has no transcriber.
     var voice: VoiceInputController? = nil
+    /// The open mic (adam, Dec 3: "keep mic open"): each pause sends what was said, to the queue while BOAR answers.
+    var onVoiceSend: (@MainActor (String) -> Void)? = nil
     /// The Mac shows the answer styles as a pop-up menu on the style button instead of a sheet.
     var chat: ChatController? = nil
 
@@ -37,6 +39,15 @@ struct Composer: View {
         return voice.active || !hasText
     }
 
+    /// While BOAR answers the mic stays usable beside Stop and Send: what it hears goes to the queue (android: the chat's
+    /// mic isn't disabled while answering).
+    private var micBesideButton: Bool { voice != nil && answering && onVoiceSend != nil }
+
+    /// The field, with typing told to the open mic: it can tell the user's edits from its own words (android `micEdit`).
+    private var field: Binding<String> {
+        Binding(get: { text }, set: { text = $0; voice?.typed($0) })
+    }
+
     var body: some View {
         HStack(alignment: .bottom) {
             // BOAR Simple answers in one fixed style: no style button.
@@ -47,7 +58,7 @@ struct Composer: View {
                     .accessibilityHint("Choose how BOAR answers")
             }
 
-            TextField(deepResearch ? "Ask with Deep Research" : "Ask BOAR", text: $text, axis: .vertical)
+            TextField(deepResearch ? "Ask with Deep Research" : "Ask BOAR", text: field, axis: .vertical)
                 #if os(macOS)
                 // The glass pill is the field: no second bezel inside it.
                 .textFieldStyle(.plain)
@@ -59,6 +70,12 @@ struct Composer: View {
                 .onSubmit(submit)
                 .frame(minHeight: 36)
 
+            if micBesideButton, let voice {
+                VoiceButton(voice: voice, text: $text, onVoiceSend: onVoiceSend)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .frame(minWidth: 36, minHeight: 36)
+            }
             trailing
         }
         .font(.boar("ui.body"))
@@ -88,7 +105,7 @@ struct Composer: View {
 
     @ViewBuilder private var trailing: some View {
         if showsMic, let voice {
-            VoiceButton(voice: voice, text: $text)
+            VoiceButton(voice: voice, text: $text, onVoiceSend: onVoiceSend)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .frame(minWidth: 36, minHeight: 36)
@@ -119,7 +136,8 @@ struct Composer: View {
 
     /// Every send rests, on an idle chat too (validator Q-6).
     private func send() {
-        voice?.cancel()
+        // The open mic goes on listening: Send tells it, so a question already sent never joins the next words.
+        voice?.fieldSent()
         onSend()
         resting = true
         Task {
