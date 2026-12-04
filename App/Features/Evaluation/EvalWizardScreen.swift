@@ -173,7 +173,7 @@ struct EvalWizardScreen: View {
         } footer: {
             BoarFooter {
                 if chatBusy {
-                    Text("Wait for the current answer to finish before running the benchmark.")
+                    Text("Wait for the current chat reply to finish before running an evaluation.")
                         .foregroundStyle(.boar(.warning))
                 } else {
                     Text(verbatim: EvalWizardScreen.awakeNote + " " + String(localized: "The chat's model is unloaded first so the two don't share memory."))

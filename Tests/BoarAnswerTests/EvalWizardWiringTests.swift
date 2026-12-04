@@ -221,7 +221,7 @@ struct EvalSaveOnDeviceWiringTests {
         #expect(c.contains("ExportName.of(runId, jsonl ? \"jsonl\" : \"csv\")"))
         for f in try AppSource.swiftFiles(under: "App/Features/Evaluation") { #expect(try !AppSource.text(f).contains("exportFile("), "\(f)") }
         #expect(try !AppSource.text("App/Features/Evaluation/EvalShareMenu.swift").contains("Rows as JSONL"))
-        #expect(try AppSource.portuguese("File saved.") == "Arquivo salvo.")
+        #expect(try AppSource.portuguese("Saved on the %@.") == "Salvo no %@.")
         #expect(try AppSource.portuguese("Couldn't save the file.") == "Não deu para salvar o arquivo.")
     }
 }

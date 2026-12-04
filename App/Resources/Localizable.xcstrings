@@ -5016,6 +5016,16 @@
         }
       }
     },
+    "Evaluation failed: %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falha na avaliação: %@"
+          }
+        }
+      }
+    },
     "Every answer records how it ran" : {
       "localizations" : {
         "pt" : {
@@ -5393,16 +5403,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arquivo"
-          }
-        }
-      }
-    },
-    "File saved." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arquivo salvo."
           }
         }
       }
@@ -10383,6 +10383,16 @@
         }
       }
     },
+    "Saved on the %@." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvo no %@."
+          }
+        }
+      }
+    },
     "Saved on this %@ only. Nothing is sent. BOAR doesn't learn from it yet." : {
       "localizations" : {
         "pt" : {
@@ -12013,16 +12023,6 @@
         }
       }
     },
-    "The benchmark failed: %@" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O benchmark falhou: %@"
-          }
-        }
-      }
-    },
     "The capital of Kenya is Nairobi.\n\nSource: Wikidata (CC0), offline table as of 2026-10-06." : {
       "localizations" : {
         "pt" : {
@@ -13374,12 +13374,12 @@
         }
       }
     },
-    "Wait for the current answer to finish before running the benchmark." : {
+    "Wait for the current chat reply to finish before running an evaluation." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espere a resposta atual terminar antes de rodar o benchmark."
+            "value" : "Aguarde a resposta atual do chat terminar antes de rodar uma avaliação."
           }
         }
       }

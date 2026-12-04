@@ -69,7 +69,7 @@ struct EvaluationScreen: View {
         .fileExporter(isPresented: Binding(get: { document != nil }, set: { if !$0 { document = nil } }), document: document,
                       contentType: document?.contentType ?? .data, defaultFilename: document.map { controller.exportName(jsonl: $0.jsonl) }) { result in
             switch result {
-            case .success: toast = String(localized: "File saved.")
+            case .success: toast = String(localized: "Saved on the \(Platform.deviceNoun).")
             case .failure: toast = String(localized: "Couldn't save the file.")
             }
             document = nil

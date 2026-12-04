@@ -98,7 +98,7 @@ struct EvalRunScreen: View {
             Section {
                 if let error = controller.error {
                     Label {
-                        Text("The benchmark failed: \(error)")
+                        Text("Evaluation failed: \(error)")
                     } icon: {
                         Image(icon: Symbols.error).foregroundStyle(.boar(.danger))
                     }
