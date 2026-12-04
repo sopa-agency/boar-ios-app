@@ -249,8 +249,11 @@ struct PressCardTests {
     @Test func anAnswersCardAndItsTicksAreKeptInTheProject() throws {
         let back = try PressDoc.parse(PressDoc.toJson(lib(steps)))
         #expect(back.current.answers.first?.card == steps)
-        // Golden change (validator R-E3): an edit of the text drops the card, which showed the old text's figures.
-        #expect(back.editText("m1", .text, "Boil it.").current.answers.first?.card == nil)
+        // adam, 27 Nov (replaces validator R-E3): an edit of the text keeps the card, as when the table is taken out of the
+        // text to keep only the card; the answer is marked edited.
+        let edited = back.editText("m1", .text, "Boil it.").current.answers.first
+        #expect(edited?.card == steps)
+        #expect(edited?.edited == true)
         // Its heading edited, the card stays.
         #expect(back.editText("m1", .heading, "Water").current.answers.first?.card == steps)
     }

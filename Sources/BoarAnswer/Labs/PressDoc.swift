@@ -285,9 +285,10 @@ public enum PressDoc {
                         a.heading = value.kotlinTrim() == a.question.kotlinTrim() ? "" : value
                         return .answer(a)
                     }
-                    // The card showed the old text's figures: it goes with the edit, as `edited` tells the receipt (R-E3).
+                    // The card stays (adam, 27 Nov: he took the table out of the text to keep only the card, and the card went
+                    // too; replaces validator R-E3); `edited` tells the receipt the text was changed.
                     if value == a.text { return b }
-                    a.text = value; a.edited = true; a.card = nil
+                    a.text = value; a.edited = true
                     return .answer(a)
                 case .picture(var p) where field == .caption:
                     p.caption = value
