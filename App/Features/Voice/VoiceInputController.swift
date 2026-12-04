@@ -57,6 +57,8 @@ final class VoiceInputController {
     /// What this recognition session finalized so far: the transcript it reports starts with it.
     @ObservationIgnored private var consumed = ""
     @ObservationIgnored private var sendTask: Task<Void, Never>?
+    /// The stop typing asked for: the open mic listens again only once it is over, so the transcriber isn't still running.
+    @ObservationIgnored private var stopTask: Task<Void, Never>?
     @ObservationIgnored private var idleTask: Task<Void, Never>?
     @ObservationIgnored private var lastHeardMs = 0
     /// Typing pauses the recognizer until this moment; its words in the meantime belong to what the typed text replaced.
@@ -88,12 +90,13 @@ final class VoiceInputController {
         pausedForTyping = false
         holdUntil = .now
         lastHeardMs = Self.nowMs()
-        if openMic != nil { watchIdle() }
         guard #available(iOS 26.0, macOS 26.0, *) else {
             error = Self.message(VoiceTranscriberError.speechUnavailable)
             state = .idle
+            open = nil
             return
         }
+        if openMic != nil { watchIdle() }
         let voice = (transcriber as? VoiceTranscriber) ?? VoiceTranscriber()
         transcriber = voice
         // Tap, tap, tap: the cancelled start may still be inside the transcriber. The new one waits for it and for its
@@ -147,6 +150,9 @@ final class VoiceInputController {
                         let wait = max(holdUntil - .now, .milliseconds(VoiceStop.relistenDelayMs))
                         try await Task.sleep(for: wait)
                     } while ContinuousClock.now < holdUntil
+                    // The stop typing asked for may still be finalizing: starting before it ends would find the transcriber running.
+                    await stopTask?.value
+                    stopTask = nil
                     pausedForTyping = false
                     consumed = ""
                     if sessions.isCurrent(session), state == .listening { continue retry }
@@ -179,8 +185,9 @@ final class VoiceInputController {
 
     /// One update of the open mic (android MicButton's onPartial and onResult). Returns whether it brought words.
     private func hear(_ update: VoiceTranscriptUpdate) -> Bool {
-        // Typing paused the recognizer: what it still says belongs to words the typed text replaced.
-        guard ContinuousClock.now >= holdUntil, open != nil else { return false }
+        // Typing paused the recognizer: what it still says, however late its last final comes, belongs to words the typed
+        // text replaced.
+        guard !pausedForTyping, ContinuousClock.now >= holdUntil, open != nil else { return false }
         let whole = update.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let said = (consumed.isEmpty || !whole.hasPrefix(consumed) ? whole : String(whole.dropFirst(consumed.count)))
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -197,8 +204,13 @@ final class VoiceInputController {
             show(Self.join(before, said))
         case .final:
             consumed = whole
-            // An empty final result is no result (CodeRabbit, PR #155).
-            if said.isEmpty { return false }
+            // An empty final result is no result (CodeRabbit, PR #155): the partial goes, and a send that partial paused comes
+            // back (android onEnd: show(before); if (pending) schedule()).
+            if said.isEmpty {
+                show(before)
+                if pending && sendTask == nil { schedule() }
+                return false
+            }
             lastHeardMs = Self.nowMs()
             // Said alone at a pause: "erase" clears what waits to be sent, "stop" closes the mic (what waits stays).
             switch VoiceStop.command(said) {
@@ -251,7 +263,8 @@ final class VoiceInputController {
         // The user sent it with the button, or edited it, while the send waited: their input wins, nothing goes twice.
         let now = open.currentText()
         if now.trimmingCharacters(in: .whitespacesAndNewlines) != all.trimmingCharacters(in: .whitespacesAndNewlines) {
-            before = now.trimmingCharacters(in: .whitespaces)
+            // android: micEdit.trimEnd()
+            before = String(now.reversed().drop(while: \.isWhitespace).reversed())
             return
         }
         if VoiceStop.readyToSend(all) {
@@ -272,7 +285,7 @@ final class VoiceInputController {
         holdUntil = .now + .milliseconds(VoiceStop.restartAfterTypingMs)
         if state == .listening, !pausedForTyping, #available(iOS 26.0, macOS 26.0, *), let voice = transcriber as? VoiceTranscriber {
             pausedForTyping = true
-            Task { await voice.stop() }
+            stopTask = Task { await voice.stop() }
         }
     }
 

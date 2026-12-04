@@ -75,7 +75,7 @@ struct PromptQueueWiringTests {
         // The trailing slot's mic stays off while answering; the open mic sits beside Stop and Send then (android: the chat's
         // mic is enabled while answering, its questions go to the queue).
         #expect(bar.contains("guard let voice, !answering else { return false }"))
-        #expect(bar.contains("private var micBesideButton: Bool { voice != nil && answering && onVoiceSend != nil }"))
+        #expect(bar.contains("private var micBesideButton: Bool {\n        guard let voice, onVoiceSend != nil else { return false }\n        return answering || (voice.isOpenMic && hasText)"))
         let view = try source("App/Features/Chat/ChatView.swift")
         #expect(view.contains("if !chat.queued.isEmpty { QueueStrip(chat: chat) }"))
     }
@@ -105,7 +105,7 @@ struct PromptQueueWiringTests {
             "Clear queue": "Limpar fila",
             "Waiting: %lld": "Na fila: %lld",
             "Merge": "Juntar",
-            "Remove from queue": "Tirar da fila",
+            "Remove from the queue": "Tirar da fila",
             "They run one at a time, after this answer.": "Elas rodam uma de cada vez, depois desta resposta.",
             "Merge into one question": "Juntar numa só pergunta",
             "BOAR is still answering. Stop the answer, then pick %@ again.": "O BOAR ainda está respondendo. Pare a resposta e escolha %@ de novo.",

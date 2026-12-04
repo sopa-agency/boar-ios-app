@@ -34,7 +34,7 @@ import Testing
     @Test func aQuestionSentWithTheButtonIsNotSentAgainACancelledSendComesBackAfterSilence() throws {
         let send = try AppSource.slice(controller, after: "private func sendWaiting() {", before: "\n    }\n")
         #expect(send.contains("if now.trimmingCharacters(in: .whitespacesAndNewlines) != all.trimmingCharacters(in: .whitespacesAndNewlines) {"))
-        #expect(send.contains("before = now.trimmingCharacters(in: .whitespaces)\n            return"))
+        #expect(send.contains("before = String(now.reversed().drop(while: \\.isWhitespace).reversed())\n            return"))
         // A session that ends with no final words restores the field and restarts only a recognized question's timer.
         let end = try AppSource.slice(controller, after: "// No final words this time", before: "repeat {")
         #expect(end.contains("show(before)") && end.contains("if pending && sendTask == nil { schedule() }"))
@@ -50,16 +50,26 @@ import Testing
         #expect(controller.contains("pending = true"))
         #expect(controller.components(separatedBy: "pending = true").count - 1 == 1)
         #expect(controller.contains("if VoiceStop.readyToSend(before) { schedule() }"))
-        // An empty final result is no result.
-        #expect(controller.contains("if said.isEmpty { return false }"))
+        // An empty final result is no result: the partial goes and a send that partial paused comes back.
+        let final = try AppSource.slice(controller, after: "case .final:", before: "VoiceStop.command(said)")
+        #expect(final.contains("if said.isEmpty {\n                show(before)\n                if pending && sendTask == nil { schedule() }\n                return false"))
         // Typing reaches the mic from the field: it replaces what waits, cancels its send, and recognition starts over.
         #expect(composer.contains("Binding(get: { text }, set: { text = $0; voice?.typed($0) })"))
         let typed = try AppSource.slice(controller, after: "func typed(_ text: String) {", before: "\n    }\n")
         #expect(typed.contains("cancelSend()") && typed.contains("before = text.trimmingCharacters(in: .whitespacesAndNewlines)"))
-        #expect(typed.contains("holdUntil = .now + .milliseconds(VoiceStop.restartAfterTypingMs)") && typed.contains("await voice.stop()"))
+        #expect(typed.contains("holdUntil = .now + .milliseconds(VoiceStop.restartAfterTypingMs)") && typed.contains("stopTask = Task { await voice.stop() }"))
+        // The mic listens again only once that stop is over, and nothing the stopped session still says joins the field.
+        #expect(controller.contains("await stopTask?.value"))
+        #expect(controller.contains("guard !pausedForTyping, ContinuousClock.now >= holdUntil, open != nil else { return false }"))
         // The pause's restart and typing's restart are one wait, so typing pushes back a pending restart (CodeRabbit, PR #155).
         let again = try AppSource.slice(controller, after: "repeat {", before: "} while ContinuousClock.now < holdUntil")
         #expect(again.contains("max(holdUntil - .now, .milliseconds(VoiceStop.relistenDelayMs))"))
+    }
+
+    @Test func sendStaysBesideTheOpenMicWhenTheFieldHasText() throws {
+        // android: Send is always there; the open mic with text in the field moves beside it.
+        #expect(composer.contains("if voice.isOpenMic { return !hasText }"))
+        #expect(composer.contains("return answering || (voice.isOpenMic && hasText)"))
     }
 
     @Test func sendWithTheButtonTellsTheOpenMic() throws {

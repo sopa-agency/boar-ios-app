@@ -65,7 +65,7 @@ public enum VoiceStop {
 
     /// `said` is long enough to send at a pause: `minWords` words with a letter or a digit (android readyToSend).
     public static func readyToSend(_ said: String) -> Bool {
-        said.split(whereSeparator: \.isWhitespace).filter { $0.contains { $0.isLetter || $0.isNumber } }.count >= minWords
+        said.split(whereSeparator: \.isWhitespace).filter { $0.contains { $0.isLetter || $0.isWholeNumber } }.count >= minWords
     }
 
     /// A word said alone at a pause in the open mic (adam, Dec 3): not a question.
@@ -79,7 +79,7 @@ public enum VoiceStop {
     /// `said` is only a command word, English or Portuguese ("Erase.", "parar"); nil for anything else.
     public static func command(_ said: String) -> Command? {
         let word = said.trimmingCharacters(in: .whitespacesAndNewlines)
-        let core = String(word.drop(while: { !$0.isLetter && !$0.isNumber }).reversed().drop(while: { !$0.isLetter && !$0.isNumber }).reversed())
+        let core = String(word.drop(while: { !$0.isLetter && !$0.isWholeNumber }).reversed().drop(while: { !$0.isLetter && !$0.isWholeNumber }).reversed())
         return commands[core.lowercased()]
     }
 

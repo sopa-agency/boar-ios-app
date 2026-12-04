@@ -33,15 +33,20 @@ struct Composer: View {
     /// land on the Stop it turns back into.
     private var stops: Bool { answering && !hasText }
 
-    /// The mic takes the trailing slot while dictating, or when there is nothing to send yet.
+    /// The mic takes the trailing slot while dictating, or when there is nothing to send yet. The open mic with text in the
+    /// field sits beside Send instead, so the text can still be sent with the button (android: Send is always there).
     private var showsMic: Bool {
         guard let voice, !answering else { return false }
+        if voice.isOpenMic { return !hasText }
         return voice.active || !hasText
     }
 
     /// While BOAR answers the mic stays usable beside Stop and Send: what it hears goes to the queue (android: the chat's
-    /// mic isn't disabled while answering).
-    private var micBesideButton: Bool { voice != nil && answering && onVoiceSend != nil }
+    /// mic isn't disabled while answering). The open mic with text in the field stays beside Send too.
+    private var micBesideButton: Bool {
+        guard let voice, onVoiceSend != nil else { return false }
+        return answering || (voice.isOpenMic && hasText)
+    }
 
     /// The field, with typing told to the open mic: it can tell the user's edits from its own words (android `micEdit`).
     private var field: Binding<String> {

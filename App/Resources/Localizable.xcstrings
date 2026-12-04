@@ -10013,22 +10013,22 @@
         }
       }
     },
-    "Remove from queue" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tirar da fila"
-          }
-        }
-      }
-    },
     "Remove from the list?" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tirar da lista?"
+          }
+        }
+      }
+    },
+    "Remove from the queue" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirar da fila"
           }
         }
       }

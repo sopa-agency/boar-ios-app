@@ -68,7 +68,7 @@ struct QueueStrip: View {
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button { chat.removeQueued(prompt.id) } label: {
-                        Label("Remove from queue", icon: Symbols.close)
+                        Label("Remove from the queue", icon: Symbols.close)
                             .labelStyle(.iconOnly)
                             .font(.system(size: 12))
                             .foregroundStyle(Color(palette.textDim))

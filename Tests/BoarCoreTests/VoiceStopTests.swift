@@ -58,6 +58,9 @@ struct VoiceStopTests {
         #expect(!VoiceStop.readyToSend("ok"))
         #expect(!VoiceStop.readyToSend("hum, so"))
         #expect(!VoiceStop.readyToSend(""))
+        // A word has a letter or a digit (Kotlin isLetterOrDigit): "1 2 3" counts, fractions like ½ don't.
+        #expect(VoiceStop.readyToSend("1 2 3"))
+        #expect(!VoiceStop.readyToSend("½ ½ ½"))
         // Punctuation alone isn't a word.
         #expect(!VoiceStop.readyToSend("so - ok ..."))
     }
