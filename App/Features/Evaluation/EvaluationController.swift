@@ -57,7 +57,7 @@ final class EvaluationController {
     private(set) var lastLineAt: Date?
 
     @ObservationIgnored let runner: EvalRunner
-    @ObservationIgnored private let services: BoarServices
+    @ObservationIgnored let services: BoarServices
     /// The chat is answering: an evaluation would fight it for the model and memory.
     @ObservationIgnored var chatBusy: @MainActor () -> Bool = { false }
     @ObservationIgnored private var polling: Task<Void, Never>?

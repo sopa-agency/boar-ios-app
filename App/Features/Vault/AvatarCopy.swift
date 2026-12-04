@@ -86,7 +86,7 @@ enum AvatarCopy {
         case .PIN: String(localized: "Lock BOAR.")
         case .PIN_DARK: String(localized: "Locked, and opened with no network at all.")
         case .THEME: String(localized: "Change the colors.")
-        case .TWEAKS: String(localized: "Tinker with the engine in Settings › Advanced › Engine Tweaks.")
+        case .TWEAKS: String(localized: "Tinker with the engine in Models › Models Evaluation › Device Setup.")
         case .SOURCE_BUILD: String(localized: "Don't trust the App Store. Build the boar with your own hands.")
         case .DEGOOGLED: String(localized: "Running without Google Play services.")
         case .DAYS_3: String(localized: "Use BOAR on 3 different days.")

@@ -213,7 +213,7 @@ public final class AppSettings: @unchecked Sendable {
     public var runPresetWarned: Bool { get { bool("runPresetWarned") ?? false } set { set("runPresetWarned", .bool(newValue)) } }
     /// Settings → "Free memory when I leave BOAR" (FreeMemory): on by default.
     public var freeMemoryInBackground: Bool { get { bool("freeMemoryInBackground") ?? true } set { set("freeMemoryInBackground", .bool(newValue)) } }
-    /// Advanced → "Free memory after", in minutes; nil is Auto (at once).
+    /// Device Setup → "Free memory after", in minutes; nil is Auto (at once).
     public var freeMemoryAfterMinutes: Int? { get { int("freeMemoryAfterMinutes") } set { set("freeMemoryAfterMinutes", newValue.map { JSONValue($0) }) } }
     public var hidePromptIdeas: Bool { get { bool("hidePromptIdeas") ?? false } set { set("hidePromptIdeas", .bool(newValue)) } }
     /// Settings → Engine Tweaks → Debug Log (android `debugLogEnabled`).

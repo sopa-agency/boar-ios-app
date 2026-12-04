@@ -29,7 +29,7 @@ partner can keep it. BOAR sends nothing to SOPA or anyone else on its own:
   data).
 - Downloads (models and packs from Hugging Face or GitHub) only fetch files. The Hugging Face model search sends the
   words typed in it to Hugging Face, which BOAR doesn't keep or link to anyone: still not collection by the developer.
-- **Mac on Your Network** (Settings → Advanced → Engine) sends the whole prompt to a server the user sets up. That server is the
+- **Mac on Your Network** (Models › Models Evaluation › Device Setup › Engine) sends the whole prompt to a server the user sets up. That server is the
   user's, not the developer's or a partner's, so it isn't collection; say so in the review notes.
 - Voice input and Apple Intelligence run on the device.
 
@@ -103,7 +103,7 @@ replace nothing with a number that wasn't measured on a device.
   user). This is data the app reads, not code: llama.cpp runs the model, nothing is executed from the download
   (guideline 2.5.2).
 - After setup, turn on airplane mode: chat, search and sources keep working.
-- Settings → Advanced → Engine → Mac on Your Network is off by default and only talks to a server the user enters.
+- Models › Models Evaluation › Device Setup › Engine › Mac on Your Network is off by default and only talks to a server the user enters.
 - A short screen recording of setup and an offline answer goes with the submission (phase 4).
 
 ## Screenshots

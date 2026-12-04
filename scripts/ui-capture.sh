@@ -92,8 +92,6 @@ documents|documents|
 settings|settings|
 settings-2|settings|650
 settings-3|settings|end
-settings-advanced|settings-advanced|
-settings-advanced-2|settings-advanced|end
 device-info|device-info|
 settings-engine|settings-engine|
 settings-engine-2|settings-engine|end
@@ -101,6 +99,7 @@ evaluation|evaluation|
 evaluation-preset|evaluation-preset|
 evaluation-preset-2|evaluation-preset|760
 evaluation-preset-3|evaluation-preset|end
+evaluation-setup|evaluation-setup|end
 about|about|
 about-2|about|end
 lock|lock|

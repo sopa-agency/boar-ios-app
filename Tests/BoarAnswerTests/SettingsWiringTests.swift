@@ -37,18 +37,19 @@ struct SettingsWiringTests {
     }
 
     /// The sections in Android's order: Display, Language and voice, Chats, Privacy, Plugins, Start Over, About (Answers'
-    /// Read more sources after Display, the custom setup line first; iOS's Advanced before Start Over until Device setup).
+    /// Read more sources after Display, the custom setup line first). No Advanced: its rows are in Evaluation › Device Setup.
     @Test func sectionsInOrder() throws {
         let p = try page
         let order = ["SettingsCustomSetupLine(", "SettingsDisplaySection(", "SettingsAnswersSection(", "SettingsVoiceSection(",
                      "SettingsMemorySection(", "SettingsSecuritySection(", "if LabsBuild.experimental { SettingsPluginsSection() }",
-                     "AdvancedSettingsScreen(", "SettingsRecoverySection(", "AboutScreen()"]
+                     "SettingsRecoverySection(", "AboutScreen()"]
         var at = p.startIndex
         for o in order {
             let r = try #require(p.range(of: o, range: at..<p.endIndex), Comment(rawValue: o))
             at = r.upperBound
         }
         #expect(!p.contains("SettingsLibrarySection"))
+        #expect(!p.contains("Advanced"))
         #expect(p.components(separatedBy: "AboutScreen()").count == 2, "About is the last row, once")
         // The embedding warning is the Models list's.
         #expect(try AppSource.text("App/Features/Models/ModelsScreen.swift").contains("missingSearchModel"))
@@ -151,9 +152,9 @@ struct SettingsWiringTests {
 
     // MARK: RowHomesTest
 
-    /// Every row Settings had is in its new home: the chat's style sheet, or (iOS, until Device setup) Advanced's groups.
+    /// Every row Settings had is in its new home: the chat's style sheet, or Evaluation › Device Setup's groups (2.1.0).
     @Test func everyRowSettingsHadIsInItsNewHome() throws {
-        let advanced = try AppSource.text("App/Features/Settings/AdvancedSettingsScreen.swift")
+        let advanced = try AppSource.text("App/Features/Evaluation/DeviceSetup.swift")
         func group(_ title: String) throws -> String {
             let after = try #require(advanced.range(of: "Text(\"\(title)\")"), Comment(rawValue: title)).lowerBound
             let start = try #require(advanced.range(of: "Section {", options: .backwards, range: advanced.startIndex..<after)).lowerBound
@@ -167,7 +168,7 @@ struct SettingsWiringTests {
             ("Deep Research", tone, "$chat.deepResearchEnabled"),
             ("Engine choice", try group("Engine"), "DrillDownPicker(title: \"Engine\""),
             ("Engine tweaks", try group("Engine"), "EngineTweaksScreen(services: services, bridge: bridge)"),
-            ("Benchmark", try group("Engine"), "EvaluationScreen("),
+            ("Evaluation link: catalog card", try AppSource.text("App/Features/Models/ModelsScreen.swift"), "EvaluationCard()"),
             ("Answer length", try group("Answering"), "SettingsLabel(\"Answer Length\""),
             ("Adaptive routing", try group("Answering"), "SettingsLabel(\"Adaptive Routing\""),
             ("Staged quotes", try group("Answering"), "SettingsLabel(\"Staged Quotes\""),

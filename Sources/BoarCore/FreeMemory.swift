@@ -7,7 +7,7 @@ public enum FreeMemory {
     /// Auto's delay, in seconds: none. A suspended app can't run a timer, and iOS ends a background app that holds this
     /// much memory, so the model goes at once. An answer still being written finishes first.
     public static let autoSeconds = 0
-    /// Advanced → "Free memory after": 5 min, 30 min (Auto is nil and immediate; a saved 0 works the same).
+    /// Device Setup → "Free memory after": 5 min, 30 min (Auto is nil and immediate; a saved 0 works the same).
     public static let choicesMinutes = [5, 30]
     /// How often a release that found an answer running looks again.
     public static let busyPollMs = 500

@@ -2,7 +2,7 @@ import BoarCore
 import BoarRemote
 import SwiftUI
 
-/// Settings → Advanced, with "Mac on Your Network" chosen: the server's address, its optional API key, and a check that
+/// Evaluation › Device Setup, with "Mac on Your Network" chosen: the server's address, its optional API key, and a check that
 /// shows which model answers.
 struct RemoteServerSection: View {
     let settings: AppSettings

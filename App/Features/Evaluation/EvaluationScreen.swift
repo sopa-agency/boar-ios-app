@@ -8,8 +8,17 @@ import SwiftUI
 struct EvaluationScreen: View {
     let controller: EvaluationController
     let chatBusy: Bool
+    @State private var bridge: SettingsBridge
+
+    init(controller: EvaluationController, chatBusy: Bool) {
+        self.controller = controller
+        self.chatBusy = chatBusy
+        _bridge = State(initialValue: SettingsBridge(settings: controller.services.settings))
+    }
     @State private var expanded: String?
     @State private var confirmDelete: String?
+    /// Device Setup, folded under the saved runs (android 521ffa87).
+    @State private var setupOpen = DebugLaunch.isScreen("evaluation-setup")
 
     var body: some View {
         let summary = controller.summary
@@ -62,9 +71,23 @@ struct EvaluationScreen: View {
                 }
             }
             EvalSavedSection(controller: controller, confirmDelete: $confirmDelete)
+            // Device Setup (BOAR-81), folded: the builders' rows' only way in. Not while a run goes: an engine change
+            // would unload the model it uses (CodeRabbit, 2998947a).
+            if !controller.running {
+                Section {
+                    SectionToggle(title: "Device Setup", open: $setupOpen)
+                } footer: {
+                    if setupOpen {
+                        BoarFooter {
+                            Text("How BOAR runs on this \(Platform.deviceNoun). The engine settings apply to the chat from its next answer.")
+                        }
+                    }
+                }
+                if setupOpen { DeviceSetupSections(services: controller.services, bridge: bridge) }
+            }
         }
         .readableWidth(760)
-        .navigationTitle("Benchmark")
+        .navigationTitle(AppScreen.evaluation.title)
         .inlineNavigationTitle()
         .toolbar {
             if controller.runId != nil && !controller.running {

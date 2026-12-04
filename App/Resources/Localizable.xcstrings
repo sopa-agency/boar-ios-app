@@ -1229,12 +1229,12 @@
         }
       }
     },
-    "Add the Mac's address in Settings → Advanced → Engine." : {
+    "Add the Mac's address in Models › Models Evaluation › Device Setup." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicione o endereço do Mac em Ajustes → Avançado → Motor."
+            "value" : "Adicione o endereço do Mac em Modelos › Avaliação de Modelos › Ajustes do aparelho."
           }
         }
       }
@@ -2836,16 +2836,6 @@
         }
       }
     },
-    "Benchmark Runs" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Execuções do benchmark"
-          }
-        }
-      }
-    },
     "Better explanations, a little slower" : {
       "localizations" : {
         "pt" : {
@@ -4256,6 +4246,16 @@
         }
       }
     },
+    "Device Setup" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes do aparelho"
+          }
+        }
+      }
+    },
     "Diagnostics" : {
       "localizations" : {
         "pt" : {
@@ -4972,6 +4972,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avaliação"
+          }
+        }
+      }
+    },
+    "Evaluation Runs" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaliações"
           }
         }
       }
@@ -6027,6 +6037,16 @@
         }
       }
     },
+    "How BOAR runs on this %@. The engine settings apply to the chat from its next answer." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como o BOAR roda neste %@. Os ajustes do motor valem para a conversa a partir da próxima resposta."
+          }
+        }
+      }
+    },
     "How BOAR treats your chats and your %@'s memory." : {
       "localizations" : {
         "pt" : {
@@ -6877,12 +6897,12 @@
         }
       }
     },
-    "Last Benchmark" : {
+    "Last Evaluation" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Último benchmark"
+            "value" : "Última avaliação"
           }
         }
       }
@@ -7593,6 +7613,16 @@
         }
       }
     },
+    "Models Evaluation" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaliação de Modelos"
+          }
+        }
+      }
+    },
     "Models run on this %@. BOAR uses one at a time." : {
       "localizations" : {
         "pt" : {
@@ -7609,6 +7639,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modelos para testar"
+          }
+        }
+      }
+    },
+    "Models, Models Evaluation." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelos, Avaliação de Modelos."
           }
         }
       }
@@ -10695,16 +10735,6 @@
         }
       }
     },
-    "Settings, Advanced, Benchmark." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurações, Avançado, Benchmark."
-          }
-        }
-      }
-    },
     "Setup files" : {
       "localizations" : {
         "pt" : {
@@ -11889,6 +11919,16 @@
         }
       }
     },
+    "Test models on this %@ and find the setup that fits it." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teste modelos neste %@ e encontre o ajuste que serve para ele."
+          }
+        }
+      }
+    },
     "Text read" : {
       "localizations" : {
         "pt" : {
@@ -12740,12 +12780,12 @@
         }
       }
     },
-    "Tinker with the engine in Settings › Advanced › Engine Tweaks." : {
+    "Tinker with the engine in Models › Models Evaluation › Device Setup." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexa no motor em Configurações › Avançado › Ajustes do motor."
+            "value" : "Mexa no motor em Modelos › Avaliação de Modelos › Ajustes do aparelho."
           }
         }
       }

@@ -14,7 +14,7 @@ enum AppScreen: String, Hashable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// The sidebar's Library rows. Settings is the sidebar's top-left button; About is inside Settings and the
-    /// benchmark in Settings → Advanced.
+    /// Evaluation in Models (its Models Evaluation card).
     static let sidebarCases: [AppScreen] = [.documents, .models]
 
     var title: String {
