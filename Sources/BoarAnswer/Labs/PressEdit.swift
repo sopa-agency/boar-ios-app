@@ -122,13 +122,13 @@ extension PressPDF {
     }
 
     /// The type the PDF uses for a piece, and its line spacing.
-    static func font(_ s: Piece.Style) -> (Font, Double) {
+    static func font(_ s: Piece.Style, face: PressFont = .serif) -> (Font, Double) {
         switch s {
-        case .heading: (serif(PressPaper.heading, bold: true), 1.15)
-        case .question: (serif(PressPaper.question, italic: true, color: PressPaper.muted), 1.15)
-        case .body: (serif(PressPaper.body), PressPaper.pdfSpacing)
+        case .heading: (serif(PressPaper.heading, bold: true, face: face), 1.15)
+        case .question: (serif(PressPaper.question, italic: true, color: PressPaper.muted, face: face), 1.15)
+        case .body: (serif(PressPaper.body, face: face), PressPaper.pdfSpacing)
         case .refs: (sans(PressPaper.refs, color: PressPaper.meta), 1.15)
-        case .note: (serif(PressPaper.note, italic: true, color: PressPaper.muted), PressPaper.pdfSpacing)
+        case .note: (serif(PressPaper.note, italic: true, color: PressPaper.muted, face: face), PressPaper.pdfSpacing)
         }
     }
 
@@ -136,7 +136,7 @@ extension PressPDF {
     /// is above `room` (the picture's height and 8 points, from the top of the text) go beside it, at the beside width
     /// (less a note's indent), the rest continue below at the full width. Measured with the PDF's own lines, in points,
     /// so the paper breaks where the PDF does.
-    public static func splitBeside(_ pieces: [Piece], room: Double, indent: Double = 0, size: PressDoc.PicSize = .large) -> (beside: [Piece], below: [Piece]) {
+    public static func splitBeside(_ pieces: [Piece], room: Double, indent: Double = 0, size: PressDoc.PicSize = .large, face: PressFont = .serif) -> (beside: [Piece], below: [Piece]) {
         let width = (PressLayout.besideWidth(PressPaper.inner, size) - indent).rounded(.towardZero)
         var beside: [Piece] = []
         var below: [Piece] = []
@@ -144,7 +144,7 @@ extension PressPDF {
         for p in pieces {
             if PressDoc.isBlank(p.text) { continue }
             if y >= room { below.append(p); continue }
-            let (font, spacing) = font(p.style)
+            let (font, spacing) = font(p.style, face: face)
             let laid = Laid(p.text, font, spacing: spacing)
             let lines = laid.lines(from: 0, width: width)
             let n = PressLayout.linesBeside(lines.map { y + p.gap + $0.top }, room)

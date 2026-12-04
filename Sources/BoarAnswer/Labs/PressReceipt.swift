@@ -184,13 +184,20 @@ public enum PressReceipt {
 
     /// What a document prints besides its blocks, from Press settings (adam, Nov 14): the date under the title, the
     /// sources at the end, the models and their speed; "Made with BOAR" always.
+    /// `font`: the document's font; `pageNumbers`: "Page N" at the foot of each PDF page (on, as Press always printed a
+    /// number); `pageFooter`: a light rule and the project's name at the foot of each page (off), as adam's sample PDF.
     public struct Options: Sendable, Equatable {
         public var date: Bool
         public var sources: Bool
         public var models: Bool
         public var speed: Bool
-        public init(date: Bool = true, sources: Bool = true, models: Bool = true, speed: Bool = false) {
+        public var font: PressFont
+        public var pageNumbers: Bool
+        public var pageFooter: Bool
+        public init(date: Bool = true, sources: Bool = true, models: Bool = true, speed: Bool = false,
+                    font: PressFont = .serif, pageNumbers: Bool = true, pageFooter: Bool = false) {
             self.date = date; self.sources = sources; self.models = models; self.speed = speed
+            self.font = font; self.pageNumbers = pageNumbers; self.pageFooter = pageFooter
         }
     }
 

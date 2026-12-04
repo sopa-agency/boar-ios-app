@@ -1159,6 +1159,16 @@
         }
       }
     },
+    "A thin line and the project's name at the foot of each PDF page." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma linha fina e o nome do projeto no pé de cada página do PDF."
+          }
+        }
+      }
+    },
     "AFTER" : {
       "localizations" : {
         "pt" : {
@@ -5547,6 +5557,26 @@
         }
       }
     },
+    "Font" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonte"
+          }
+        }
+      }
+    },
+    "Footer on every page" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodapé em todas as páginas"
+          }
+        }
+      }
+    },
     "For a hot %@. The slowest answers." : {
       "localizations" : {
         "pt" : {
@@ -7627,6 +7657,16 @@
         }
       }
     },
+    "Mono" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono"
+          }
+        }
+      }
+    },
     "More" : {
       "localizations" : {
         "pt" : {
@@ -8933,6 +8973,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Página %lld de %lld"
+          }
+        }
+      }
+    },
+    "Page numbers" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Números de página"
+          }
+        }
+      }
+    },
+    "Page {{n}}" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Página {{n}}"
           }
         }
       }
@@ -10283,6 +10343,16 @@
         }
       }
     },
+    "Sans" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem serifa"
+          }
+        }
+      }
+    },
     "Save Log…" : {
       "localizations" : {
         "pt" : {
@@ -10615,6 +10685,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boar Sênior"
+          }
+        }
+      }
+    },
+    "Serif" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serifa"
           }
         }
       }

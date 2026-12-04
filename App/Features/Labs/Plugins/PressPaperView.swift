@@ -27,7 +27,7 @@ struct PressPaperView: View {
     @State private var width: CGFloat = 0
 
     var body: some View {
-        let s = PaperScale(width > 0 ? width / PressPaper.w : 0.6)
+        let s = PaperScale(width > 0 ? width / PressPaper.w : 0.6, face: page.options.font)
         let project = page.project
         VStack(alignment: .leading, spacing: 0) {
             PaperTitle(project: project, s: s, focusTitle: focusTitle) { edit.close() }
@@ -151,8 +151,10 @@ struct PaperStyle {
 struct PaperScale {
     static let space = "press-paper"
     let k: CGFloat
+    /// The document's font (Press settings): what the PDF prints with (`PressPDF.ctFont`).
+    let face: PressFont
 
-    init(_ k: CGFloat) { self.k = k }
+    init(_ k: CGFloat, face: PressFont = .serif) { self.k = k; self.face = face }
 
     func pt(_ v: Double) -> CGFloat { CGFloat(v) * k }
 
@@ -162,9 +164,8 @@ struct PaperScale {
         let font: Font
         let natural: CGFloat
         if serif {
-            let name = bold ? (italic ? "Georgia-BoldItalic" : "Georgia-Bold") : (italic ? "Georgia-Italic" : "Georgia")
-            font = .custom(name, fixedSize: px)
-            let ct = CTFontCreateWithName(name as CFString, px, nil)
+            let ct = PressPDF.ctFont(face, px, bold: bold, italic: italic)
+            font = Font(ct)
             natural = CTFontGetAscent(ct) + CTFontGetDescent(ct) + CTFontGetLeading(ct)
         } else {
             font = .system(size: px, weight: bold ? .bold : .regular)
@@ -522,7 +523,7 @@ private struct PaperBeside: View {
         let fit = PictureFit.within(ok ? picture.width : 1, ok ? picture.height : 1, side, PressPaper.pictureMaxH).1
         // The picture's height on the paper, back in PDF points, and 8 more (as the PDF's float).
         let room = Double(picH.map { s.k > 0 ? $0 / s.k : fit } ?? fit) + 8
-        let split = PressPDF.splitBeside(PressPDF.pieces(text, page), room: room, indent: note ? 12 : 0, size: picture.size)
+        let split = PressPDF.splitBeside(PressPDF.pieces(text, page), room: room, indent: note ? 12 : 0, size: picture.size, face: page.options.font)
         let selected = edit.selected == text.id
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: gutter) {

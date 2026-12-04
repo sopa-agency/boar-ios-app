@@ -623,6 +623,17 @@ private struct PressSettingsSheet: View {
                 } footer: {
                     BoarFooter { Text("\"Made offline with BOAR\" always prints at the end.") }
                 }
+                // The document's font and each page's foot (adam, 27 Nov).
+                Section {
+                    Picker("Font", selection: $options.font) {
+                        ForEach(PressFont.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    Toggle("Page numbers", isOn: $options.pageNumbers)
+                    Toggle("Footer on every page", isOn: $options.pageFooter)
+                } footer: {
+                    BoarFooter { Text("A thin line and the project's name at the foot of each PDF page.") }
+                }
                 if let about = lab.about { AboutPluginFold(about: about) }
             }
             .navigationTitle(Text("Press settings"))
@@ -632,6 +643,17 @@ private struct PressSettingsSheet: View {
             }
         }
         .macSheetSize()
+    }
+}
+
+extension PressFont {
+    /// The font's name in Press settings.
+    fileprivate var label: LocalizedStringResource {
+        switch self {
+        case .serif: "Serif"
+        case .sans: "Sans"
+        case .mono: "Mono"
+        }
     }
 }
 
