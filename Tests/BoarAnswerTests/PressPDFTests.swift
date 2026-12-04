@@ -55,6 +55,15 @@ struct PressPDFTests {
         .picture(PressDoc.Picture("pic-\(n)", .drawing, f.path, caption: caption, place: place, width: size.0, height: size.1))
     }
 
+    /// Five paragraphs of about 70 words each: the long answer of the spacing basket.
+    static let paras = (1...5).map { p in
+        "Paragraph \(p). " + String(Array(repeating: "The engineers measured each slope with care, and the water moved slowly downhill over long distances.", count: 9)
+            .joined(separator: " ").prefix(430)) + "."
+    }.joined(separator: "\n\n")
+
+    /// A list with blank lines between its items, as models often write them.
+    static let kit = (1...8).map { "- Item \($0): a short line about what it is for" }.joined(separator: "\n\n")
+
     static func projects(_ f: Files) -> [(String, PressDoc.Project)] {
         func project(_ name: String, _ blocks: [Block]) -> PressDoc.Project { PressDoc.Project("selftest-\(name)", name, 0, blocks) }
         return [
@@ -99,6 +108,17 @@ struct PressPDFTests {
                 .picture(PressDoc.Picture("photo", .photo, f.wide.path, caption: "A photo copied into the project", place: .left, width: 640, height: 320)),
                 .answer(answer(12, "Tide pools", answerText)),
                 picture(f.tall, 13, place: .left, size: (384, 512)),
+            ])),
+            // The same document before and after a layout change (android t9 0735: lines per page, pages): four long
+            // answers in paragraphs, one with a list, one followed by a drawing.
+            ("spacing", project("Spacing basket", [
+                .answer(answer(21, "How did the Roman aqueducts carry water?", paras)),
+                .answer(answer(22, "What should a hiking first-aid kit hold?",
+                               String(paras.prefix(upTo: paras.range(of: "\n\n")!.lowerBound)) + "\n\n" + kit + "\n\n"
+                               + String(paras[paras.range(of: "\n\n", options: .backwards)!.upperBound...]))),
+                .answer(answer(23, "Why do leaves change colour in autumn?", paras)),
+                picture(f.square, 23, "A drawing after the third answer", size: (384, 384)),
+                .answer(answer(24, "How does a lighthouse lens work?", paras + "\n\n" + String(paras.prefix(upTo: paras.range(of: "\n\n")!.lowerBound)))),
             ])),
         ]
     }
