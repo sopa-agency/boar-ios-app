@@ -100,6 +100,7 @@ evaluation-preset|evaluation-preset|
 evaluation-preset-2|evaluation-preset|760
 evaluation-preset-3|evaluation-preset|end
 evaluation-setup|evaluation-setup|end
+evaluation-wizard|evaluation-wizard|
 about|about|
 about-2|about|end
 lock|lock|

@@ -1,30 +1,22 @@
 import BoarAnswer
 import BoarCore
+import BoarModels
 import BoarRAG
 import BoarRouting
 import Foundation
 import Observation
 
-/// The Evaluation screen's state (port of android `EvaluationViewModel`, extended with the public bench v0.1 sets,
-/// docs/BENCHMARK-SCREEN.md): a question set against the chosen models, graded offline as it runs, saved after each answer
-/// and shared as judge-ready traces, JSONL or CSV. Also answers device requests a connected computer leaves in
-/// `Documents/eval/requests/pending.json` (DeviceEvalRunner's polling), and shows their progress here.
-///
-/// Since v2.0.0 (BOAR-56): presets by level and topic (adam, Nov 14: "fast, only succinct mode. medium, complete. and by
-/// topics") with their expected time, the scorecard after a run, and every run kept on the device, listed, opened and
-/// deleted ("i run, closed, and now, cant review?"). The run's log, newest line first, while it runs.
+/// The Evaluation's state (port of android `EvaluationViewModel`, 2.2.0, BOAR-97; vaipraonde, 27 Nov: "start a new
+/// evaluation or see saved runs ... first which models, then how to evaluate, then go"): the entry with every saved run
+/// and its score, the wizard (models, depth and topics, the engine setup, ready), and a run with its result. Graded offline
+/// as it runs, saved after each answer, exported as JSONL or CSV and shared as judge-ready traces. Also answers device
+/// requests a connected computer leaves in `Documents/eval/requests/pending.json` (DeviceEvalRunner's polling), and shows
+/// their progress here.
 @MainActor
 @Observable
 final class EvaluationController {
-    private(set) var configs: [EvalConfig]?
-    var selected: Set<String> = []
-    /// Quick check, Research bench v0.1 and the App smoke set (By hand).
-    private(set) var sets: [EvalQuestionSet] = []
-    var setKind: EvalQuestionSet.Kind = .quick
-    /// The set the shown results came from.
-    private(set) var resultSetKind: EvalQuestionSet.Kind?
-    /// What the last run started here set out to answer (models × questions); nil for results it didn't run.
-    private var runAnswers: Int?
+    /// The installed models were read: New evaluation can open.
+    private(set) var loaded = false
     private(set) var running = false
     private(set) var stopping = false
     private(set) var progress: EvalRunner.Progress?
@@ -36,16 +28,13 @@ final class EvaluationController {
     /// The device request being answered (started from a connected computer).
     private(set) var requestId: String?
 
-    /// The preset's level; nil: by hand (the ticked models and the chosen set, in the default style), as before.
-    private(set) var level: BenchLevel?
-    /// The preset's topic ("core": the fixed 17).
-    private(set) var topic = BenchPresets.core
     /// The topic files, the fixed 17 first, then in t9's order.
     private(set) var topics: [BenchTopic] = []
-    /// What the chosen preset runs, and how long it should take.
+    /// What the wizard runs, and how long it should take (or the device request's preset while it runs).
     private(set) var plan: BenchPlan?
-    private(set) var planError: String?
     private(set) var estimate: BenchPresets.Estimate?
+    /// The answers expected in the run going now (or the one shown).
+    private(set) var total = 0
     /// The scorecard of the run just made or opened.
     private(set) var scorecard: Scorecard.Card?
     /// Every run kept on the device, newest first.
@@ -56,6 +45,33 @@ final class EvaluationController {
     private(set) var log: [String] = []
     private(set) var lastLineAt: Date?
 
+    /// A new evaluation's wizard while it is open (2.2.0, BOAR-97); `plan` and `estimate` follow it.
+    private(set) var wizard: EvalWizard?
+    /// The wizard's model cards: the installed models, the recommended one first.
+    private(set) var wizardModels: [WizardModel] = []
+    /// Each depth's answers and expected time for the wizard's models and topics (the How step's three cards).
+    private(set) var depthPlans: [BenchDepth: DepthPlan] = [:]
+    /// A run made from the wizard can run again as it was.
+    private(set) var canRunAgain = false
+    /// Each saved run's score (passed/checked) and trend against the run before it, for the entry's list (adam, Nov 28).
+    private(set) var savedScores: [String: Scorecard.RunScore] = [:]
+    /// The run's Custom engine setup, when the chat doesn't have it yet: "Use this setup in chat" (BOAR-82).
+    private(set) var setupOffer: EngineTweaks?
+
+    /// One model card in the wizard: its size on disk, and setup's "recommended" and "too heavy for this device".
+    struct WizardModel: Equatable, Identifiable {
+        let id: String
+        let label: String
+        let sizeBytes: Int64
+        let recommended: Bool
+        let heavy: Bool
+    }
+
+    struct DepthPlan: Equatable {
+        let answers: Int
+        let estimate: BenchPresets.Estimate
+    }
+
     @ObservationIgnored let runner: EvalRunner
     @ObservationIgnored let services: BoarServices
     /// The chat is answering: an evaluation would fight it for the model and memory.
@@ -64,8 +80,14 @@ final class EvaluationController {
     /// Plain names per model id ("Fast" + "Qwen2.5-1.5B-Instruct").
     @ObservationIgnored private var names: [String: EvalModelName] = [:]
     @ObservationIgnored private var evalSets: EvalSets?
-    @ObservationIgnored private var topicsById: [String: BenchTopic] = [:]
+    @ObservationIgnored private(set) var topicsById: [String: BenchTopic] = [:]
     @ObservationIgnored private var installed: [ModelRef] = []
+    /// The wizard a run was started from, for Run again.
+    @ObservationIgnored private var lastWizard: EvalWizard?
+    /// Bumped by leave(): a saved run still loading when ✕ closes Evaluation is dropped, not shown on the next visit.
+    @ObservationIgnored private var pageLoad = 0
+    /// Keyed on the run's rows and the run it is compared with: deleting that one computes the trend again (CodeRabbit).
+    private let scoreCache = RunScoreCache<Scorecard.RunScore>()
     /// The UI audit's made-up runs are shown: the saved list isn't read from the files.
     @ObservationIgnored private var showingDemo = false
 
@@ -81,40 +103,22 @@ final class EvaluationController {
 
     var appVersion: String { runner.appVersion }
 
-    var questionSet: EvalQuestionSet? { sets.first { $0.kind == setKind } ?? sets.first }
-    /// The questions a run asks: the preset's, or the chosen set's by hand.
-    var queries: [EvalQuery] { level != nil ? plan?.queries ?? [] : questionSet?.queries ?? [] }
-    var byHand: Bool { level == nil }
-
-    /// Per-model and per-category numbers of the shown results.
+    /// Per-model numbers of the shown results (the traces menu's models).
     var summary: EvalSummary { EvalSummary(rows: rows) }
 
     /// Each model's score v1 from the shown results, best first (android ScoreSection).
     var scores: [EvalScore.ModelScore] { EvalScore.scoreRun(json: rows) }
 
-    /// The answers the run asks for: every model times every question (at least the answers shown).
-    var expectedAnswers: Int {
-        if let p = progress { return p.configCount * p.queryCount }
-        // A run stopped early still counts what it set out to answer (5/10, not 5/5).
-        if let runAnswers { return max(rows.count, runAnswers) }
-        if opened != nil { return rows.count }
-        let questions = sets.first { $0.kind == resultSetKind }?.queries.count ?? 0
-        return max(rows.count, questions * Set(rows.compactMap { $0["configId"]?.stringValue }).count)
-    }
-
-    /// The answers Run would ask for now: the preset's plan, or the ticked models times the set by hand.
-    var plannedAnswers: Int { byHand ? queries.count * chosen.count : plan?.answers ?? 0 }
+    /// The answers the run asks for (at least the answers shown).
+    var expectedAnswers: Int { max(total, rows.count) }
 
     func load() {
-        guard configs == nil else { return }
-        if sets.isEmpty { sets = EvalQuestionSet.bundled() }
+        guard !loaded else { return }
         let models = runner.installedModels()
         installed = models
         for m in models {
             names[m.id] = EvalModelName(asset: services.catalog.byId(m.id), label: m.label)
         }
-        configs = models.map { EvalConfig.model(modelId: $0.id, label: $0.label) }
-        selected = Set(configs?.map(\.id) ?? [])
         if evalSets == nil { evalSets = try? runner.evalSets() }
         if topicsById.isEmpty {
             topicsById = runner.topics()
@@ -123,7 +127,7 @@ final class EvaluationController {
                     < (b.id == BenchPresets.core ? 0 : 1, Self.topicOrder.firstIndex(of: b.id) ?? 99, b.id)
             }
         }
-        replan()
+        loaded = true
         refreshSaved()
     }
 
@@ -137,78 +141,132 @@ final class EvaluationController {
 
     /// The installed models changed (a download or a removal).
     func reloadConfigs() {
-        configs = nil
+        loaded = false
         load()
     }
 
-    func toggle(_ id: String) {
-        guard !running else { return }
-        if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
-    }
+    // MARK: the wizard
 
-    /// The models a run uses: the ticked ones by hand, the plan's with a preset.
-    var chosen: [EvalConfig] {
-        if level != nil { return (plan?.models ?? []).map { EvalConfig.model(modelId: $0.id, label: $0.label) } }
-        return (configs ?? []).filter { selected.contains($0.id) }
-    }
-
-    // MARK: presets
-
-    func setLevel(_ level: BenchLevel?) {
-        guard !running else { return }
-        self.level = level
-        replan()
-    }
-
-    func setTopic(_ topic: String) {
-        guard !running else { return }
-        self.topic = topic
-        replan()
-    }
-
-    /// The chosen preset's plan and expected time: the last run of the same level on this device, else the F3's medians.
-    private func replan() {
-        guard let level, let sets = evalSets else {
-            plan = nil
-            planError = nil
-            estimate = nil
-            return
+    /// New evaluation: the wizard over the installed models, the device's recommended one ticked (as setup picks it).
+    func newEvaluation() {
+        if running { return }
+        load()
+        let ram = DebugLaunch.ramBytes ?? services.totalRamBytes
+        let answerModels = services.catalog.answerModels
+        let rec = SetupModel.recommended(answerModels, totalRamBytes: ram)?.id
+        let catalog = Dictionary(answerModels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let cards = installed.map { m in
+            let size = services.catalog.byId(m.id)?.sizeBytes ?? 0
+            // A model setup doesn't know (bench-only, discovered) is heavy past a quarter of the RAM, as setup's rule.
+            let heavy = catalog[m.id].map { SetupModel.heavyForPhone($0, totalRamBytes: ram) } ?? (ram > 0 && size > ram / 4)
+            return WizardModel(id: m.id, label: m.label, sizeBytes: size, recommended: m.id == rec, heavy: heavy)
         }
-        let planned = BenchPresets.plan(BenchPreset(level, [topic]), installed: installed, topics: topicsById, sets: sets)
-        plan = planned.plan
-        planError = planned.error
+        // The recommended one first, the others in their order.
+        wizardModels = cards.filter(\.recommended) + cards.filter { !$0.recommended }
+        wizard = EvalWizard.start(wizardModels.map { ModelRef(id: $0.id, label: $0.label) }, recommended: rec)
+        plan = nil
         estimate = nil
-        guard let chosen = planned.plan else { return }
-        // The last run of the level is read off the main actor (every meta and a whole JSONL); a newer pick wins.
-        replanGeneration += 1
-        let generation = replanGeneration
-        let store = runner.store
-        let levelId = level.id
-        Task {
-            let found = await Task.detached(priority: .userInitiated) {
-                BenchPresets.estimate(chosen, previousRows: store.lastOfLevel(levelId).map { store.rows($0.runId) })
-            }.value
-            if generation == replanGeneration { estimate = found }
-        }
+        opened = nil
+        rows = []
+        runId = nil
+        scorecard = nil
+        error = nil
+        setupOffer = nil
+        replanWizard()
     }
 
-    @ObservationIgnored private var replanGeneration = 0
+    /// One change to the wizard; a change to nil (Back on Models) closes it.
+    func wizard(_ change: (EvalWizard) -> EvalWizard?) {
+        guard let before = wizard else { return }
+        if running { return }
+        let after = change(before)
+        // A change to what runs drops the plan until replanWizard() makes the new one: Start (and run()) need a plan, so
+        // the old selection's plan can't run while the new one is on screen (CodeRabbit).
+        let same = after?.plansSameAs(before) ?? false
+        wizard = after
+        if !same {
+            plan = nil
+            estimate = nil
+        }
+        if after != nil && !same { replanWizard() }
+    }
 
-    // MARK: saved runs
+    /// Phone setup › Custom: a draft that starts from the chat's setup (BOAR-82); the chat's own is not changed.
+    func wizardCustom() { wizard { $0.custom(services.settings.engineTweaks) } }
 
-    /// Runs started from a connected computer since the page was last open show up too.
-    func refreshSaved() {
+    /// The wizard's plan and expected time: the last run at the same level on this device, else typical timings.
+    private func replanWizard() {
+        guard let w = wizard, let sets = evalSets else { return }
+        let order = wizardModels.map { ModelRef(id: $0.id, label: $0.label) }
+        let topics = topicsById
         let store = runner.store
         let active = runner.activeRunId
         Task {
-            let list = await Task.detached(priority: .utility) { store.list(active: active) }.value
-            if !showingDemo { saved = list }
+            // Every meta and a whole JSONL or two are read off the main actor.
+            let found = await Task.detached(priority: .userInitiated) { () -> (BenchPresets.Planned, BenchPresets.Estimate?, [BenchDepth: DepthPlan]) in
+                func last(_ level: BenchLevel) -> [JSONValue]? { store.lastOfLevel(level.id).map { store.rows($0.runId) } }
+                let planned = w.plan(order, topicFiles: topics, sets: sets)
+                let previous = last(w.depth.level)
+                let deep = Self.lastDeepRows(store, active: active)
+                var depths: [BenchDepth: DepthPlan] = [:]
+                for d in BenchDepth.allCases {
+                    guard let p = w.setDepth(d).plan(order, topicFiles: topics, sets: sets).plan else { continue }
+                    let prev = d == w.depth ? previous : last(d.level)
+                    depths[d] = DepthPlan(answers: p.answers, estimate: BenchPresets.estimate(p, previousRows: prev, deepRows: deep))
+                }
+                return (planned, planned.plan.map { BenchPresets.estimate($0, previousRows: previous, deepRows: deep) }, depths)
+            }.value
+            // A later change replans again: a plan for a choice no longer on screen is dropped.
+            guard w.plansSameAs(wizard) else { return }
+            let (planned, est, depths) = found
+            plan = planned.plan
+            estimate = est
+            depthPlans = depths
+            error = w.models.isEmpty ? nil : planned.error
         }
+    }
+
+    /// The Deep Research rows of the newest saved run that has any: they time Complete's Deep Research (t9 0405, item 2).
+    nonisolated private static func lastDeepRows(_ store: SavedRunStore, active: String?) -> [JSONValue]? {
+        store.list(active: active).first { $0.state == RunMeta.stateDone && $0.passes.contains(BenchPass.pathDeep) }
+            .map { run in store.rows(run.runId).filter { BenchPresets.passKey($0) == BenchPass.pathDeep } }
+    }
+
+    // MARK: saved runs
+
+    /// Runs started from a connected computer since the page was last open show up too; then each run's score.
+    func refreshSaved() {
+        let store = runner.store
+        let active = runner.activeRunId
+        let topics = topicsById
+        let scoreCache = scoreCache
+        Task {
+            let list = await Task.detached(priority: .utility) { store.list(active: active) }.value
+            guard !showingDemo else { return }
+            saved = list
+            // Read once per run and its row count (a finished run doesn't change).
+            let scores = await Task.detached(priority: .utility) { Self.scores(list, store: store, topics: topics, scoreCache: scoreCache) }.value
+            if !showingDemo { savedScores = scores }
+        }
+    }
+
+    nonisolated private static func scores(_ list: [RunMeta], store: SavedRunStore, topics: [String: BenchTopic],
+                                           scoreCache: RunScoreCache<Scorecard.RunScore>) -> [String: Scorecard.RunScore] {
+        var out: [String: Scorecard.RunScore] = [:]
+        for run in list where run.state != RunMeta.stateRunning {
+            let previous = store.previous(run, all: list)
+            out[run.runId] = scoreCache.get(run, previous: previous) {
+                let prev = previous.map { p in Scorecard.of(store.rows(p.runId), topics: topics) }
+                return Scorecard.runScore(Scorecard.of(store.rows(run.runId), topics: topics), previous: prev)
+            }
+        }
+        return out
     }
 
     /// Shows a saved run as right after it ran: its rows and its scorecard against the run before it.
     func open(_ runId: String) {
         guard !running else { return }
+        let load = pageLoad
         let store = runner.store
         let active = runner.activeRunId
         let topics = topicsById
@@ -220,18 +278,29 @@ final class EvaluationController {
                 let previous = store.previous(meta, all: all).map { store.rows($0.runId) }
                 return (meta, rows, Scorecard.of(rows, topics: topics, previous: previous), all)
             }.value
-            guard let (meta, rows, card, all) = found, !running else { return }
+            // A close (✕) since it was asked drops it: it can't come back on the next visit.
+            guard pageLoad == load, let (meta, rows, card, all) = found, !running else { return }
+            canRunAgain = false
             opened = meta
             self.rows = rows
             self.runId = runId
             savedPath = "Documents/eval/\(runId).jsonl"
             stopped = meta.state == RunMeta.stateStopped
             scorecard = card
-            runAnswers = nil
-            resultSetKind = nil
+            total = rows.count
             error = nil
             saved = all
+            setupOffer = SetupForChat.offer(run: meta.tweaks, chat: services.settings.engineTweaks)
         }
+    }
+
+    /// ✕: out of Evaluation from any page (adam, 2 Dec). The wizard and an opened run close, so it opens on its home next
+    /// time; never while a run goes.
+    func leave() {
+        if running { return }
+        pageLoad += 1
+        wizard = nil
+        closeOpened()
     }
 
     func closeOpened() {
@@ -241,6 +310,17 @@ final class EvaluationController {
         savedPath = nil
         scorecard = nil
         stopped = false
+        setupOffer = nil
+    }
+
+    /// "Use this setup in chat": the run's Custom setup becomes the chat's; the model reloads with it on the next answer.
+    func useSetupInChat() {
+        guard let t = setupOffer else { return }
+        services.settings.engineTweaks = t
+        // Boar Avatars: a tweak set to anything but Auto, as Engine Tweaks counts it.
+        if !t.isAuto { services.vault.record { $0.tweaksChanged = true } }
+        services.reloadForTweaks()
+        setupOffer = nil
     }
 
     /// Deletes a saved run (after the screen's confirmation); never the one going now.
@@ -253,15 +333,31 @@ final class EvaluationController {
 
     // MARK: running
 
+    /// Start: the wizard's plan, with its setup (Auto, or Custom for this run only).
     func run() {
-        let chosen = chosen
-        guard !running, !chosen.isEmpty, !chatBusy() else { return }
-        if level != nil {
-            guard let plan else { return }
-            start(chosen, plan.queries, setKind: nil, requestId: nil, plan: plan)
-        } else {
-            start(chosen, queries, setKind: setKind, requestId: nil, plan: nil)
+        guard let w = wizard, let plan, !running, !chatBusy(), !plan.models.isEmpty else { return }
+        // Started from the wizard: it closes, and is kept for Run again.
+        lastWizard = w
+        let runSetup = w.setup
+        wizard = nil
+        canRunAgain = true
+        setupOffer = nil
+        let configs = plan.models.map { EvalConfig.model(modelId: $0.id, label: $0.label) }
+        start(configs, plan.queries, requestId: nil, plan: plan, tweaks: runSetup) { [weak self] result, _ in
+            guard let self, result != nil else { return }
+            setupOffer = SetupForChat.offer(run: runSetup, chat: services.settings.engineTweaks)
         }
+    }
+
+    /// Run again: the wizard as it was started, on its Ready step.
+    func runAgain() {
+        guard var w = lastWizard, !running else { return }
+        w.step = .ready
+        wizard = w
+        plan = nil
+        estimate = nil
+        opened = nil
+        replanWizard()
     }
 
     func stop() {
@@ -290,11 +386,10 @@ final class EvaluationController {
         lastLineAt = Date()
     }
 
-    private func start(_ configs: [EvalConfig], _ queries: [EvalQuery], setKind: EvalQuestionSet.Kind?, requestId: String?, plan: BenchPlan?,
+    private func start(_ configs: [EvalConfig], _ queries: [EvalQuery], requestId: String?, plan: BenchPlan?, tweaks: EngineTweaks? = nil,
                        searchOnly: Bool = false, searchArm: String? = nil, onDone: (@MainActor (EvalRunner.RunResult?, Error?) -> Void)? = nil) {
         running = true
-        resultSetKind = setKind
-        runAnswers = plan?.answers ?? configs.count * queries.count
+        total = plan?.answers ?? configs.count * queries.count
         stopping = false
         rows = []
         runId = nil
@@ -305,13 +400,20 @@ final class EvaluationController {
         scorecard = nil
         log = []
         lastLineAt = nil
+        self.plan = plan
         self.requestId = requestId
+        if requestId != nil {
+            // A computer's request shows its run here: an open wizard closes, and Run again is the wizard's only.
+            wizard = nil
+            canRunAgain = false
+            setupOffer = nil
+        }
         // A long run with the phone on the desk: the screen stays on (keepScreenOn).
         Platform.keepAwake(true)
         let runner = runner
         let services = services
         let labs = Self.runLabs(plan?.labs)
-        let info = EvalRunner.RunInfo(source: requestId == nil ? "app" : "request", requestId: requestId, plan: plan, topics: topicsById)
+        let info = EvalRunner.RunInfo(source: requestId == nil ? "app" : "request", requestId: requestId, plan: plan, topics: topicsById, tweaks: tweaks)
         let topics = topicsById
         Task {
             var result: EvalRunner.RunResult?
@@ -348,15 +450,14 @@ final class EvaluationController {
             progress = nil
             Platform.keepAwake(false)
             refreshSaved()
-            replan()
         }
     }
 
     // MARK: export
 
     /// EvalTrace v1 for one model, the files `harness/judge.mjs` and `scorers/score.py` read (one system per file). A run
-    /// with several passes (a preset's Succinct, Detailed and Deep Research) gets one file per pass, so each file is one
-    /// system; the pass is `BenchPresets.passKey`.
+    /// with several passes (Succinct, Detailed and Deep Research) gets one file per pass, so each file is one system; the
+    /// pass is `BenchPresets.passKey`.
     func traceFiles(configId: String) -> [TraceFile] {
         guard let runId else { return [] }
         let rows = rows.filter { $0["configId"]?.stringValue == configId }
@@ -388,15 +489,14 @@ final class EvaluationController {
         var id: String { file.filename }
     }
 
-
-    /// The results as JSONL or CSV (exportEvalResults): a run just made or one opened from the list.
-    func exportFile(jsonl: Bool) -> ExportedFile? {
-        guard let runId else { return nil }
-        let rows = rows
-        return ExportedFile(filename: "\(runId).\(jsonl ? "jsonl" : "csv")") {
-            Data((jsonl ? EvalExport.jsonl(rows) : EvalExport.csv(rows)).utf8)
-        }
+    /// The results as JSONL or CSV for Save as (exportEvalResults; adam, 27 Nov: saved on the device, not shared): a run
+    /// just made or one opened from the list, named "boar-eval-2026-11-30-1939.jsonl" in the device's time (adam, 30 Nov).
+    func exportDocument(jsonl: Bool) -> EvalExportDocument? {
+        guard runId != nil else { return nil }
+        return EvalExportDocument(data: Data((jsonl ? EvalExport.jsonl(rows) : EvalExport.csv(rows)).utf8), jsonl: jsonl)
     }
+
+    func exportName(jsonl: Bool) -> String { ExportName.of(runId, jsonl ? "jsonl" : "csv") }
 
     // MARK: device requests
 
@@ -466,7 +566,7 @@ final class EvaluationController {
             let rid = request.requestId
             // The language arm for this run only (t9 0420), back to what users get when it ends.
             AnswerLanguage.arm = request.languageArm ?? 1
-            start(configs, queries, setKind: nil, requestId: rid, plan: plan, searchOnly: request.searchOnly == true, searchArm: request.searchArm) { result, error in
+            start(configs, queries, requestId: rid, plan: plan, searchOnly: request.searchOnly == true, searchArm: request.searchArm) { result, error in
                 AnswerLanguage.arm = 1
                 if let result {
                     runner.writeStatus(rid, [("state", "done"), ("configs", ids), ("total", total), ("completed", JSONValue(result.rows.count)),
@@ -494,43 +594,46 @@ final class EvaluationController {
     }
 
     #if DEBUG
-    /// `-uiDemo -uiScreen evaluation`: a finished run to show (EvalDemo), no model needed.
-    func debugShowDemo() {
-        guard !running, rows.isEmpty else { return }
-        if sets.isEmpty { sets = EvalQuestionSet.bundled() }
-        let demo = EvalDemo.run(queries: queries)
-        for config in demo.configs {
-            if case .model(let id, let label) = config { names[id] = EvalModelName(asset: services.catalog.byId(id), label: label) }
-        }
-        configs = demo.configs
-        selected = Set(demo.configs.map(\.id))
-        rows = demo.rows
-        runId = demo.rows.first?["runId"]?.stringValue
-        savedPath = runId.map { "Documents/eval/\($0).jsonl" }
-        resultSetKind = setKind
-    }
-
-    /// `-uiDemo -uiScreen evaluation-preset`: a finished Fast · plugins run with its scorecard against the run before, and
-    /// the saved list (EvalDemo.preset), no model needed.
-    func debugShowPresetDemo() {
-        guard !running, rows.isEmpty else { return }
+    /// The UI audit's made-up model and runs (EvalDemo), no model needed.
+    private func debugDemo() -> (plan: BenchPlan, demo: (runId: String, rows: [JSONValue], previous: [JSONValue], saved: [RunMeta]))? {
         showingDemo = true
+        load()
         let small = ModelRef(id: BenchPresets.smallModel, label: "Qwen3-1.7B (Q4_K_M)")
         installed = [small]
         names[small.id] = EvalModelName(asset: services.catalog.byId(small.id), label: small.label)
-        configs = [.model(modelId: small.id, label: small.label)]
-        selected = Set(configs?.map(\.id) ?? [])
-        level = .fast
-        topic = "plugins"
-        replan()
-        guard let plan else { return }
-        let demo = EvalDemo.preset(plan, topics: topicsById, appVersion: appVersion)
+        guard let sets = evalSets,
+              let plan = BenchPresets.plan(BenchPreset(.fast, ["plugins"]), installed: installed, topics: topicsById, sets: sets).plan else { return nil }
+        return (plan, EvalDemo.preset(plan, topics: topicsById, appVersion: appVersion))
+    }
+
+    /// `-uiDemo -uiScreen evaluation`: the entry with saved runs and their scores.
+    func debugShowDemo() {
+        guard !running, saved.isEmpty, let (_, demo) = debugDemo() else { return }
+        saved = demo.saved
+        let before = Scorecard.of(demo.previous, topics: topicsById)
+        savedScores = [demo.saved[0].runId: Scorecard.runScore(Scorecard.of(demo.rows, topics: topicsById), previous: before),
+                       demo.saved[1].runId: Scorecard.runScore(before)]
+    }
+
+    /// `-uiDemo -uiScreen evaluation-preset`: a finished Fast · plugins run with its scorecard against the run before, its
+    /// Custom setup offered to the chat (EvalDemo.preset).
+    func debugShowPresetDemo() {
+        guard !running, rows.isEmpty, let (plan, demo) = debugDemo() else { return }
+        self.plan = plan
         rows = demo.rows
         runId = demo.runId
         savedPath = "Documents/eval/\(demo.runId).jsonl"
-        runAnswers = plan.answers
+        total = plan.answers
         scorecard = Scorecard.of(demo.rows, topics: topicsById, previous: demo.previous)
         saved = demo.saved
+        canRunAgain = true
+        setupOffer = TweakPreset.forage.applyTo(EngineTweaks())
+    }
+
+    /// `-uiDemo -uiScreen evaluation-wizard`: New evaluation over the made-up model.
+    func debugShowWizard() {
+        guard !running, wizard == nil, debugDemo() != nil else { return }
+        newEvaluation()
     }
     #endif
 }

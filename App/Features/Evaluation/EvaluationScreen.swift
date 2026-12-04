@@ -2,99 +2,77 @@ import BoarAnswer
 import BoarCore
 import SwiftUI
 
-/// Runs a question set from the public research bench (or the app's original set) against the chosen models and shows
-/// the offline checks per model and per topic (docs/BENCHMARK-SCREEN.md). Since v2.0.0 also presets by level and topic,
-/// their scorecard, and every saved run. Results save as they come and leave the phone only through the share sheet.
+/// The Evaluation (android `EvaluationScreen.kt`, 2.2.0, BOAR-97; vaipraonde, 27 Nov: "start a new evaluation or see
+/// saved runs ... first which models, then how to evaluate, then go"): the entry (EvalHome), the wizard
+/// (EvalWizardScreen), a run and its result (EvalRunScreen). Results save as they come; they leave the device only through
+/// Save as or the traces' share sheet.
+///
+/// Back steps back inside it as on Android: the wizard a step, the run page to the entry, never while a run goes ("Stop
+/// the evaluation first"). ✕ leaves for the chat from any page but a running one (adam, 2 Dec).
 struct EvaluationScreen: View {
+    @Environment(AppModel.self) private var model
     let controller: EvaluationController
     let chatBusy: Bool
     @State private var bridge: SettingsBridge
+    @State private var confirmDelete: String?
+    @State private var toast: String?
+    @State private var document: EvalExportDocument?
 
     init(controller: EvaluationController, chatBusy: Bool) {
         self.controller = controller
         self.chatBusy = chatBusy
         _bridge = State(initialValue: SettingsBridge(settings: controller.services.settings))
     }
-    @State private var expanded: String?
-    @State private var confirmDelete: String?
-    /// Device Setup, folded under the saved runs (android 521ffa87).
-    @State private var setupOpen = DebugLaunch.isScreen("evaluation-setup")
+
+    /// The page shown: the entry when nothing else is.
+    private var home: Bool { controller.wizard == nil && !(controller.running || controller.opened != nil || controller.runId != nil) }
 
     var body: some View {
-        let summary = controller.summary
         GroupedList {
-            // While it runs, the device's vitals and the log come first (android BenchActivity: the log on top).
-            if controller.running {
-                EvalVitalsSection()
-                EvalLogSection(controller: controller)
-            }
-            if let run = controller.opened {
-                EvalOpenedSection(controller: controller, run: run, confirmDelete: $confirmDelete)
+            if let wizard = controller.wizard {
+                EvalWizardScreen(controller: controller, wizard: wizard, bridge: bridge, chatBusy: chatBusy)
+            } else if controller.running || controller.opened != nil || controller.runId != nil {
+                EvalRunScreen(controller: controller, confirmDelete: $confirmDelete, toast: $toast, document: $document)
             } else {
-                EvalPresetSection(controller: controller)
-                if controller.byHand {
-                    EvalSetSection(controller: controller)
-                    EvalConfigsSection(controller: controller)
-                }
-                EvalRunSection(controller: controller, chatBusy: chatBusy)
-            }
-            if let p = controller.progress {
-                Section("Progress") {
-                    ProgressView(value: Double(p.configIndex * p.queryCount + p.queryIndex), total: Double(max(p.configCount * p.queryCount, 1))) {
-                        Text("Model \(p.configIndex + 1) of \(p.configCount) · Question \(p.queryIndex + 1) of \(p.queryCount)")
-                            .monospacedDigit()
-                    } currentValueLabel: {
-                        Text(verbatim: controller.name(p.config).full)
-                            .lineLimit(1)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            if controller.running || !controller.rows.isEmpty {
-                EvalScoreSection(controller: controller)
-            }
-            if let card = controller.scorecard, !controller.running, !card.topics.isEmpty {
-                EvalScorecardSection(card: card)
-            }
-            if !summary.configs.isEmpty {
-                EvalComparisonSection(controller: controller, summary: summary)
-                EvalCategorySection(controller: controller, summary: summary)
-                Section("Answers") {
-                    let verdicts = controller.scorecard?.rows ?? []
-                    ForEach(Array(controller.rows.enumerated()), id: \.offset) { i, row in
-                        EvalResultRow(row: row, modelName: controller.name(configId: row["configId"]?.stringValue ?? "",
-                                                                           label: row["configLabel"]?.stringValue ?? "").plain,
-                                      index: i,
-                                      verdict: i < verdicts.count && verdicts[i].queryId == row["queryId"]?.stringValue ? verdicts[i] : nil,
-                                      expanded: $expanded)
-                    }
-                }
-            }
-            EvalSavedSection(controller: controller, confirmDelete: $confirmDelete)
-            // Device Setup (BOAR-81), folded: the builders' rows' only way in. Not while a run goes: an engine change
-            // would unload the model it uses (CodeRabbit, 2998947a).
-            if !controller.running {
-                Section {
-                    SectionToggle(title: "Device Setup", open: $setupOpen)
-                } footer: {
-                    if setupOpen {
-                        BoarFooter {
-                            Text("How BOAR runs on this \(Platform.deviceNoun). The engine settings apply to the chat from its next answer.")
-                        }
-                    }
-                }
-                if setupOpen { DeviceSetupSections(services: controller.services, bridge: bridge) }
+                EvalHome(controller: controller, bridge: bridge, confirmDelete: $confirmDelete)
             }
         }
         .readableWidth(760)
+        .safeAreaInset(edge: .bottom) {
+            if let wizard = controller.wizard {
+                EvalWizardFooter(controller: controller, wizard: wizard, chatBusy: chatBusy)
+            }
+        }
         .navigationTitle(AppScreen.evaluation.title)
         .inlineNavigationTitle()
+        .navigationBarBackButtonHidden(!home)
         .toolbar {
-            if controller.runId != nil && !controller.running {
-                ToolbarItem(placement: .primaryAction) {
-                    EvalShareMenu(controller: controller, configs: summary.configs)
+            if !home {
+                ToolbarItem(placement: .navigation) {
+                    Button("Back", systemImage: "chevron.backward", action: back)
                 }
             }
+            if controller.runId != nil && !controller.running {
+                ToolbarItem(placement: .primaryAction) {
+                    EvalShareMenu(controller: controller, configs: controller.summary.configs)
+                }
+            }
+            // ✕ on every Evaluation page: out to the chat at once, not page by page (adam, 2 Dec). Hidden while a run goes.
+            if !controller.running {
+                ToolbarItem(placement: .cancellationAction) {
+                    SheetCloseButton(action: exit)
+                }
+            }
+        }
+        .overlay(alignment: .top) { ToastView(message: $toast).padding(.top, 8) }
+        .animation(.default, value: toast)
+        .fileExporter(isPresented: Binding(get: { document != nil }, set: { if !$0 { document = nil } }), document: document,
+                      contentType: document?.contentType ?? .data, defaultFilename: document.map { controller.exportName(jsonl: $0.jsonl) }) { result in
+            switch result {
+            case .success: toast = String(localized: "File saved.")
+            case .failure: toast = String(localized: "Couldn't save the file.")
+            }
+            document = nil
         }
         .confirmationDialog("Delete this run?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
                             titleVisibility: .visible, presenting: confirmDelete) { id in
@@ -106,6 +84,8 @@ struct EvaluationScreen: View {
         } message: { _ in
             Text("Its answers are deleted from this \(Platform.deviceNoun) and can't be brought back. Exports you made are kept.")
         }
+        // "Use This Setup in Chat" changed the chat's engine: Device Setup reads it again.
+        .onChange(of: controller.setupOffer) { bridge.touch() }
         .onAppear {
             controller.load()
             // Runs started from a connected computer since the page was last open show up too.
@@ -114,6 +94,7 @@ struct EvaluationScreen: View {
             #if DEBUG
             if DebugLaunch.demo && DebugLaunch.isScreen("evaluation") { controller.debugShowDemo() }
             if DebugLaunch.demo && DebugLaunch.isScreen("evaluation-preset") { controller.debugShowPresetDemo() }
+            if DebugLaunch.demo && DebugLaunch.isScreen("evaluation-wizard") { controller.debugShowWizard() }
             #endif
         }
         .onDisappear {
@@ -121,5 +102,24 @@ struct EvaluationScreen: View {
             controller.stopPolling()
             #endif
         }
+    }
+
+    /// Back inside the Evaluation (android BackHandler): the wizard a step (from Models it closes), a run's page to the
+    /// entry; while a run goes it stays and says to stop first (adam, 30 Nov: "the back button doesn't work while running").
+    private func back() {
+        if controller.wizard != nil {
+            controller.wizard { $0.back() }
+            return
+        }
+        switch RunBack.onBack(running: controller.running) {
+        case .stopFirst: toast = String(localized: "Stop the evaluation first")
+        case .leave: controller.closeOpened()
+        }
+    }
+
+    /// ✕: Evaluation resets to its home and the chat shows.
+    private func exit() {
+        controller.leave()
+        model.selection = model.chat?.sessionId.map { .session($0) } ?? .newChat
     }
 }

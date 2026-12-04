@@ -7,7 +7,7 @@ import SwiftUI
 /// setup, setup-model, setup-knowledge, setup-install, setup-index, setup-guide-<page> (look, answers, ask, first, pin, privacy,
 /// labs, ready), chat-empty, chat-error, chat-no-model, chat-empty-no-model, chat-risky, chat-load-crash, chat, chat-top, chat-streaming, chat-queue, chat-keep-going, chat-retrieving, chat-research,
 /// setup-failed, setup-nospace (a stopped download), simple-start (BOAR Simple's Get Started), sidebar, citation-sheet, source-reader, receipt, tone-sheet, models, model-detail, models-downloading, models-browse, documents,
-/// settings, settings-engine, device-info, evaluation, evaluation-preset, evaluation-setup, about, lock.
+/// settings, settings-engine, device-info, evaluation, evaluation-preset, evaluation-setup, evaluation-wizard, about, lock.
 @MainActor
 enum DebugRouter {
     static func apply(_ model: AppModel) async {
@@ -75,7 +75,7 @@ enum DebugRouter {
         case "documents": model.selection = .screen(.documents)
         case "settings", "settings-engine", "device-info", "avatars":
             model.selection = .screen(.settings)
-        case "evaluation", "evaluation-preset", "evaluation-setup": model.selection = .screen(.evaluation)
+        case "evaluation", "evaluation-preset", "evaluation-setup", "evaluation-wizard": model.selection = .screen(.evaluation)
         case "about": model.selection = .screen(.about)
         case "labs", _ where screen.hasPrefix("lab-"): model.selection = .screen(.labs)
         default: break
