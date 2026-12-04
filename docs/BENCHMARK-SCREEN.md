@@ -32,6 +32,8 @@ python3 scorers/score.py --traces <file>.traces.jsonl --judgments <file>.judgmen
 
 ## What the screen shows
 
+The first layout (2026-10-16); the wizard below replaced it.
+
 ```
 Question Set        [Quick check ▸]      12 questions · bench v0.1 (public dev)
 Models to Test      ✓ Fast · Qwen2.5-1.5B-Instruct
@@ -80,12 +82,39 @@ Differences from Android, on purpose:
   while a run goes. The saved run's `source` is `"request"` (a connected computer), not `"adb"`.
 - Vitals read what iOS gives: the thermal state (no battery temperature), battery, BOAR's footprint and what it can
   still use, the core count. No per-core clocks; the heat is the thermal state, with its peak during the run.
-- By hand keeps iOS's question sets (Quick check, Research bench v0.1, App smoke set); the topic picker shows with a
-  level only (Android's by hand also takes a topic's questions).
 - No BenchModels (Android's bench-only Qwen3-0.6B pushed over USB), and no request fields for outside questions,
   engines, retrieval mode, answer style or labs (`questions`, `engine(s)`, `retrieval`, `style`, `labs`): the iOS
   runner keeps the legacy fixed-model pipeline and the app's or the topic's plugins. No Staged rows either.
 - The bench screens are in English and Portuguese (Android's bench activity is English only).
+
+## The wizard (BOAR-97, BOAR-82, Android 2.1.0)
+
+Port of Android's Evaluation as an entry, a four-step wizard and a run page (70c67f46 to ddcda45e, the close button
+55b55121 and 9c4d31a6). Engine in `Sources/BoarAnswer/Eval` (`EvalWizard`, `BenchDepth`, `RunScoreCache`,
+`SetupForChat`, `RunBack`, `ExportName`, `AnswerCards`); the screen in `App/Features/Evaluation`.
+
+```
+Entry      New Evaluation · Saved Runs (n): date, depth · topics, "12/14 passed ↑" · Device Setup (folded)
+Wizard     1 Models (checkboxes, Recommended first; Find More Models) · 2 How (Quick | Medium | Complete, topic chips)
+           3 iPhone Setup (Auto | Custom: the engine rows as a draft) · 4 Ready (what runs, about how long) → Start
+Run page   live card: ring, answer n of N, model · topic, the question, a square per answer under its topic
+           Stop · Run Again · Export JSONL | CSV (Save as) · Use This Setup in Chat · scorecard · answers by model and style
+```
+
+- **Custom setup** is a draft for that run only: the runner loads its models with it and the saved run's meta records it
+  (`tweaks`); the chat keeps its own. A finished or opened run whose setup the chat doesn't have offers it to the chat.
+- **Back** steps back inside (a wizard step, the run page to the entry) and says "Stop the evaluation first" while a run
+  goes; ✕ leaves for the chat from any page but a running one.
+- **Device Setup** (engine, answering, memory, diagnostics) lives on the entry, folded; Settings › Advanced is gone.
+
+Differences from Android, on purpose:
+
+- The run's log and vitals stay on the run page while it runs (iOS has no BenchActivity).
+- The by-hand sets, configs, comparison and category sections are gone, as on Android; device requests still take
+  bench ids and categories (D12).
+- JSONL and CSV use Save as; the judge's traces keep the share menu in the toolbar.
+- The engine rows keep iOS's pickers (Android's Auto switch and sliders are not ported); the Custom draft reuses them.
+- The Mac reaches Evaluation through the Models card; the adb/desktop runner and the Designer are not ported.
 
 ## Not in scope (next iterations)
 
