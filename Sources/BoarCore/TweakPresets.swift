@@ -38,6 +38,9 @@ public enum TweakPreset: String, Sendable, CaseIterable {
     /// The string key stem: native.tweaks.preset.<key>.
     public var key: String { rawValue }
 
+    /// The preset picker's order (adam, 30 Nov): Balanced (Auto) first.
+    public static let menu: [TweakPreset] = [.path, .run, .forage, .cool]
+
     /// The preset `tweaks` equal, or nil when they are Custom.
     public static func of(_ tweaks: EngineTweaks) -> TweakPreset? {
         allCases.first { $0.applyTo(tweaks) == tweaks }
