@@ -50,7 +50,7 @@ Port of Android's bench at v2.0.0 (3619e95a engine, 66ff23c7 page, 91c28f67 log,
 b13d990e search-only). Engine in `Sources/BoarAnswer/Eval` (`BenchTopics`, `BenchPresets`, `Scorecard`, `SavedRuns`,
 `BenchLog`), with Android's BenchPresetsTest, ScorecardTest, SavedRunsTest, SearchOnlyRequestTest, BenchLogTest and
 BenchVitalsTest ported. The topic files are Android's `boar-data/topics/*.v1.json` byte for byte, in
-`Sources/BoarModels/Topics` (core, vitalik, plugins, problems, howto, research, quick, cards, portuguese, health).
+`Sources/BoarModels/Topics` (core, plugins, problems, howto, research, quick, cards, portuguese, health; research, quick and health at v2).
 
 ```
 Preset              By hand | Fast | Medium | Complete      Topic [Plugins and calculators ▸]

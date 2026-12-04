@@ -70,7 +70,7 @@ final class EvaluationController {
     @ObservationIgnored private var showingDemo = false
 
     /// The topics in t9's order (0521 item 3), after the fixed 17.
-    static let topicOrder = ["plugins", "problems", "howto", "research", "quick", "cards", "portuguese", "vitalik"]
+    static let topicOrder = ["plugins", "problems", "howto", "research", "quick", "cards", "portuguese"]
     /// Log lines kept (BenchLog shows the last `BenchLog.max`).
     private static let logKept = 400
 

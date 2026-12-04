@@ -2,8 +2,8 @@
   "id": "problems",
   "version": 1,
   "status": "reviewed by t9, 14 Nov",
-  "title": "Problems found so far",
-  "titlePt": "Problemas achados",
+  "title": "Known problem prompts",
+  "titlePt": "Prompts de problemas conhecidos",
   "about": "Every failure found so far, each with what right looks like. The statuette's 7 (Oct 7): their documents and expected answers were never shared; four cases reconstructed from the described failures are here (statuette-*), marked so. The originals wait for someone to ask the tester (t9 0526).",
   "questions": [
     {
