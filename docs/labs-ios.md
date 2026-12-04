@@ -68,6 +68,10 @@ Differences from Android, on purpose:
   as Android hides them when no answer has a drawing. The PDF is Core Text on Android's A4 layout (`PressPDF`, same
   sizes, colors and spacing; Georgia for Android's serif, with Core Text's fallback for Arabic, Chinese and emoji);
   Android's 2.4 s printing animation is left out.
+  Press fonts: Serif is Georgia (Android's Noto Serif), Sans is San Francisco (Roboto) and Mono is Menlo; the page is
+  12 pt with 1.15 spacing and 6 pt between paragraphs, pictures come in S/M/L, page numbers and a project footer are
+  options, and editing a text keeps the answer's card. Each export goes to its own folder, so two can't overwrite each
+  other; Android's cleanup of old drafts has no counterpart (the system clears temporary files).
 - **Cards (BOAR-54, against v2.0.0):** the row ("Create a card" · what the rules found, or "Nothing to draw here" · "Ask BOAR
   to make one · slower") is in the answer's More menu, with its second line, as Press's (no 🧩 sheet; the "How it works" text
   says More). The model's card runs as the chat's own job (`ChatController.runForLab`) instead of Android's lab hold: a
