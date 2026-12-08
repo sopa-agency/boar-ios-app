@@ -149,5 +149,6 @@ struct LicencesSheet: View {
                     }
                 }
         }
+        .macSheetSize()
     }
 }

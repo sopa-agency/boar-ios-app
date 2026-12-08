@@ -177,9 +177,13 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         // The temporary file disappears when this returns: move it now.
         let job = lock.withLock { $0[downloadTask.taskIdentifier] }
-        let asset = job?.asset ?? downloadTask.taskDescription.flatMap { id in (try? Catalog.bundled())?.byId(id) }
+        let catalog = job == nil ? try? Catalog.bundled() : nil
+        let asset = job?.asset ?? downloadTask.taskDescription.flatMap { id in catalog?.byId(id) }
         guard let asset else { return }
-        let dest = job?.dest ?? AppPaths.filesDir.appending(path: asset.filename)
+        // Delivered after a relaunch (no job): the same target `checkedDownload` picked, so an update of a file in use (the
+        // search model's embedding.gguf, bge → granite r2) lands beside it and `finishDownload` verifies it before the swap.
+        let dest = job?.dest ?? catalog.map { AssetStore(filesDir: AppPaths.filesDir, catalog: $0).downloadTarget(asset) }
+            ?? AppPaths.filesDir.appending(path: asset.filename)
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         let fm = FileManager.default
         var failure: Error?
@@ -214,10 +218,11 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let job = lock.withLock { $0.removeValue(forKey: task.taskIdentifier) }
+        var keptResumeData = false
         if let error, let id = task.taskDescription {
             let ns = error as NSError
             if let data = ns.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
-                try? data.write(to: AppPaths.resumeDir.appending(path: "\(id).data"), options: .atomic)
+                keptResumeData = (try? data.write(to: AppPaths.resumeDir.appending(path: "\(id).data"), options: .atomic)) != nil
             }
         }
         guard let job, let c = job.continuation else { return }
@@ -225,10 +230,17 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
             c.resume(throwing: failure)
         } else if let error {
             let ns = error as NSError
+            let paused = AssetStore.DownloadError.paused(label: job.asset.label, bytesDone: Self.size(job.dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000)
             if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled {
                 c.resume(throwing: CancellationError())
-            } else if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorTimedOut {
-                c.resume(throwing: AssetStore.DownloadError.paused(label: job.asset.label, bytesDone: Self.size(job.dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000))
+            } else if task.response == nil {
+                // The server never answered (a timeout or a failed connect): an unreachable host, so the other source is
+                // tried (Kotlin: connect and responseCode failures are IOExceptions, DownloadSources moves on).
+                c.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
+            } else if (ns.domain == NSURLErrorDomain && ns.code == NSURLErrorTimedOut) || keptResumeData {
+                // Mid-file: the bytes so far wait in this host's resume data, which only this host's request can continue,
+                // so it pauses (Retry resumes) instead of starting the other source over. Android keeps its partial file.
+                c.resume(throwing: paused)
             } else {
                 c.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
             }
