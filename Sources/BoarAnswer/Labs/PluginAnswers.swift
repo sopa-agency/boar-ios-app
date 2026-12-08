@@ -78,8 +78,10 @@ public enum PluginAnswers {
         #"\b(which way is|which way'?s|where is|where'?s|what'?s|whats|what direction (is|am i)|which direction (is|am i)|point me|find) (to )?(the )?(north|south|east|west)"#
             + headingEnd + "|"
             + #"\bwhich (way|direction) am i (facing|heading|pointing)\b|\bmy heading\b|\bcompass (heading|reading|direction)\b|"#
-            + #"\b(onde fica|onde [eé]|para onde fica|para que lado fica|qual dire[cç][aã]o [eé]) o (norte|sul|leste|oeste)"# + headingEnd + "|"
-            + #"\bpara (onde|que lado|que dire[cç][aã]o) estou (virado|apontando|olhando)\b"#,
+            // Spoken Portuguese too: "pra", "qual lado", "de que lado" (BOAR-84, the iPhone test of 26 Nov).
+            + #"\b(onde fica|onde [eé]|(?:para|pra) onde fica|(?:(?:para|pra|de) )?(?:que|qual) lado fica|qual dire[cç][aã]o [eé]) o (norte|sul|leste|oeste)"# + headingEnd + "|"
+            + #"\bqual [eé] o lado do (norte|sul|leste|oeste)"# + headingEnd + "|"
+            + #"\b(?:para|pra) (onde|que lado|qual lado|que dire[cç][aã]o|qual dire[cç][aã]o) estou (virad[oa]|apontando|olhando)\b"#,
         ignoreCase: true)
 
     /// "What's north of France" is geography, not a heading.
@@ -123,8 +125,13 @@ public enum PluginAnswers {
     private static let askedRx = Rx(#"\b(north|south|east|west|norte|sul|leste|oeste)\b"#, ignoreCase: true)
 
     /// The cardinal the question asks for: "n", "e", "s" or "w"; north when it names none ("which way am I facing").
+    /// Read from the part that matched as a heading question, so "Estou indo para o norte, pra qual lado fica o sul?"
+    /// asks for south.
     private static func askedCardinal(_ q: String) -> String {
-        switch askedRx.firstMatch(in: q)?.group(0, in: q)?.lowercased() {
+        let n = norm(q)
+        var from = n
+        if let m = direction.firstMatch(in: n), let r = Range(m.range, in: n) { from = String(n[r]) }
+        return switch askedRx.firstMatch(in: from)?.group(0, in: from)?.lowercased() {
         case "south", "sul": "s"
         case "east", "leste": "e"
         case "west", "oeste": "w"
