@@ -19,6 +19,11 @@ enum TruffleArt {
     /// Decoded pictures, given back to the system under memory pressure (the models need it more than the grid).
     private static let cache = NSCache<NSString, Picture>()
 
+    /// Whether this build has art for the avatar.
+    static func has(_ id: String) -> Bool {
+        Bundle.main.url(forResource: "truffle_\(id)", withExtension: "heic") != nil
+    }
+
     /// The avatar's picture, or nil for an id with no art in this build.
     static func image(_ id: String) -> Image? {
         guard let picture = picture(id) else { return nil }
