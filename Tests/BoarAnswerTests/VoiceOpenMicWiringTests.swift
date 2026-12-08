@@ -102,8 +102,10 @@ import Testing
         #expect(button.contains("voice.start(prefix: text, openMic: open)"))
         #expect(composer.contains("var onVoiceSend: (@MainActor (String) -> Void)? = nil"))
         #expect(composer.contains("if micBesideButton, let voice {"))
-        // The questions go to the queue while BOAR answers: the chat's own send decides.
-        #expect(chat.contains("onVoiceSend: { chat.send($0) }"))
+        // The questions go to the queue while BOAR answers: the chat's own send decides (the view only holds them while
+        // setup is pending, as a typed question waits).
+        #expect(chat.contains("onVoiceSend: voiceSend"))
+        #expect(chat.contains("} else {\n            chat.send(text)"))
         #expect(controller.contains("open.send(all)"))
     }
 
