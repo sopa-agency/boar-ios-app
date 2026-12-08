@@ -177,9 +177,13 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         // The temporary file disappears when this returns: move it now.
         let job = lock.withLock { $0[downloadTask.taskIdentifier] }
-        let asset = job?.asset ?? downloadTask.taskDescription.flatMap { id in (try? Catalog.bundled())?.byId(id) }
+        let catalog = job == nil ? try? Catalog.bundled() : nil
+        let asset = job?.asset ?? downloadTask.taskDescription.flatMap { id in catalog?.byId(id) }
         guard let asset else { return }
-        let dest = job?.dest ?? AppPaths.filesDir.appending(path: asset.filename)
+        // Delivered after a relaunch (no job): the same target `checkedDownload` picked, so an update of a file in use (the
+        // search model's embedding.gguf, bge → granite r2) lands beside it and `finishDownload` verifies it before the swap.
+        let dest = job?.dest ?? catalog.map { AssetStore(filesDir: AppPaths.filesDir, catalog: $0).downloadTarget(asset) }
+            ?? AppPaths.filesDir.appending(path: asset.filename)
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         let fm = FileManager.default
         var failure: Error?

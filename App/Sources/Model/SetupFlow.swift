@@ -129,7 +129,10 @@ final class SetupFlow {
         // Process killed in step 4: pick up there, once the plans settled the package. Files already in are skipped and
         // the index skips what it has.
         unfinished = step == .install && !preview
-        let resume = unfinished
+        // Opened early before the process ended: the download picks up again under the chat, whatever step it was left
+        // on (android SetupViewModel init: `if (openedEarly) install()`). Back on the packages and killed, the chat would
+        // otherwise wait on a setup nothing runs.
+        let resume = unfinished || (openedEarly && !preview)
         Task {
             await updatePlans()
             if resume { install() }
