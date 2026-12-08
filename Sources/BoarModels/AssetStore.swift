@@ -21,10 +21,13 @@ public final class AssetStore: @unchecked Sendable {
         public var checksumOk: Bool?
         /// Bytes of an interrupted download, the resume point.
         public var partialBytes: Int64
+        /// On the phone and usable, but not what the catalog lists (adam, Dec 7): a pack verified with another hash under
+        /// the same name, or an older edition of it. Knowledge offers Update; the old file stays until the new one is in.
+        public var outdated: Bool
 
-        public init(asset: CatalogAsset, present: Bool, sizeOnDiskBytes: Int64, checksumOk: Bool?, partialBytes: Int64 = 0) {
+        public init(asset: CatalogAsset, present: Bool, sizeOnDiskBytes: Int64, checksumOk: Bool?, partialBytes: Int64 = 0, outdated: Bool = false) {
             self.asset = asset; self.present = present; self.sizeOnDiskBytes = sizeOnDiskBytes
-            self.checksumOk = checksumOk; self.partialBytes = partialBytes
+            self.checksumOk = checksumOk; self.partialBytes = partialBytes; self.outdated = outdated
         }
     }
 
@@ -99,11 +102,75 @@ public final class AssetStore: @unchecked Sendable {
 
     private var integrityFile: URL { filesDir.appendingPathComponent("integrity.json") }
 
+    /// The file to open for `asset`: its own, else an older edition of the same pack still on the phone.
+    public func usableFile(_ asset: CatalogAsset) -> URL? {
+        let f = fileURL(of: asset)
+        if let size = Self.fileSize(f), size == asset.sizeBytes || stale(asset) { return f }
+        return olderEdition(asset)
+    }
+
+    /// An older edition of a pack, downloaded and verified before (it has a record), newest first.
+    private func olderEdition(_ asset: CatalogAsset) -> URL? {
+        guard asset.kind == .corpus else { return nil }
+        let records = loadVerified()
+        // Verified and unchanged since (its record's size and time).
+        return PackEdition.others(asset, file: fileURL(of: asset)).first { f in
+            guard let r = records[relative(f)] else { return false }
+            return r.size == Self.fileSize(f) && Self.sameMtime(r.mtime, f)
+        }
+    }
+
+    private func relative(_ f: URL) -> String {
+        let root = filesDir.standardizedFileURL.path, path = f.standardizedFileURL.path
+        return path.hasPrefix(root + "/") ? String(path.dropFirst(root.count + 1)) : path
+    }
+
+    private func updateURL(of asset: CatalogAsset) -> URL { URL(fileURLWithPath: fileURL(of: asset).path + ".update") }
+
+    /// The file was verified with another hash than the catalog's: an update, not a resume point.
+    private func stale(_ asset: CatalogAsset) -> Bool {
+        let f = fileURL(of: asset)
+        guard let rec = loadVerified()[asset.filename], let size = Self.fileSize(f) else { return false }
+        return rec.size == size && Self.sameMtime(rec.mtime, f) && rec.sha256.lowercased() != asset.sha256.lowercased()
+    }
+
+    /// A cancelled update: its partial bytes go (the new edition's file, or `<file>.update`); the pack in use stays.
+    public func discardPartial(_ asset: CatalogAsset) {
+        try? FileManager.default.removeItem(at: updateURL(of: asset))
+        let f = fileURL(of: asset)
+        // A verified file that is only outdated stays, whatever its size.
+        if let size = Self.fileSize(f), size < asset.sizeBytes, !stale(asset) { try? FileManager.default.removeItem(at: f) }
+    }
+
+    /// After a pack's edition is in, the older ones go, with their records.
+    private func removeOlderEditions(_ asset: CatalogAsset) {
+        guard asset.kind == .corpus else { return }
+        let others = PackEdition.others(asset, file: fileURL(of: asset))
+        if others.isEmpty { return }
+        var records = loadVerified()
+        for f in others {
+            log("\(asset.id): removing the older edition \(f.lastPathComponent)")
+            try? FileManager.default.removeItem(at: f)
+            records.removeValue(forKey: relative(f))
+        }
+        lock.withLock { saveVerified(records) }
+    }
+
     // MARK: status
 
     public func status(_ asset: CatalogAsset) -> Status {
         let f = fileURL(of: asset)
-        guard let size = Self.fileSize(f) else { return Status(asset: asset, present: false, sizeOnDiskBytes: 0, checksumOk: nil) }
+        if stale(asset) { return Status(asset: asset, present: true, sizeOnDiskBytes: Self.fileSize(f) ?? 0, checksumOk: true, outdated: true) }
+        guard let size = Self.fileSize(f) else {
+            if let older = olderEdition(asset) {
+                return Status(asset: asset, present: true, sizeOnDiskBytes: Self.fileSize(older) ?? 0, checksumOk: true, outdated: true)
+            }
+            return Status(asset: asset, present: false, sizeOnDiskBytes: 0, checksumOk: nil)
+        }
+        // A new edition stopped half way: the older one stays in use, the partial bytes are the resume point.
+        if size < asset.sizeBytes, let older = olderEdition(asset) {
+            return Status(asset: asset, present: true, sizeOnDiskBytes: Self.fileSize(older) ?? 0, checksumOk: true, partialBytes: size, outdated: true)
+        }
         if size != asset.sizeBytes {
             // Smaller = an interrupted download, kept as the resume point. Larger can't be a prefix: delete it.
             let active = lock.withLock { activeDownloads[asset.id] != nil }
@@ -149,8 +216,11 @@ public final class AssetStore: @unchecked Sendable {
     public func download(_ asset: CatalogAsset, onProgress: @escaping @Sendable (Progress) -> Void = { _ in }) async throws {
         if asset.sourceUrl.isEmpty { throw DownloadError.noSource(label: asset.label) }
         if !networkAllowed { throw DownloadError.offlineBuild }
-        let dest = fileURL(of: asset)
+        // An update of a file under the same name downloads beside it and replaces it once verified (adam, Dec 7).
+        let updating = stale(asset)
+        let dest = updating ? updateURL(of: asset) : fileURL(of: asset)
         try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if updating, let n = Self.fileSize(dest), n >= asset.sizeBytes { try? FileManager.default.removeItem(at: dest) }
 
         let others = lock.withLock { activeDownloads.values.filter { $0.id != asset.id } }
         let partialBytes = Self.fileSize(dest) ?? 0
@@ -170,6 +240,7 @@ public final class AssetStore: @unchecked Sendable {
                 try? FileManager.default.removeItem(at: dest)
                 throw DownloadError.checksum(label: asset.label)
             }
+            removeOlderEditions(asset)
             return
         }
         if partialBytes > asset.sizeBytes { try? FileManager.default.removeItem(at: dest) }
@@ -216,10 +287,17 @@ public final class AssetStore: @unchecked Sendable {
             let ok = asset.sha256.isEmpty || Self.hex(t.hasher.finalize()) == asset.sha256.lowercased()
             if !ok {
                 try? FileManager.default.removeItem(at: dest)
-                forgetVerified(asset)
+                // An update's failure leaves the old file and its record as they were.
+                if dest == fileURL(of: asset) { forgetVerified(asset) }
                 throw DownloadError.checksum(label: asset.label)
             }
+            if dest != fileURL(of: asset) {
+                do { _ = try FileManager.default.replaceItemAt(fileURL(of: asset), withItemAt: dest) } catch {
+                    throw DownloadError.network("Couldn't replace \(asset.filename) with its update")
+                }
+            }
             recordVerified(asset)
+            removeOlderEditions(asset)
             log("\(asset.id): downloaded and verified (\(t.done) bytes)")
             return
         }
