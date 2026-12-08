@@ -10,7 +10,7 @@ import ImageIO
 /// needed). Nothing here is ever loaded as a model.
 enum DemoFiles {
     /// Models and packs the demo has on the phone.
-    static let installedIds = ["bge-small-en-v1.5-q8", "qwen2.5-1.5b-instruct-q4km", "corpus-standard"]
+    static let installedIds = ["granite-embedding-97m-multilingual-r2-q8", "qwen2.5-1.5b-instruct-q4km", "wiki-essential"]
 
     static func reset() {
         guard DebugLaunch.demo else { return }

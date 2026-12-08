@@ -879,22 +879,22 @@
         }
       }
     },
+    "1,000 Wikipedia articles" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1.000 artigos da Wikipédia"
+          }
+        }
+      }
+    },
     "1,000 answers. Only the sovereign get here." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "1.000 respostas. Só os soberanos chegam aqui."
-          }
-        }
-      }
-    },
-    "1,000 common topics" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1.000 temas comuns"
           }
         }
       }
@@ -959,12 +959,12 @@
         }
       }
     },
-    "4,000 topics" : {
+    "49,000 articles" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4.000 temas"
+            "value" : "49.000 artigos"
           }
         }
       }
@@ -975,16 +975,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "50 respostas."
-          }
-        }
-      }
-    },
-    "50,000 article intros" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "50.000 introduções de artigos"
           }
         }
       }
@@ -5202,16 +5192,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exportar…"
-          }
-        }
-      }
-    },
-    "Extended" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estendido"
           }
         }
       }

@@ -94,7 +94,7 @@ import Testing
         #expect(four.shortName == "Qwen3 4B")
         let lfm = try #require(catalog.byId("lfm2.5-8b-a1b-q4km"))
         #expect(lfm.capabilities == nil && !lfm.hidden && !lfm.bundled && lfm.requires.isEmpty)
-        #expect(catalog.tier("full")?.corpusPackIds == ["corpus-standard", "corpus-full"])
+        #expect(catalog.tier("full")?.corpusPackIds == ["wiki-essential"])
         #expect(catalog.storageBudgetBytes == 50_000_000_000)
     }
 
