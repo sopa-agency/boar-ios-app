@@ -46,6 +46,14 @@ public final class Retriever: Sendable {
         self.init(kb: kb, packs: packs, embed: { try await embedder.embed($0) }, lexicon: lexicon, selfQuestions: selfQuestions, floors: floors)
     }
 
+    private let minArticlesBox = OSAllocatedUnfairLock(initialState: NothingRelevant.MIN_ARTICLES)
+
+    /// NothingRelevant applies once the question's language's packs hold this many articles (tests lower it).
+    public var nothingRelevantMinArticles: Int64 {
+        get { minArticlesBox.withLock { $0 } }
+        set { minArticlesBox.withLock { $0 = newValue } }
+    }
+
     private let passageRerankOn = OSAllocatedUnfairLock(initialState: true)
 
     /// V24 (PassageRerank): when every installed format-2 pack stores its passages' vectors from this search model, the
@@ -85,6 +93,9 @@ public final class Retriever: Sendable {
             if let queryVec { vectors[query] = queryVec }
         }
 
+        /// The vector already embedded for `text`, or nil (nothing is embedded for it).
+        func cached(_ text: String) -> [Float]? { vectors[text] }
+
         func vec(_ text: String) async throws -> [Float] {
             if let v = vectors[text] { return v }
             let v = try await embed(text)
@@ -121,10 +132,10 @@ public final class Retriever: Sendable {
             if !BoarPack.aboutBoar(query, selfQuestions: selfQuestions) {
                 // V24: a wider search ranked by each passage's own vector, when the packs store them (else nil: as before).
                 guard passageRerank, includeWikiPacks, let rerank = PassageRerank.of(packs(), kb, floors.modelSha256) else {
-                    return OwnFiles.dropCoveredCards(try await retrieveAll(run, query, topK, queryVec, includeWikiPacks, params))
+                    return nothingRelevant(query, OwnFiles.dropCoveredCards(try await retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), includeWikiPacks, run)
                 }
                 let pool = OwnFiles.dropCoveredCards(try await retrieveAll(run, query, max(PassageRerank.pool, topK), queryVec, includeWikiPacks, params))
-                return rerank.rerank(pool, try await run.vec(query), topK)
+                return nothingRelevant(query, rerank.rerank(pool, try await run.vec(query), topK), includeWikiPacks, run)
             }
             let vec = try await run.vec(query)
             let lang = AnswerLanguage.of(query) == .pt ? "pt" : "en"
@@ -146,6 +157,25 @@ public final class Retriever: Sendable {
         let found = OwnFiles.dropCoveredCards(try await retrieveAll(run, query, topK, vec, includeWikiPacks, params))
         if !OwnFiles.aboutTheFiles(query) { return found }
         return OwnFiles.withOpenings(found, try kb.openingParts(files.map(\.docId)), hits: topK, limit: max(topK, OwnFiles.overviewMaxFiles))
+    }
+
+    /// NothingRelevant: no passages when the question names a word no installed pack has and nothing found spells it
+    /// (an invented name gets its closest look-alike otherwise). `found` as it is when the switch is off.
+    private func nothingRelevant(_ query: String, _ found: [Chunk], _ includeWikiPacks: Bool, _ run: SearchRun) -> [Chunk] {
+        let sent = declineOrKeep(query, found, includeWikiPacks)
+        // Nothing sent: the answer's note may read the question as health by its meaning (HealthMeaning), from the
+        // vector this search already computed (none is embedded for it).
+        if sent.isEmpty { HealthMeaning.remember(query, run.cached(query), floors.modelSha256) }
+        return sent
+    }
+
+    private func declineOrKeep(_ query: String, _ found: [Chunk], _ includeWikiPacks: Bool) -> [Chunk] {
+        if !NothingRelevant.enabled || !includeWikiPacks { return found }
+        let missing = NothingRelevant.missingWords(query, packs(), found, minArticles: nothingRelevantMinArticles)
+        if missing.isEmpty { return found }
+        // The answer's note names them (NothingRelevant.userNote).
+        NothingRelevant.remember(query, NothingRelevant.questionWords(query, missing))
+        return []
     }
 
     /// The user's switched-on files, for the prompt's list of them (OwnFiles.note).

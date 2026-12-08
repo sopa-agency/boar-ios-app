@@ -83,20 +83,70 @@ public final class WikiPack: @unchecked Sendable {
     private var stemsMemo = FifoCache<String, [Stem]>(max: 256)
 
     private func stemsOf(_ text: String) throws -> [Stem] {
+        try termDocs(text).compactMap { term, doc in
+            if let doc, doc > 0 { return Stem(stem: term, idf: log(nIndexed / Double(doc))) }
+            return nil
+        }
+    }
+
+    private var termsMemo = FifoCache<String, [TermDoc]>(max: 256)
+
+    private struct TermDoc { var term: String; var doc: Int64? }
+
+    /// FTS5's terms for the content words of `text`, each with its passage count (nil: none). Remembered per text.
+    private func termDocs(_ text: String) throws -> [(String, Int64?)] {
         try lock.withLock {
+            if let t = termsMemo[text] { return t.map { ($0.term, $0.doc) } }
             let ws = Self.words.all(text.lowercased()).map(\.value).filter { $0.u16Count > 1 && !WikiPackText.stopwords.contains($0) }
             if ws.isEmpty { return [] }
             try db.execute("DELETE FROM temp.qtok")
             try db.execute("INSERT INTO temp.qtok (x) VALUES (?)", args: [.text(ws.joined(separator: " "))])
             let terms = try db.query("SELECT term FROM temp.qtok_v") { $0.string(0)! }
-            var out: [Stem] = []
-            for term in terms {
-                var doc: Int64? = nil
-                if hasDf { doc = try db.query("SELECT doc FROM df WHERE term = ?", args: [.text(term)]) { $0.long(0) }.first }
-                if doc == nil { doc = try db.query("SELECT doc FROM temp.fts_v WHERE term = ?", args: [.text(term)]) { $0.long(0) }.first }
-                if let doc, doc > 0 { out.append(Stem(stem: term, idf: log(nIndexed / Double(doc)))) }
-            }
-            return out
+            let out = try terms.map { TermDoc(term: $0, doc: try docCount($0)) }
+            termsMemo[text] = out
+            return out.map { ($0.term, $0.doc) }
+        }
+    }
+
+    /// Passages holding FTS5 `term` (the df table for frequent terms, else the index), or nil: none.
+    private func docCount(_ term: String) throws -> Int64? {
+        var doc: Int64? = nil
+        if hasDf { doc = try db.query("SELECT doc FROM df WHERE term = ?", args: [.text(term)]) { $0.long(0) }.first }
+        if doc == nil { doc = try db.query("SELECT doc FROM temp.fts_v WHERE term = ?", args: [.text(term)]) { $0.long(0) }.first }
+        return doc
+    }
+
+    private static let wordOnly = Rx("^[\\p{L}\\p{N}]+\\z")
+
+    /// The words of `text` no passage of this pack has (FTS5's own terms, so stemmed and without accents; numbers alone
+    /// aside): "Glamsterveld", "pluronium". NothingRelevant's signal.
+    public func unknownTerms(_ text: String) throws -> [String] {
+        try termDocs(text).filter { term, doc in (doc == nil || doc! <= 0) && !term.unicodeScalars.allSatisfy { $0.properties.generalCategory == .decimalNumber } }.map(\.0)
+    }
+
+    /// Some passage of this pack has one of `words` (FTS5's terms for them, so stemmed and without accents): RealWords'
+    /// check that "cozinhei" is a form of "cozinhar". Not remembered, one tokenizing statement for all, stops at the first.
+    public func hasAnyWord(_ words: [String]) throws -> Bool {
+        let ws = words.map { $0.lowercased() }.filter { !$0.isEmpty && Self.wordOnly.contains($0) }
+        if ws.isEmpty { return false }
+        return try lock.withLock {
+            try db.execute("DELETE FROM temp.qtok")
+            try db.execute("INSERT INTO temp.qtok (x) VALUES (?)", args: [.text(ws.joined(separator: " "))])
+            let terms = try db.query("SELECT term FROM temp.qtok_v") { $0.string(0)! }
+            for t in terms where (try docCount(t) ?? 0) > 0 { return true }
+            return false
+        }
+    }
+
+    /// FTS5's terms for one `word` (none for an empty or non-word one), not remembered: NothingRelevant maps its unknown
+    /// terms back to the question's words.
+    public func termsOf(_ word: String) throws -> [String] {
+        let w = word.lowercased()
+        if w.isEmpty || !Self.wordOnly.contains(w) { return [] }
+        return try lock.withLock {
+            try db.execute("DELETE FROM temp.qtok")
+            try db.execute("INSERT INTO temp.qtok (x) VALUES (?)", args: [.text(w)])
+            return try db.query("SELECT term FROM temp.qtok_v") { $0.string(0)! }
         }
     }
 

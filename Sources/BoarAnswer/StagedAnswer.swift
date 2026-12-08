@@ -169,11 +169,17 @@ public struct StagedAnswer: Sendable {
         var sources: [Chunk] = []
         var keyFacts: [KeyFact] = []
         var retrievalMs: Double?
-        if !retrievalIrrelevant(task) || BoarPack.searchesAnyway(req.query) {
+        var searchedFor: String?
+        // The search itself came back empty (not a passage Compress then left out for the prompt's budget).
+        var foundNone = false
+        let searched = !retrievalIrrelevant(task) || BoarPack.searchesAnyway(req.query)
+        if searched {
             emit(.step(.sources))
             let found = try await FollowUp.search(req.query, history: req.history, textOf: { (c: Chunk) in "\(c.title) \(c.body)" }) {
                 try await retrieve($0, AnswerPipeline.answerContextChunks)
             }
+            searchedFor = found.searchedFor
+            foundNone = found.chunks.isEmpty
             if let context { sources = await context(found.searchedFor, found.chunks, task).chunks }
             else { sources = Compress.forAnswer(found.searchedFor, found.chunks, taskType: task).chunks }
             keyFacts = Self.keyFacts(found.searchedFor, sources)
@@ -193,6 +199,11 @@ public struct StagedAnswer: Sendable {
         if shouldStop() { emit(done("", nil, nil)); return }
 
         emit(.step(.answer))
+        // The search ran and found nothing: the note that the library has nothing on it (NothingRelevant).
+        let nothingFound = searched && foundNone && sources.isEmpty && NothingRelevant.enabled
+        let missing = nothingFound ? NothingRelevant.declinedWords(searchedFor ?? req.query) : []
+        // A health or first-aid question: the note asks for well-established guidance and medical help instead.
+        let health = nothingFound && NothingRelevant.healthNote(req.query, searched: searchedFor ?? req.query)
         let loaded = await load()
         times.modelReadyMs = now()
         guard let session = loaded else { emit(done("", nil, nil, noModel: true)); return }
@@ -201,7 +212,7 @@ public struct StagedAnswer: Sendable {
         let budget = whole ? req.maxTokens : min(Self.introTokens, req.maxTokens)
         var written = ""
         var metrics = try await generate(
-            session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?? req.shortReminder, req.note),
+            session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.styleReminder ?? req.shortReminder, req.note, nothingFound, missing, health),
             maxTokens: budget, thinking: req.enableThinking
         ) { piece in
             if times.introFirstMs == nil { times.introFirstMs = now() }
@@ -215,7 +226,7 @@ public struct StagedAnswer: Sendable {
             emit(.restart)
             written = ""
             metrics = try await generate(
-                session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.note),
+                session, Self.prompt(session, req.query, sources, req.systemPrompt, req.history, req.shortReminder, req.note, nothingFound, missing, health),
                 maxTokens: req.maxTokens, thinking: req.enableThinking
             ) { piece in
                 written += piece
@@ -255,15 +266,16 @@ public struct StagedAnswer: Sendable {
 
     private static func prompt(
         _ session: any TextModelSession, _ query: String, _ sources: [Chunk], _ systemPrompt: String?, _ history: ConversationHistory?,
-        _ reminder: String?, _ note: String? = nil
+        _ reminder: String?, _ note: String? = nil, _ nothingFound: Bool = false, _ missing: [String] = [], _ health: Bool = false
     ) -> (input: GenerationRequest.Input, stops: [String]) {
         if session.capabilities.hasChatTemplate {
             let messages = RagPure.assembleChatMessages(
-                query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, filesNote: note
+                query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, filesNote: note,
+                nothingFound: nothingFound, nothingFoundWords: missing, nothingFoundHealth: health
             ).map { ChatMessage(role: $0.role, content: $0.content) }
             return (.messages(messages), [])
         }
-        return (.prompt(RagPure.assemblePrompt(query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, filesNote: note)), AnswerPipeline.defaultStopSequences)
+        return (.prompt(RagPure.assemblePrompt(query, sources, systemPrompt: systemPrompt, history: history, styleReminder: reminder, filesNote: note, nothingFound: nothingFound, nothingFoundWords: missing, nothingFoundHealth: health)), AnswerPipeline.defaultStopSequences)
     }
 
     // MARK: Companion (android `StagedAnswer.Companion`)
