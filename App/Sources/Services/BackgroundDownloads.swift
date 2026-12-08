@@ -214,10 +214,11 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let job = lock.withLock { $0.removeValue(forKey: task.taskIdentifier) }
+        var keptResumeData = false
         if let error, let id = task.taskDescription {
             let ns = error as NSError
             if let data = ns.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
-                try? data.write(to: AppPaths.resumeDir.appending(path: "\(id).data"), options: .atomic)
+                keptResumeData = (try? data.write(to: AppPaths.resumeDir.appending(path: "\(id).data"), options: .atomic)) != nil
             }
         }
         guard let job, let c = job.continuation else { return }
@@ -225,10 +226,17 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
             c.resume(throwing: failure)
         } else if let error {
             let ns = error as NSError
+            let paused = AssetStore.DownloadError.paused(label: job.asset.label, bytesDone: Self.size(job.dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000)
             if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled {
                 c.resume(throwing: CancellationError())
-            } else if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorTimedOut {
-                c.resume(throwing: AssetStore.DownloadError.paused(label: job.asset.label, bytesDone: Self.size(job.dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000))
+            } else if task.response == nil {
+                // The server never answered (a timeout or a failed connect): an unreachable host, so the other source is
+                // tried (Kotlin: connect and responseCode failures are IOExceptions, DownloadSources moves on).
+                c.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
+            } else if (ns.domain == NSURLErrorDomain && ns.code == NSURLErrorTimedOut) || keptResumeData {
+                // Mid-file: the bytes so far wait in this host's resume data, which only this host's request can continue,
+                // so it pauses (Retry resumes) instead of starting the other source over. Android keeps its partial file.
+                c.resume(throwing: paused)
             } else {
                 c.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
             }

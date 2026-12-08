@@ -30,8 +30,9 @@ import Testing
                 sourceUrl: "http://127.0.0.1:\(server.port)/m.gguf", license: "MIT", description: "", required: false, answerTier: .compact)
         }
 
-        func store(_ a: CatalogAsset, networkAllowed: Bool = true) -> AssetStore {
-            AssetStore(filesDir: dir, catalog: Catalog(storageBudgetBytes: 50_000_000_000, ramBudgetBytes: 12 << 30, models: [a], tiers: []), networkAllowed: networkAllowed)
+        func store(_ a: CatalogAsset, networkAllowed: Bool = true, inactivitySeconds: TimeInterval = 60) -> AssetStore {
+            AssetStore(filesDir: dir, catalog: Catalog(storageBudgetBytes: 50_000_000_000, ramBudgetBytes: 12 << 30, models: [a], tiers: []),
+                       networkAllowed: networkAllowed, inactivitySeconds: inactivitySeconds)
         }
 
         func writePartial(_ s: AssetStore, _ a: CatalogAsset, _ bytes: [UInt8]) throws {
@@ -109,6 +110,17 @@ import Testing
         try env.writePartial(s, a, Array(Self.payload.prefix(1_000_000)))
         try await s.download(a)
         #expect(env.server.requests == ["bytes=1000000-", "bytes=1000000-"])
+        #expect(try Data(contentsOf: s.fileURL(of: a)) == Data(Self.payload))
+    }
+
+    /// A host that never answers (packets dropped, no reset) times out before a status line: like Kotlin's connect or
+    /// responseCode SocketTimeoutException, that is an unreachable host, so the other copy is tried rather than a pause.
+    @Test func aFirstSourceThatNeverAnswersFallsBackToTheOtherCopy() async throws {
+        let env = try Env(); defer { env.finish() }
+        env.server.hang("/hf/m.gguf")
+        let a = mirrored(env, env.asset()); let s = env.store(a, inactivitySeconds: 1)
+        try await s.download(a)
+        #expect(env.server.paths == ["/hf/m.gguf", "/gh/m.gguf"])
         #expect(try Data(contentsOf: s.fileURL(of: a)) == Data(Self.payload))
     }
 

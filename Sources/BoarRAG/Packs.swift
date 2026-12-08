@@ -86,10 +86,10 @@ public enum Packs {
         for i in ids where seen.insert(i).inserted { distinct.append(i) }
         if distinct.isEmpty { return [:] }
         var out: [Int64: Data] = [:]
-        for (id, v) in try db.query(
+        for row in try db.query(
             "SELECT id, vec FROM chunks WHERE id IN (\(distinct.map { _ in "?" }.joined(separator: ",")))",
-            args: distinct.map { SqlValue.integer($0) }, map: { ($0.long(0), $0.blob(1)!) }
-        ) { out[id] = v }
+            args: distinct.map { SqlValue.integer($0) }, map: { r in r.blob(1).map { (r.long(0), $0) } }
+        ) { if let row { out[row.0] = row.1 } }
         return out
     }
 

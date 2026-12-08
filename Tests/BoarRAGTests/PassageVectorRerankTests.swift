@@ -152,6 +152,26 @@ import Testing
         #expect(!Self.wiki(try Self.pack(Self.r2, vectors: false)).hasChunkVectorsFrom(Self.r2))
     }
 
+    /// A malformed pack (an imported one) with a passage row but no vector: the row is skipped, never a crash on every
+    /// question (Kotlin reads them with `!!` inside runCatching).
+    @Test func aPassageRowWithoutAVectorIsSkipped() throws {
+        let dir = try Fixtures.tempDir("v24-null")
+        let path = try Fixtures.tempCopy(of: Fixtures.packs.appendingPathComponent("mini.sqlite"), in: dir)
+        let db = try SqliteDatabase(path: path)
+        try db.exec("CREATE TABLE chunk_vecs (chunk_id INTEGER PRIMARY KEY, scale REAL, vec BLOB)")
+        let ids = try db.query("SELECT id FROM chunks LIMIT 2", args: [], map: { $0.long(0) })
+        try db.execute("INSERT INTO chunk_vecs VALUES (?, ?, ?)", args: [.integer(ids[0]), .real(1.0 / 127), .blob(Self.axis(0))])
+        try db.execute("INSERT INTO chunk_vecs VALUES (?, NULL, NULL)", args: [.integer(ids[1])])
+        let wiki = try WikiPack.open(db: db, zstd: ZstdDecoder())
+        #expect(Array(wiki.chunkVectors(ids).keys) == [ids[0]])
+
+        let f1 = try SqliteDatabase.inMemory()
+        try f1.exec("CREATE TABLE chunks (id INTEGER PRIMARY KEY, vec BLOB)")
+        try f1.execute("INSERT INTO chunks VALUES (1, ?)", args: [.blob(Self.axis(0))])
+        try f1.exec("INSERT INTO chunks VALUES (2, NULL)")
+        #expect(Array(try Packs.format1Vectors(f1, [1, 2]).keys) == [1])
+    }
+
     @Test func theSearchModelsFloorsNameTheModelSoEveryRetrieverTheAppBuildsChecksThePacksAgainstIt() {
         #expect(SearchModelFloors.forModel(Self.r2).modelSha256 == Self.r2)
         #expect(SearchModelFloors.forModel(SearchModelFloors.bgeSmallSha256).modelSha256 == SearchModelFloors.bgeSmallSha256)
