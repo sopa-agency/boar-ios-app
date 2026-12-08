@@ -145,6 +145,8 @@ final class EvalRunner: Sendable {
                     onRow: @escaping @Sendable (JSONValue) -> Void,
                     say: @escaping @Sendable (String) -> Void = { _ in }) async throws -> RunResult {
         stopRequested.set(false)
+        // Every run, from a connected computer or the Benchmark screen, answers at the default creativity: runs stay comparable.
+        AnswerTemperature.use(nil)
         let runId = DeviceEval.newRunId()
         activeRun.withLock { $0 = runId }
         defer { activeRun.withLock { $0 = nil } }

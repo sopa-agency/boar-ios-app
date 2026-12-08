@@ -210,7 +210,7 @@ struct StagedAnswerTests {
         guard case .messages(let m) = r[0].input else { Issue.record("expected messages"); return }
         #expect(m.map(\.role) == ["system", "user"])
         #expect(m.last?.content.contains(Self.q) == true)
-        #expect(r.allSatisfy { $0.sampling.stops.isEmpty && $0.sampling.temperature == 0.7 })
+        #expect(r.allSatisfy { $0.sampling.stops.isEmpty && $0.sampling.temperature == AnswerTemperature.current })
     }
 
     @Test func retrievalFreeTasksSkipTheCardsAndTheCheck() async throws {

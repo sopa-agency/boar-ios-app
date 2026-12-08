@@ -765,6 +765,8 @@ final class ChatController {
 
         // The app's language is the answer's last word when the question can't tell (AnswerLanguage, t9 0420).
         AnswerLanguage.appLanguage = settings.languageId
+        // Settings › Chats › Creativity: this answer's temperature (AnswerTemperature), read before each answer.
+        AnswerTemperature.use(settings.answerCreativity)
         let chosenStyle = carried.style ?? settings.personalityId ?? services.personalities.defaultId
         // Personal Files: only the user's own files, whole; no Deep Research, router or recap of the library.
         let personal = PersonalFiles.isOn(chosenStyle)

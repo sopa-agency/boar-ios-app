@@ -75,7 +75,7 @@ import Testing
     @Test func defaultsMapToNucleus() {
         let plan = AppleOptionsPlan.make(Sampling())
         #expect(plan == AppleOptionsPlan(sampling: .nucleus(threshold: Double(Float(0.95)), seed: nil),
-                                         temperature: Double(Float(0.7)), maximumResponseTokens: 512))
+                                         temperature: Double(Float(0.3)), maximumResponseTokens: 512))
     }
 
     @Test func zeroTemperatureIsGreedy() {

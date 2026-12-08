@@ -156,7 +156,7 @@ public final class AppSettings: @unchecked Sendable {
         "themeId", "fontScale", "personalityId", "maxTokens", "deepResearchMode", "researchBannerHidden",
         "adaptiveRoutingEnabled", "routingPreset", "engineTweaks", "showLiveStats", "showLiveSpeed", "voiceInputEnabled", "hapticsEnabled",
         "hidePromptIdeas", "autoSummarize", "historyTurnThreshold", "maxSavedSessions", "autoGenerateTitles",
-        "freeMemoryInBackground", "freeMemoryAfterMinutes", "confirmChatDelete", "stagedQuotes", "readMoreSources",
+        "freeMemoryInBackground", "freeMemoryAfterMinutes", "confirmChatDelete", "stagedQuotes", "readMoreSources", "answerCreativity",
     ]
     public static let defaultMaxTokens = 512
     /// Detailed answers ran past 512 tokens and stopped mid-sentence.
@@ -221,6 +221,12 @@ public final class AppSettings: @unchecked Sendable {
     /// Settings › Answers › Read more sources (android `readMoreSources`, adam 1 Dec): the chat reads more of the top articles
     /// (`SearchArm.s1_1000`), off by default and shown only on a phone that qualifies (`SearchArm.qualifies`, 12 GB); ignored on any other.
     public var readMoreSources: Bool { get { bool("readMoreSources") ?? false } set { set("readMoreSources", .bool(newValue)) } }
+    /// Settings › Chats › Creativity: an `AnswerTemperature.Level` id; nil is the default (Balanced), which is stored as nothing so
+    /// a later default reaches it (android `answerCreativity`, adam Dec 8).
+    public var answerCreativity: String? {
+        get { str("answerCreativity") }
+        set { set("answerCreativity", newValue.flatMap { $0 == AnswerTemperature.default.id ? nil : JSONValue.string($0) }) }
+    }
     /// Live tokens per second at the top of the chat while BOAR writes; off by default and in every profile (android
     /// AppSettings.showLiveSpeed, rc3 0978191f). Display & theme has the switch.
     public var showLiveSpeed: Bool { get { bool("showLiveSpeed") ?? false } set { set("showLiveSpeed", .bool(newValue)) } }

@@ -252,7 +252,7 @@ public struct StagedAnswer: Sendable {
         onPiece: (String) async -> Void
     ) async throws -> GenerationMetrics? {
         var metrics: GenerationMetrics?
-        let request = GenerationRequest(input: p.input, sampling: Sampling(nPredict: maxTokens, temperature: 0.7, stops: p.stops), enableThinking: thinking)
+        let request = GenerationRequest(input: p.input, sampling: Sampling(nPredict: maxTokens, temperature: AnswerTemperature.current, stops: p.stops), enableThinking: thinking)
         for try await e in session.generate(request) {
             switch e {
             case .piece(let text): await onPiece(text)
