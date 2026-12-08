@@ -747,11 +747,13 @@ public final class WikiPack: @unchecked Sendable {
         let rows = try? lock.withLock {
             try db.query(
                 "SELECT chunk_id, vec FROM chunk_vecs WHERE chunk_id IN (\(distinct.map { _ in "?" }.joined(separator: ",")))",
-                args: distinct.map { SqlValue.integer($0) }, map: { ($0.long(0), $0.blob(1)!) }
+                args: distinct.map { SqlValue.integer($0) }, map: { r in r.blob(1).map { (r.long(0), $0) } }
             )
         }
+        // A row without a vector is skipped (Kotlin's `!!` inside runCatching gave an empty map; a crash here would hit
+        // every question).
         var out: [Int64: Data] = [:]
-        for (k, v) in rows ?? [] { out[k] = v }
+        for case let (k, v)? in rows ?? [] { out[k] = v }
         return out
     }
 
