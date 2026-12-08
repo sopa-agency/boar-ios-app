@@ -144,7 +144,10 @@ public final class Retriever: Sendable {
         if !RagPure.searchesInPortuguese(query) { return main }
         // A standard's number (EIP-1559, ERC-20, BIP-32) names its page exactly: it goes before any lexicon name.
         let ids = Identifiers.identifiersIn(query)
-        let names = ids + PtLexicon.englishNamesIn(query, lexicon()).filter { !ids.contains($0) }
+        // A comparison's sides first, each read on its own: "Brasil e Rússia comparados" lost Brasil (X6, Dec 3).
+        let sides = Comparison.englishSideNames(query, lexicon())
+        var distinctNames = Set<String>()
+        let names = ids + (sides + PtLexicon.englishNamesIn(query, lexicon())).filter { distinctNames.insert($0).inserted }.filter { !ids.contains($0) }.prefix(max(4, sides.count))
         if names.isEmpty { return main }
         let action = WikiPackText.hasActionIntent(query)
         let found = try await retrieveOne(run, names.joined(separator: " "), topK, nil, includeWikiPacks, names, action, Explain.hasExplainIntent(query), params, order)

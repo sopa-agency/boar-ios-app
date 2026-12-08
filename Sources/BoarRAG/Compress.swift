@@ -230,9 +230,12 @@ public enum Compress {
         return Result(chunks: out, keptIndices: kept, tokensBefore: tokensBefore, tokensAfter: out.reduce(0) { $0 + count("\($1.title)\n\($1.body)") })
     }
 
-    /// The passages a fast answer sends: a lookup gets 450 tokens, other questions 700.
+    /// The passages a fast answer sends: a lookup gets 450 tokens, other questions 700. A comparison keeps both sides'
+    /// articles (Comparison.pinnedSides): "Brasil e Rússia comparados" cut Brazil, whose English text shares no word
+    /// with the question (X6, Dec 3).
     public static func forAnswer(_ query: String, _ chunks: [Chunk], taskType: String) -> Result {
         if chunks.isEmpty { return Result(chunks: chunks, keptIndices: [], tokensBefore: 0, tokensAfter: 0) }
-        return compress(query, chunks, tokenBudget: taskType == "lookup" ? fastLookupTokens : fastOtherTokens)
+        return compress(query, chunks, tokenBudget: taskType == "lookup" ? fastLookupTokens : fastOtherTokens,
+            pinned: Comparison.pinnedSides(query, chunks))
     }
 }
