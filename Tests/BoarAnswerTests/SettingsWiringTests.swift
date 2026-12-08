@@ -36,11 +36,11 @@ struct SettingsWiringTests {
         #expect(tone.contains("ForEach(chat.tones, id: \\.id)") && tone.contains("$chat.deepResearchEnabled"))
     }
 
-    /// The sections in Android's order: Display, Language and voice, Chats, Privacy, Plugins, Start Over, About (Answers'
-    /// Read more sources after Display, the custom setup line first). No Advanced: its rows are in Evaluation › Device Setup.
+    /// The sections in Android's order: Display, Language and voice, Chats, Privacy, Plugins, Start Over, About (the custom
+    /// setup line first; no Answers section since Dec 6: Read more sources is in Chats). No Advanced: its rows are in Evaluation › Device Setup.
     @Test func sectionsInOrder() throws {
         let p = try page
-        let order = ["SettingsCustomSetupLine(", "SettingsDisplaySection(", "SettingsAnswersSection(", "SettingsVoiceSection(",
+        let order = ["SettingsCustomSetupLine(", "SettingsDisplaySection(", "SettingsVoiceSection(",
                      "SettingsMemorySection(", "SettingsSecuritySection(", "if LabsBuild.experimental { SettingsPluginsSection() }",
                      "SettingsRecoverySection(", "AboutScreen()"]
         var at = p.startIndex
@@ -48,7 +48,7 @@ struct SettingsWiringTests {
             let r = try #require(p.range(of: o, range: at..<p.endIndex), Comment(rawValue: o))
             at = r.upperBound
         }
-        #expect(!p.contains("SettingsLibrarySection"))
+        #expect(!p.contains("SettingsLibrarySection") && !p.contains("SettingsAnswersSection"))
         #expect(!p.contains("Advanced"))
         #expect(p.components(separatedBy: "AboutScreen()").count == 2, "About is the last row, once")
         // The embedding warning is the Models list's.

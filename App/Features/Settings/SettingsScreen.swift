@@ -27,7 +27,6 @@ struct SettingsScreen: View {
             // The chat's engine setup isn't Auto: said here, with the way back (android BOAR-81).
             SettingsCustomSetupLine(services: services, bridge: bridge)
             SettingsDisplaySection(bridge: bridge)
-            SettingsAnswersSection(services: services, bridge: bridge)
             SettingsVoiceSection(bridge: bridge)
             SettingsMemorySection(services: services, bridge: bridge)
             if let lock = model.lock { SettingsSecuritySection(lock: lock) }
