@@ -310,9 +310,9 @@ final class SetupFlow {
         topics = offered
         topicIds = topicIds.filter { id in offered.contains { $0.id == id } }
         // The recommended answer model follows a language change on the welcome page, until the user picks one.
-        let model = BoarModels.SetupModel.recommended(services.catalog.setupModels, totalRamBytes: totalRamBytes, language: setupLanguage)?.id ?? recommendedId
-        recommendedId = model
-        if !answerChosen { chosenId = model }
+        let rec = BoarModels.SetupModel.recommended(services.catalog.setupModels, totalRamBytes: totalRamBytes, language: setupLanguage)?.id ?? recommendedId
+        recommendedId = rec
+        if !answerChosen { chosenId = rec }
         let packages = SetupPackage.allCases.map { ($0, assetsOf($0)) }
         let wanted = packages.flatMap(\.1)
         let (free, present) = await diskScan(wanted)
@@ -323,9 +323,9 @@ final class SetupFlow {
             return PackagePlan(package: p, assets: assets, downloadBytes: download, installedBytes: assets.reduce(0) { $0 + $1.sizeBytes },
                                shortfallBytes: free >= 0 ? max(0, download - free) : 0)
         }
-        let rec = (plans.last { $0.shortfallBytes == 0 } ?? plans.first)?.package
-        recommendedPackage = rec
-        if !packageChosen, let rec { package = rec }
+        let best = (plans.last { $0.shortfallBytes == 0 } ?? plans.first)?.package
+        recommendedPackage = best
+        if !packageChosen, let best { package = best }
     }
 
     /// Free bytes (-1 when unknown) and which of `assets` are on disk, read off the main actor.
