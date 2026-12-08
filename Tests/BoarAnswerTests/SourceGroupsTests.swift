@@ -31,7 +31,7 @@ struct SourceGroupsTests {
     }
 
     @Test func samePageFromTwoPacksIsOneArticle() {
-        let vital = SourceGroups.articleKey(source: "Wikipedia — https://en.wikipedia.org/wiki/Methane", docId: "pack:wiki-vital5:Methane", title: "Methane")
+        let vital = SourceGroups.articleKey(source: "Wikipedia — https://en.wikipedia.org/wiki/Methane", docId: "pack:wiki-vital5-en-5500c-r2:Methane", title: "Methane")
         let big = SourceGroups.articleKey(source: "Wikipedia — https://en.wikipedia.org/wiki/Methane (CC BY-SA 4.0)", docId: "pack:enwiki:a42", title: "Methane")
         #expect(vital == big)
         #expect(SourceGroups.articleKey(source: nil, docId: "doc-7", title: "Notes") == "doc-7")

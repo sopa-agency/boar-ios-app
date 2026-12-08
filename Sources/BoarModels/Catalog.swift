@@ -96,13 +96,18 @@ public struct CatalogAsset: Codable, Sendable, Equatable, Identifiable {
     /// A second copy of the same bytes (adam, Dec 3: BOAR's models and packs on Hugging Face, GitHub "as fallback/backup in
     /// case rate limit on hg"): tried when `sourceUrl` refuses or can't be reached. The sha256 check covers both.
     public var fallbackUrl: String?
+    /// A knowledge pack's language, "en" or "pt" (adam, Dec 7: the pack list's All / PT / EN filter and the card's language tag).
+    /// Set in catalog.json for every corpus entry, never read from the id; nil for models.
+    public var language: String?
 
     public init(
         id: String, kind: AssetKind, label: String, displayName: String? = nil, filename: String, sizeBytes: Int64, sha256: String,
         sourceUrl: String, license: String, description: String, required: Bool, answerTier: AnswerTier? = nil, hidden: Bool = false,
         bundled: Bool = false, format: String? = nil, requires: [String] = [], capabilities: CatalogCapabilities? = nil,
-        architecture: String? = nil, pick: String? = nil, fineFromRamGiB: Int? = nil, fallbackUrl: String? = nil
+        architecture: String? = nil, pick: String? = nil, fineFromRamGiB: Int? = nil, fallbackUrl: String? = nil,
+        language: String? = nil
     ) {
+        self.language = language
         self.architecture = architecture; self.pick = pick; self.fineFromRamGiB = fineFromRamGiB; self.fallbackUrl = fallbackUrl
         self.id = id; self.kind = kind; self.label = label; self.displayName = displayName; self.filename = filename
         self.sizeBytes = sizeBytes; self.sha256 = sha256; self.sourceUrl = sourceUrl; self.license = license
@@ -115,7 +120,7 @@ public struct CatalogAsset: Codable, Sendable, Equatable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, label, displayName, filename, sizeBytes, sha256, sourceUrl, license, description, required
-        case answerTier, hidden, bundled, format, requires, capabilities, architecture, pick, fineFromRamGiB, fallbackUrl
+        case answerTier, hidden, bundled, format, requires, capabilities, architecture, pick, fineFromRamGiB, fallbackUrl, language
     }
 
     public init(from decoder: Decoder) throws {
@@ -141,6 +146,7 @@ public struct CatalogAsset: Codable, Sendable, Equatable, Identifiable {
         pick = try c.decodeIfPresent(String.self, forKey: .pick)
         fineFromRamGiB = try c.decodeIfPresent(Int.self, forKey: .fineFromRamGiB)
         fallbackUrl = try c.decodeIfPresent(String.self, forKey: .fallbackUrl)
+        language = try c.decodeIfPresent(String.self, forKey: .language)
     }
 
     /// The URLs a download tries, in order: `sourceUrl`, then `fallbackUrl` when it's another address (AssetStore.kt).
@@ -192,9 +198,29 @@ public struct SetupTier: Codable, Sendable, Equatable, Identifiable {
     public var label: String
     public var description: String
     public var corpusPackIds: [String]
+    /// The tier's whole pack list for users of a language, in place of `corpusPackIds` ("pt": Essential and the
+    /// Portuguese core, without the English core; adam Dec 7). Keyed by the language's primary subtag.
+    public var corpusPackIdsByLanguage: [String: [String]]
 
-    public init(id: String, label: String, description: String, corpusPackIds: [String]) {
+    public init(id: String, label: String, description: String, corpusPackIds: [String], corpusPackIdsByLanguage: [String: [String]] = [:]) {
         self.id = id; self.label = label; self.description = description; self.corpusPackIds = corpusPackIds
+        self.corpusPackIdsByLanguage = corpusPackIdsByLanguage
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, label, description, corpusPackIds, corpusPackIdsByLanguage }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        label = try c.decode(String.self, forKey: .label)
+        description = try c.decode(String.self, forKey: .description)
+        corpusPackIds = try c.decode([String].self, forKey: .corpusPackIds)
+        corpusPackIdsByLanguage = try c.decodeIfPresent([String: [String]].self, forKey: .corpusPackIdsByLanguage) ?? [:]
+    }
+
+    /// The tier's packs for a user of `language` ("pt", "pt-BR", "en"; nil = unknown: `corpusPackIds`).
+    public func packIdsFor(_ language: String?) -> [String] {
+        language.flatMap { corpusPackIdsByLanguage[PackTopic.primarySubtag($0)] } ?? corpusPackIds
     }
 }
 
