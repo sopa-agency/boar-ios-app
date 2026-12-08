@@ -1529,16 +1529,6 @@
         }
       }
     },
-    "Adds 50,000 Wikipedia article intros" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adiciona 50.000 introduções de artigos da Wikipédia"
-          }
-        }
-      }
-    },
     "Adjusted for this %@: %@." : {
       "localizations" : {
         "pt" : {
@@ -1735,6 +1725,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estilo de resposta: %@%@"
+          }
+        }
+      }
+    },
+    "Answer and search models, plus core Wikipedia collections." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelos de resposta e de busca, mais coleções básicas da Wikipédia."
           }
         }
       }
@@ -3756,16 +3756,6 @@
         }
       }
     },
-    "Core topics for everyday questions" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temas básicos para perguntas do dia a dia"
-          }
-        }
-      }
-    },
     "Cores" : {
       "localizations" : {
         "pt" : {
@@ -5066,12 +5056,22 @@
         }
       }
     },
-    "Essentials" : {
+    "Essential" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Essencial"
+          }
+        }
+      }
+    },
+    "Essential plus 50,000 Wikipedia articles, for broader questions." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Essencial mais 50 mil artigos da Wikipédia, para perguntas mais amplas."
           }
         }
       }

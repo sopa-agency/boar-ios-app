@@ -13,11 +13,11 @@ enum SetupPackage: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
     var tierId: String { self == .essential ? "full" : "encyclopedia" }
-    var title: String { self == .essential ? String(localized: "Essentials") : String(localized: "Encyclopedia") }
+    var title: String { self == .essential ? String(localized: "Essential") : String(localized: "Encyclopedia") }
     var body: String {
         self == .essential
-            ? String(localized: "Core topics for everyday questions")
-            : String(localized: "Adds 50,000 Wikipedia article intros")
+            ? String(localized: "Answer and search models, plus core Wikipedia collections.")
+            : String(localized: "Essential plus 50,000 Wikipedia articles, for broader questions.")
     }
 }
 
