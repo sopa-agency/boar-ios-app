@@ -80,18 +80,23 @@ public final class AssetStore: @unchecked Sendable {
     /// False in a build without network access (the offline variant).
     private let networkAllowed: Bool
     private let sessionConfiguration: URLSessionConfiguration
+    /// `inactivityTimeoutMs` in seconds; tests shorten it.
+    private let inactivitySeconds: TimeInterval
     private let log: @Sendable (String) -> Void
     private let lock = NSLock()
     private var activeDownloads: [String: CatalogAsset] = [:]
 
     public init(
         filesDir: URL, catalog: Catalog, networkAllowed: Bool = true,
-        sessionConfiguration: URLSessionConfiguration = .ephemeral, log: @escaping @Sendable (String) -> Void = { _ in }
+        sessionConfiguration: URLSessionConfiguration = .ephemeral,
+        inactivitySeconds: TimeInterval = TimeInterval(AssetStore.inactivityTimeoutMs / 1000),
+        log: @escaping @Sendable (String) -> Void = { _ in }
     ) {
         self.filesDir = filesDir
         self.catalog = catalog
         self.networkAllowed = networkAllowed
         self.sessionConfiguration = sessionConfiguration
+        self.inactivitySeconds = inactivitySeconds
         self.log = log
     }
 
@@ -204,7 +209,7 @@ public final class AssetStore: @unchecked Sendable {
             if resumeFrom > 0 { request.setValue("bytes=\(resumeFrom)-", forHTTPHeaderField: "Range") }
 
             let t = Transfer(asset: asset, dest: dest, resumeFrom: resumeFrom, hasher: hasher, log: log, onProgress: onProgress)
-            let outcome = try await t.run(request, configuration: sessionConfiguration)
+            let outcome = try await t.run(request, configuration: sessionConfiguration, inactivitySeconds: inactivitySeconds)
             if outcome == .restart, attempt == 0 {
                 // A mismatch on a resumed request means the partial bytes are of another file: start over from zero.
                 resumeFrom = 0
@@ -338,6 +343,9 @@ private final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     private var handle: FileHandle?
     private var failure: Error?
     private var restartRequested = false
+    /// The server answered (status and headers). A timeout before that is an unreachable host, which moves to the other
+    /// source (Kotlin: a connect or responseCode SocketTimeoutException is an IOException); after it, a stall that pauses.
+    private var responded = false
     private var lastReport = Date.distantPast
 
     private let stateLock = NSLock()
@@ -355,10 +363,10 @@ private final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Senda
         self.onProgress = onProgress
     }
 
-    func run(_ request: URLRequest, configuration base: URLSessionConfiguration) async throws -> Outcome {
+    func run(_ request: URLRequest, configuration base: URLSessionConfiguration, inactivitySeconds: TimeInterval) async throws -> Outcome {
         let config = base.copy() as! URLSessionConfiguration
         // timeoutIntervalForRequest restarts with every packet: it is the inactivity timeout.
-        config.timeoutIntervalForRequest = TimeInterval(AssetStore.inactivityTimeoutMs / 1000)
+        config.timeoutIntervalForRequest = inactivitySeconds
         config.timeoutIntervalForResource = 7 * 24 * 3600
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         let queue = OperationQueue()
@@ -389,6 +397,7 @@ private final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     // MARK: delegate
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse, completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void) {
+        responded = true
         do {
             try begin(response)
             completionHandler(restartRequested ? .cancel : .allow)
@@ -429,7 +438,7 @@ private final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Senda
         if restartRequested { cont.resume(returning: .restart); return }
         if cancelled { cont.resume(throwing: CancellationError()); return }
         if let error {
-            if (error as? URLError)?.code == .timedOut {
+            if (error as? URLError)?.code == .timedOut, responded {
                 cont.resume(throwing: AssetStore.DownloadError.paused(label: asset.label, bytesDone: done, idleSeconds: AssetStore.inactivityTimeoutMs / 1000))
             } else {
                 cont.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
