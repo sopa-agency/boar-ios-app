@@ -193,7 +193,10 @@ struct ModelsScreen: View {
                 listFooter
             }
             let folded = ordered.filter(folds)
-            if !folded.isEmpty { tooBigSection(folded, withFooter: false) }
+            if !folded.isEmpty {
+                // Apple's row follows the same filters as above (All and On This Device), unavailable or not.
+                tooBigSection(folded, withFooter: false, withApple: controller.filter == .all || controller.filter == .onPhone)
+            }
         }
 
         // Models Evaluation (android 9303731f, 2.1.0): under the models, the way into Evaluation and its Device Setup. Only
@@ -264,10 +267,10 @@ struct ModelsScreen: View {
     }
 
     /// "Too big for this iPhone (N)", closed, with Android's note under it: Download stays, at the user's own risk.
-    private func tooBigSection(_ folded: [CatalogAsset], withFooter: Bool = true) -> some View {
+    private func tooBigSection(_ folded: [CatalogAsset], withFooter: Bool = true, withApple: Bool = true) -> some View {
         Section {
             DisclosureGroup(isExpanded: $showBigger) {
-                if !apple.isAvailable { AppleModelRow(controller: controller, availability: apple) }
+                if withApple && !apple.isAvailable { AppleModelRow(controller: controller, availability: apple) }
                 ForEach(folded) { row($0) }
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
