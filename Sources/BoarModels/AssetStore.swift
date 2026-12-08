@@ -176,16 +176,27 @@ public final class AssetStore: @unchecked Sendable {
 
         lock.withLock { activeDownloads[asset.id] = asset }
         defer { lock.withLock { activeDownloads[asset.id] = nil } }
-        try await transfer(asset, dest: dest, onProgress: onProgress)
+        // BOAR's Hugging Face first, its GitHub release as the backup: a refusal or an unreachable host moves to the other
+        // copy, resuming the partial file (AssetStore.kt, DownloadSources).
+        let sources = asset.downloadSources
+        for (i, source) in sources.enumerated() {
+            do {
+                try await transfer(asset, source: source, dest: dest, onProgress: onProgress)
+                return
+            } catch {
+                if i == sources.count - 1 || !DownloadSources.tryNext(error) { throw error }
+                log("\(asset.id): \(error.localizedDescription); trying its other source")
+            }
+        }
     }
 
-    private func transfer(_ asset: CatalogAsset, dest: URL, onProgress: @escaping @Sendable (Progress) -> Void) async throws {
+    private func transfer(_ asset: CatalogAsset, source: String, dest: URL, onProgress: @escaping @Sendable (Progress) -> Void) async throws {
         var hasher = SHA256()
         var resumeFrom = Self.fileSize(dest) ?? 0
         if resumeFrom > 0 { try Self.hashInto(&hasher, dest, bytes: resumeFrom) { _ in } }
 
         for attempt in 0...1 {
-            guard let url = URL(string: asset.sourceUrl) else { throw DownloadError.noSource(label: asset.label) }
+            guard let url = URL(string: source) else { throw DownloadError.noSource(label: asset.label) }
             var request = URLRequest(url: url)
             request.setValue("BOAR-native", forHTTPHeaderField: "User-Agent")
             // A gzip'd body would make the byte counts and the hash differ from the file.

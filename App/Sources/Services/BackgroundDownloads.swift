@@ -75,7 +75,8 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     private func checkedDownload(_ asset: CatalogAsset, store: AssetStore, filesDir: URL, catalog: Catalog,
                                  onProgress: @escaping @Sendable (Progress) -> Void) async throws {
         if asset.sourceUrl.isEmpty { throw AssetStore.DownloadError.noSource(label: asset.label) }
-        guard let url = URL(string: asset.sourceUrl) else { throw AssetStore.DownloadError.noSource(label: asset.label) }
+        let urls = asset.downloadSources.compactMap(URL.init(string:))
+        guard !urls.isEmpty else { throw AssetStore.DownloadError.noSource(label: asset.label) }
         let dest = filesDir.appending(path: asset.filename)
         try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
         let partial = Self.size(dest) ?? 0
@@ -88,7 +89,21 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         if case .refused(let r) = check { throw AssetStore.DownloadError.storage(message: r.message, refused: r) }
 
         if partial != asset.sizeBytes {
-            try await transfer(asset, url: url, dest: dest, onProgress: onProgress)
+            // BOAR's Hugging Face first, its GitHub release as the backup (AssetStore.kt): a refusal or an unreachable host
+            // moves to the other copy, continuing the partial file with a Range request.
+            for (i, url) in urls.enumerated() {
+                do {
+                    if i > 0 {
+                        // Resume data belongs to the other host's request.
+                        try? FileManager.default.removeItem(at: AppPaths.resumeDir.appending(path: "\(asset.id).data"))
+                    }
+                    try await transfer(asset, url: url, dest: dest, onProgress: onProgress)
+                    break
+                } catch {
+                    if i == urls.count - 1 || !DownloadSources.tryNext(error) { throw error }
+                    Self.log.info("\(asset.id, privacy: .public): \(error.localizedDescription, privacy: .public); trying its other source")
+                }
+            }
         }
         guard Self.size(dest) == asset.sizeBytes else {
             throw AssetStore.DownloadError.paused(label: asset.label, bytesDone: Self.size(dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000)

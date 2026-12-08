@@ -83,6 +83,79 @@ import Testing
         }
     }
 
+    // MARK: a second source (AssetStoreTest.kt: BOAR's Hugging Face first, its GitHub release as the backup)
+
+    private func mirrored(_ env: Env, _ a: CatalogAsset) -> CatalogAsset {
+        var m = a
+        m.sourceUrl = "http://127.0.0.1:\(env.server.port)/hf/m.gguf"
+        m.fallbackUrl = "http://127.0.0.1:\(env.server.port)/gh/m.gguf"
+        return m
+    }
+
+    @Test func aRateLimitedFirstSourceFallsBackToTheOtherCopyWhichIsVerifiedTheSame() async throws {
+        let env = try Env(); defer { env.finish() }
+        env.server.refuse("/hf/m.gguf", 429)
+        let a = mirrored(env, env.asset()); let s = env.store(a)
+        try await s.download(a)
+        #expect(env.server.paths == ["/hf/m.gguf", "/gh/m.gguf"])
+        #expect(try Data(contentsOf: s.fileURL(of: a)) == Data(Self.payload))
+        #expect(s.status(a).checksumOk == true)
+    }
+
+    @Test func aPartialFileFromTheFirstSourceResumesFromTheOtherOne() async throws {
+        let env = try Env(); defer { env.finish() }
+        env.server.refuse("/hf/m.gguf", 503)
+        let a = mirrored(env, env.asset()); let s = env.store(a)
+        try env.writePartial(s, a, Array(Self.payload.prefix(1_000_000)))
+        try await s.download(a)
+        #expect(env.server.requests == ["bytes=1000000-", "bytes=1000000-"])
+        #expect(try Data(contentsOf: s.fileURL(of: a)) == Data(Self.payload))
+    }
+
+    @Test func theFirstSourceAnsweringWellNeverTouchesTheOther() async throws {
+        let env = try Env(); defer { env.finish() }
+        let a = mirrored(env, env.asset())
+        try await env.store(a).download(a)
+        #expect(env.server.paths == ["/hf/m.gguf"])
+    }
+
+    @Test func aWrongFileIsNotFetchedAgainFromTheOtherSource() async throws {
+        let env = try Env(); defer { env.finish() }
+        let a = mirrored(env, env.asset(digest: String(repeating: "0", count: 64)))
+        do {
+            try await env.store(a).download(a)
+            Issue.record("expected checksum")
+        } catch let e as AssetStore.DownloadError {
+            #expect(e == .checksum(label: "Test model"))
+        }
+        #expect(env.server.paths == ["/hf/m.gguf"])
+    }
+
+    @Test func bothSourcesRefusingReportsTheOthersAnswer() async throws {
+        let env = try Env(); defer { env.finish() }
+        env.server.refuse("/hf/m.gguf", 429)
+        env.server.refuse("/gh/m.gguf", 404)
+        let a = mirrored(env, env.asset())
+        do {
+            try await env.store(a).download(a)
+            Issue.record("expected http")
+        } catch let e as AssetStore.DownloadError {
+            #expect(e == .http(label: "Test model", code: 404))
+        }
+    }
+
+    @Test func downloadSourcesSkipABlankOrRepeatedFallback() {
+        var a = CatalogAsset(id: "m", kind: .llm, label: "M", filename: "models/m.gguf", sizeBytes: 1, sha256: "",
+                             sourceUrl: "https://a/m", license: "", description: "", required: false)
+        #expect(a.downloadSources == ["https://a/m"])
+        a.fallbackUrl = "  "
+        #expect(a.downloadSources == ["https://a/m"])
+        a.fallbackUrl = "https://a/m"
+        #expect(a.downloadSources == ["https://a/m"])
+        a.fallbackUrl = "https://b/m"
+        #expect(a.downloadSources == ["https://a/m", "https://b/m"])
+    }
+
     @Test func restartsFromZeroWhenAResumedPartialIsOfAnotherFile() async throws {
         let env = try Env(); defer { env.finish() }
         // The ranged answer claims another total: the partial bytes belong to a different file, so the store starts over.
