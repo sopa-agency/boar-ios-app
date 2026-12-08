@@ -171,6 +171,8 @@ final class EvalRunner: Sendable {
                                                      uniquingKeysWith: { _, last in last }),  // a topic named twice: Kotlin's toMap()
                            passes: passes.map(\.key), source: info.source, requestId: info.requestId, tweaks: info.tweaks)
         store.writeMeta(meta)
+        // What the run ran on (RunManifest): the indexer compares only runs that match, and the conditions travel with the rows.
+        writeManifest(runId, configs: configs, styles: passes.map(\.key), sets: queries.map(\.setVersion), searchedKnowledgeBase: true)
         onStart(runId)
         say("[EVAL] run \(runId): \(configs.map(\.id).joined(separator: ", ")) × \(perConfig) answers" + (plan.map { " (preset \($0.preset.name))" } ?? ""))
         // As the app does when it opens (BoarServices.warmUpSearch): the first question's search doesn't build the
@@ -194,6 +196,7 @@ final class EvalRunner: Sendable {
                     if stopRequested.value { break configLoop }
                     let runStyle = pass.style
                     let maxTokens = AppSettings.autoMaxTokens(personalityId: runStyle)
+                    let startReading = await Self.screenAndHeat()
                     onProgress(Progress(configIndex: ci, configCount: configs.count, queryIndex: qi, queryCount: perConfig, config: config, query: q))
                     qi += 1
                     let run = Self.object([("runId", .string(runId)), ("configs", JSONValue(strings: configs.map(\.id))),
@@ -258,6 +261,7 @@ final class EvalRunner: Sendable {
                         }
                     }
                     if let ids = labs.ids { extra.append(("labsOn", JSONValue(strings: ids))) }
+                    extra += await Self.validityFields(startReading)
                     let checked = Self.withCheck(Self.adding(extra, to: row), q)
                     rows.append(checked)
                     try? Data(rows.map { $0.jsonString + "\n" }.joined().utf8).write(to: rowsFile, options: .atomic)
@@ -287,6 +291,64 @@ final class EvalRunner: Sendable {
         meta.finishedAt = Self.nowMs()
         store.writeMeta(meta)
         return RunResult(runId: runId, rows: rows, file: rowsFile, stopped: stopped, scorecard: card)
+    }
+
+    /// The screen and heat now, for a row's validity (android `screenAndHeat`). The heat on Android's scale: nominal 0, fair 1,
+    /// serious (the phone slows down) 3, critical 4.
+    @MainActor
+    static func screenAndHeat() -> (screenOn: Bool?, thermal: Int?) {
+        let heat: Int = switch ProcessInfo.processInfo.thermalState {
+        case .nominal: 0
+        case .fair: 1
+        case .serious: 3
+        case .critical: 4
+        @unknown default: 0
+        }
+        return (Platform.screenOn, heat)
+    }
+
+    /// The row's screen and heat (the worse of the start's and now's) and whether its timing counts (RowValidity).
+    @MainActor
+    static func validityFields(_ start: (screenOn: Bool?, thermal: Int?)) -> [(String, JSONValue?)] {
+        let r = RowValidity.worst(start, screenAndHeat())
+        return [("screenOn", r.screenOn.map { JSONValue.bool($0) }),
+                ("thermalStatus", r.thermal.map { JSONValue($0) }),
+                ("timingValid", .bool(RowValidity.timingValid(screenOn: r.screenOn, thermalStatus: r.thermal))),
+                ("timingInvalidReason", RowValidity.reason(screenOn: r.screenOn, thermalStatus: r.thermal).map { JSONValue.string($0) })]
+    }
+
+    /// `<runId>.manifest.json` beside the rows: the build, the device, the models and packs (catalog hashes; others by size).
+    /// Only the packs the search opened are listed.
+    private func writeManifest(_ runId: String, configs: [EvalConfig], styles: [String], sets: [String], searchedKnowledgeBase: Bool) {
+        let catalog = services.catalog
+        func item(_ id: String, _ url: URL, sha: String?) -> RunManifest.Item {
+            let size = (try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))[.size] as? Int64) ?? nil
+            return RunManifest.Item(id: id, file: url.lastPathComponent, sizeBytes: size, sha256: sha)
+        }
+        let models: [RunManifest.Item] = configs.compactMap { c in
+            guard case .model(let id, _) = c, let a = catalog.byId(id), services.isInstalled(a) else { return nil }
+            return item(id, services.fileOf(a), sha: a.sha256)
+        }
+        let packs = services.packs.open(catalog: catalog).map { p -> RunManifest.Item in
+            let byCatalog = catalog.corpusCatalog.first { $0.id == p.id }
+            let file = byCatalog.map { services.fileOf($0) } ?? services.filesDir.appending(path: "corpus/\(p.id.dropFirst("local-".count)).sqlite")
+            return item(p.id, file, sha: byCatalog?.sha256)
+        }
+        let search = catalog.models.first { $0.kind == .embedding && services.isInstalled($0) }
+        let device = Self.machine
+        RunManifest(runId: runId, kind: RunManifest.phone, createdAt: Self.nowMs(), appVersion: appVersion, buildCommit: nil,
+                    device: device, totalRamBytes: services.totalRamBytes, models: models, packs: packs,
+                    searchModel: search.map { item("search", services.fileOf($0), sha: $0.sha256) }, knowledgeBase: searchedKnowledgeBase,
+                    styles: styles, creativity: AnswerTemperature.levelInUse.id, temperature: AnswerTemperature.current,
+                    questionSets: Array(Set(sets)).sorted()).write(to: evalDir)
+    }
+
+    private static var machine: String {
+        var info = utsname()
+        uname(&info)
+        let id = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"]
+            ?? withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        return "Apple \(id)"
     }
 
     private func answerRow(_ s: LlamaSession, runId: String, config: EvalConfig, modelId: String, q: EvalQuery, personalityId: String,

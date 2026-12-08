@@ -36,9 +36,13 @@ public enum AnswerTemperature {
         private var level = AnswerTemperature.default
         init() {}
         var current: Float { lock.withLock { level.temperature } }
+        var inUse: Level { lock.withLock { level } }
         func use(_ id: String?) { lock.withLock { level = Level.of(id) } }
     }
     static let shared = Store()
+
+    /// The level in use (an evaluation's manifest names it).
+    public static var levelInUse: Level { shared.inUse }
 
     /// The temperature the next answer samples at.
     public static var current: Float { shared.current }

@@ -41,6 +41,16 @@ enum Platform {
         #endif
     }
 
+    /// Whether the screen is showing BOAR: false when the phone is locked or BOAR is in the background (the app is then
+    /// `.background`); nil on the Mac, which has no lock screen to wait behind. Read for every evaluation row (RowValidity).
+    static var screenOn: Bool? {
+        #if canImport(UIKit)
+        UIApplication.shared.applicationState != .background
+        #else
+        nil
+        #endif
+    }
+
     #if os(macOS)
     private static var awake: NSObjectProtocol?
     #endif
