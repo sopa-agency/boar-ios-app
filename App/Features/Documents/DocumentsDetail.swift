@@ -124,9 +124,11 @@ struct PackDetail: View {
     let pack: CatalogAsset
     let controller: ModelsController
     @State private var confirmRemove = false
+    @State private var showingLicences = false
 
     private var row: ModelsController.Row { controller.rows[pack.id] ?? .init() }
     private var present: Bool { controller.isPresent(pack) }
+    private var outdated: Bool { present && controller.outdated.contains(pack.id) }
 
     var body: some View {
         Form {
@@ -141,8 +143,10 @@ struct PackDetail: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: pack.friendlyName)
                             .font(.title2.bold())
-                        Text(verbatim: pack.plainPurpose)
-                            .foregroundStyle(.secondary)
+                        if let language = pack.languageChip {
+                            Text(verbatim: language)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .padding(.vertical, 4)
@@ -163,12 +167,14 @@ struct PackDetail: View {
                 LabeledContent("Size", value: pack.sizeBytes.formatted(.byteCount(style: .file)))
                 LabeledContent("License", value: pack.license)
             } footer: {
-                Text(verbatim: pack.description)
+                Text(verbatim: pack.packDescription)
             }
 
             Section {
                 if row.downloading {
                     Button("Cancel Download", role: .cancel) { controller.cancelDownload(pack) }
+                } else if outdated && !row.indexing {
+                    Button("Update available · \(FeatureFormat.megabytes(pack.sizeBytes))", icon: Symbols.download) { controller.download(pack) }
                 } else if !present {
                     Button("Download (\(FeatureFormat.megabytes(pack.sizeBytes)))", icon: Symbols.download) {
                         controller.download(pack)
@@ -179,8 +185,12 @@ struct PackDetail: View {
                     Text("BOAR needs this part of the library.")
                         .foregroundStyle(.secondary)
                 }
+                if present && !row.downloading {
+                    Button("Licence and sources") { showingLicences = true }
+                }
             }
         }
+        .sheet(isPresented: $showingLicences) { LicencesSheet(services: controller.services, focus: pack.id) }
         .confirmationDialog("Delete \(pack.friendlyName)?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { controller.remove(pack) }
         } message: {

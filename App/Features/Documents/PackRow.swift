@@ -6,10 +6,14 @@ import SwiftUI
 struct PackRow: View {
     let pack: CatalogAsset
     let controller: ModelsController
+    /// An installed pack's "Licence and sources" (licence audit, Dec 5): opens that pack's notice, sources and licence links.
+    var onLicence: ((String) -> Void)?
     @State private var confirmRemove = false
 
     private var row: ModelsController.Row { controller.rows[pack.id] ?? .init() }
     private var present: Bool { controller.isPresent(pack) }
+    /// On the phone but not the catalog's edition or hash: Update (the old one works until the update is in).
+    private var outdated: Bool { present && controller.outdated.contains(pack.id) }
 
     var body: some View {
         HStack {
@@ -19,6 +23,25 @@ struct PackRow: View {
                     subtitle
                         .font(.subheadline)
                         .monospacedDigit()
+                    // A pack's description in the app's language, cut at 120 characters with "… more" (adam, Dec 7).
+                    PackDescriptionText(asset: pack)
+                        .font(.boar("ui.caption"))
+                        .foregroundStyle(.boar(.secondary))
+                    if present, !row.downloading, let onLicence {
+                        Button { onLicence(pack.id) } label: {
+                            HStack(spacing: 4) {
+                                Text("Licence and sources")
+                                Image(systemName: "chevron.right").imageScale(.small)
+                            }
+                            .font(.boar("ui.caption").bold())
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                    if outdated, !row.downloading, !row.indexing {
+                        Button("Update available · \(FeatureFormat.megabytes(pack.sizeBytes))", icon: Symbols.download, action: download)
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                    }
                 }
             } icon: {
                 Image(icon: Symbols.pack)
@@ -54,7 +77,8 @@ struct PackRow: View {
                 .foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
-            Text(verbatim: "\(pack.plainPurpose) · \(FeatureFormat.megabytes(pack.sizeBytes))")
+            // "EN · 405 MB": the pack's language as a tag, then its size (android's card: kind, language, size, licence).
+            Text(verbatim: [pack.languageChip, FeatureFormat.megabytes(pack.sizeBytes)].compactMap { $0 }.joined(separator: " · "))
                 .foregroundStyle(.secondary)
         }
     }

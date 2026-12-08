@@ -26,6 +26,8 @@ final class ModelsController {
 
     private(set) var items: [CatalogAsset] = []
     private(set) var present: Set<String> = []
+    /// The ids on the phone that aren't the catalog's edition or hash: they work, and Knowledge offers Update.
+    private(set) var outdated: Set<String> = []
     private(set) var rows: [String: Row] = [:]
     private(set) var activeLlm: String?
     private(set) var activating: String?
@@ -40,6 +42,10 @@ final class ModelsController {
     var filter: ModelOrder.Filter = .all {
         didSet { services.settings.modelFilter = filter == .all ? nil : filter.rawValue }
     }
+    /// Knowledge's language filter (All / PT / EN) and the topics picked after it (several at once; none = All), kept while the
+    /// app runs (android rememberSaveable).
+    var packLanguage: PackLanguage.Filter = .all
+    var packTopics: Set<String> = []
     /// A short confirmation ("Qwen3 4B is answering now").
     var toast: String?
 
@@ -92,6 +98,30 @@ final class ModelsController {
     }
 
     var knowledgePacks: [CatalogAsset] { items.filter { $0.kind == .corpus } }
+    /// The packs after the language filter, the topics left in them, the topics still picked (a topic the language emptied
+    /// drops out; none left shows everything) and the packs to list (android KnowledgePacks).
+    var packsByLanguage: [CatalogAsset] { PackLanguage.apply(knowledgePacks, packLanguage) }
+    var packTopicKeys: [String] { PackTopic.keys(packsByLanguage) }
+    var shownPackTopics: Set<String> { packTopics.intersection(packTopicKeys) }
+    var visiblePacks: [CatalogAsset] { PackTopic.filter(packsByLanguage, topics: shownPackTopics) }
+
+    /// A topic chip's text: the encyclopedia, else the title of the topic's pack in the app's language (first one otherwise).
+    func packTopicTitle(_ key: String) -> String {
+        if key == PackTopic.general { return String(localized: "Encyclopedia") }
+        let group = packsByLanguage.filter { PackTopic.key($0.id) == key }
+        let appLanguage = PackTopic.packLanguage(Bundle.main.preferredLocalizations.first)
+        guard let pack = group.first(where: { $0.language == appLanguage }) ?? group.first else { return key }
+        return PackTopic.shortTitle(pack.packLabel)
+    }
+
+    /// A tap on a topic chip turns it on or off; the leading All chip (nil) clears them.
+    func togglePackTopic(_ key: String?) {
+        guard let key else { return packTopics = [] }
+        var shown = shownPackTopics
+        if shown.contains(key) { shown.remove(key) } else { shown.insert(key) }
+        packTopics = shown
+    }
+
     var embeddingModel: CatalogAsset? { services.catalog.models.first { $0.kind == .embedding } }
 
     func isPresent(_ a: CatalogAsset) -> Bool { present.contains(a.id) }
@@ -105,7 +135,9 @@ final class ModelsController {
         Task {
             let scan = try? await services.background { s in
                 let all = s.catalog.models
-                let onDisk = Set(all.filter { s.assets.status($0).present }.map(\.id))
+                let statuses = all.map { s.assets.status($0) }
+                let onDisk = Set(statuses.filter(\.present).map(\.asset.id))
+                let stale = Set(statuses.filter(\.outdated).map(\.asset.id))
                 // Models from before these times were kept: the file's date stands in for when it was added, once it's
                 // complete (a download in progress isn't added yet).
                 var added = s.settings.modelTimes(AppSettings.modelAdded)
@@ -114,10 +146,11 @@ final class ModelsController {
                     if let date { added[a.id] = Int64(date.timeIntervalSince1970 * 1000) }
                 }
                 let times = (lastUsed: s.settings.modelTimes(AppSettings.modelLastUsed), added: added, mine: Set(s.discovered().map(\.id)))
-                return (all, onDisk, s.backend == .apple ? nil : s.activeModel()?.id, times)
+                return (all, onDisk, s.backend == .apple ? nil : s.activeModel()?.id, times, stale)
             }
-            guard let (all, onDisk, active, times) = scan, token == refreshToken else { return }
+            guard let (all, onDisk, active, times, stale) = scan, token == refreshToken else { return }
             present = onDisk
+            outdated = stale
             lastUsed = times.lastUsed
             added = times.added
             mine = times.mine
@@ -141,6 +174,8 @@ final class ModelsController {
 
     func download(_ a: CatalogAsset) {
         if rows[a.id]?.downloading == true { return }
+        // An update of a pack in use: it isn't a new pack, and cancelling keeps the one in use.
+        let wasOutdated = outdated.contains(a.id)
         rows[a.id] = Row(downloading: true)
         let services = services
         let throttle = Throttle(interval: 0.25)
@@ -164,11 +199,15 @@ final class ModelsController {
                 refresh()
                 if a.kind == .corpus && a.format != "sqlite-pack" { await index(a) }
                 if a.kind == .corpus { services.reloadPacks() }
+                // Boar Avatars: iOS counts the packs on the phone when BOAR opens (Vault.onOpen), so an update isn't a new pack
+                // and needs no exception here (android skips its addedPacks credit for one).
                 onModelChanged?()
             } catch is CancellationError {
-                // Cancelled by the user: the partial file and its resume data go too, so nothing is left half-downloaded.
-                services.assets.delete(a)
+                // Cancelled by the user: the partial file and its resume data go too, so nothing is left half-downloaded; an
+                // update's partial bytes only, the pack in use stays.
+                if wasOutdated { services.assets.discardPartial(a) } else { services.assets.delete(a) }
                 try? FileManager.default.removeItem(at: AppPaths.resumeDir.appending(path: "\(a.id).data"))
+                // The row as the disk now is: a cancelled update leaves the pack installed (and outdated: `refresh()` below).
                 rows[a.id] = Row()
             } catch {
                 rows[a.id] = Row(error: DownloadErrorText.message(error))
