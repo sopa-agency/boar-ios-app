@@ -44,7 +44,7 @@ final class ModelsController {
     }
     /// Knowledge's language filter (All / PT / EN) and the topics picked after it (several at once; none = All), kept while the
     /// app runs (android rememberSaveable).
-    var packLanguage: PackLanguage.Filter = .all
+    var packLanguage: PackLanguage.Filter = .en
     var packTopics: Set<String> = []
     /// A short confirmation ("Qwen3 4B is answering now").
     var toast: String?
@@ -77,6 +77,8 @@ final class ModelsController {
         self.services = services
         sort = services.settings.modelSort.flatMap(ModelOrder.Sort.init) ?? .smart
         filter = services.settings.modelFilter.flatMap(ModelOrder.Filter.init) ?? .all
+        // Starts on the app's language, not All (adam, Dec 8).
+        packLanguage = PackLanguage.defaultFor(services.settings.languageId ?? Locale.preferredLanguages.first)
         refresh()
     }
 

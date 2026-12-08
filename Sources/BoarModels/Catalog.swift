@@ -26,7 +26,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     }
 
     public var defaultAnswerModel: CatalogAsset { answerModels.first { $0.answerTier == .default }! }
-    public var compactAnswerModel: CatalogAsset { answerModels.first { $0.answerTier == .compact }! }
+    public var compactAnswerModel: CatalogAsset { answerModels.first { $0.answerTier == .compact && $0.language == nil }! }
     public var requiredModels: [CatalogAsset] { models.filter(\.required) + [defaultAnswerModel] }
     public var corpusCatalog: [CatalogAsset] { models.filter { $0.kind == .corpus } }
 

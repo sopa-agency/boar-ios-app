@@ -3,7 +3,8 @@ import BoarModels
 import SwiftUI
 
 /// The answer models as a short list a lay user scans at a glance: the one in use, the others already on this iPhone
-/// (tap to switch), the ones to download, and the ones too big for this iPhone tucked away; then the storage BOAR uses.
+/// (tap to switch), the ones to download, and the ones too big for this iPhone folded away (closed, at the end; android
+/// Dec 3); then the storage BOAR uses.
 /// Knowledge packs live on the Documents screen; Hugging Face search is the toolbar's one action.
 struct ModelsScreen: View {
     @Environment(AppModel.self) private var model
@@ -11,6 +12,9 @@ struct ModelsScreen: View {
 
     @State private var detail: String?
     @State private var showBigger = false
+    /// The models whose download started while this screen was open: they stay where they are, so a download that fails keeps
+    /// its error and Retry in view instead of folding away (android 5d64c4d1).
+    @State private var pinned: Set<String> = []
     @State private var usedBytes: Int64?
     @State private var freeBytes: Int64?
     @State private var apple = AppleModelAvailability.current
@@ -36,8 +40,16 @@ struct ModelsScreen: View {
     }
     private var orderKey: String { "\(controller.sort.rawValue)|\(controller.filter.rawValue)|\(catalogModels.count)" }
     private var notOnPhone: [CatalogAsset] { models.filter { !controller.isPresent($0) } }
-    private var available: [CatalogAsset] { notOnPhone.filter { fit($0) != .red } }
-    private var tooBig: [CatalogAsset] { notOnPhone.filter { fit($0) == .red } }
+    private var downloading: Set<String> { Set(controller.rows.filter(\.value.downloading).keys) }
+    /// Too big for this phone (adam, Dec 3: "hide those models high memory so user even dont try"): folded at the end of the
+    /// answer models, closed, so nobody tries one by accident. One already on the phone, active or downloading stays, and so
+    /// does one pinned above (`SetupModel.tooBigForPhone`).
+    private func folds(_ a: CatalogAsset) -> Bool {
+        SetupModel.tooBigForPhone(a, totalRamBytes: controller.totalRamBytes) && a.id != controller.activeLlm
+            && !controller.isPresent(a) && controller.rows[a.id]?.downloading != true && !pinned.contains(a.id)
+    }
+    private var available: [CatalogAsset] { notOnPhone.filter { !folds($0) } }
+    private var tooBig: [CatalogAsset] { notOnPhone.filter(folds) }
 
     var body: some View {
         Group {
@@ -87,6 +99,7 @@ struct ModelsScreen: View {
         #endif
         }
         .onAppear(perform: controller.refresh)
+        .onChange(of: downloading, initial: true) { pinned.formUnion(downloading) }
         .onChange(of: orderKey, initial: true) {
             order = ModelOrder.apply(catalogModels, sort: controller.sort, filter: controller.filter, facts: controller.orderFacts).map(\.id)
         }
@@ -173,12 +186,14 @@ struct ModelsScreen: View {
                     Text("No models here. Pick All to see every model.")
                         .foregroundStyle(.secondary)
                 }
-                ForEach(ordered) { row($0) }
+                ForEach(ordered.filter { !folds($0) }) { row($0) }
             } header: {
                 Text("\(Self.title(controller.sort)) · \(Self.title(controller.filter))")
             } footer: {
                 listFooter
             }
+            let folded = ordered.filter(folds)
+            if !folded.isEmpty { tooBigSection(folded, withFooter: false) }
         }
 
         // Models Evaluation (android 9303731f, 2.1.0): under the models, the way into Evaluation and its Device Setup. Only
@@ -235,17 +250,38 @@ struct ModelsScreen: View {
             }
         }
 
-        if !tooBig.isEmpty || !apple.isAvailable {
+        if !tooBig.isEmpty {
+            tooBigSection(tooBig)
+        } else if !apple.isAvailable {
             Section {
                 DisclosureGroup("Needs More Memory", isExpanded: $showBigger) {
-                    if !apple.isAvailable { AppleModelRow(controller: controller, availability: apple) }
-                    ForEach(tooBig) { row($0) }
+                    AppleModelRow(controller: controller, availability: apple)
                 }
             } footer: {
                 listFooter
             }
         }
+    }
 
+    /// "Too big for this iPhone (N)", closed, with Android's note under it: Download stays, at the user's own risk.
+    private func tooBigSection(_ folded: [CatalogAsset], withFooter: Bool = true) -> some View {
+        Section {
+            DisclosureGroup(isExpanded: $showBigger) {
+                if !apple.isAvailable { AppleModelRow(controller: controller, availability: apple) }
+                ForEach(folded) { row($0) }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Too big for this \(Platform.deviceNoun) (\(folded.count))")
+                        .font(.headline)
+                    Text("At your own risk: each needs more than half of this \(Platform.deviceNoun)'s memory, so answers are very slow and \(Platform.systemName) may close BOAR.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } footer: {
+            if withFooter { listFooter }
+        }
     }
 
     #if os(macOS)

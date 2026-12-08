@@ -12,7 +12,7 @@ struct ModelStep: View {
 
     private var compactRecommended: Bool {
         guard let rec = flow.recommendedId.flatMap({ id in flow.models.first { $0.id == id } }) else { return false }
-        return flow.isCompact(rec)
+        return SetupModel.compactForMemory(rec)
     }
 
     var body: some View {

@@ -83,6 +83,27 @@
       }
     },
     {
+      "id": "lfm3-1.7b-br-q4km",
+      "kind": "llm",
+      "label": "LFM3-1.7B-BR (Q4_K_M)",
+      "displayName": "LFM3 1.7B BR",
+      "language": "pt",
+      "filename": "models/lfm3-1.7b-br-q4km.gguf",
+      "sizeBytes": 1115637248,
+      "sha256": "2e86af586d6b5a93eb243bcab697db062d586084c08d9cff2181eeef51b5f9a6",
+      "sourceUrl": "https://huggingface.co/bartowski/fabriciocarraro_LFM3-1.7B-BR-GGUF/resolve/e2a494a9adc4e91c90327f7004e8946dc8e0ed2c/fabriciocarraro_LFM3-1.7B-BR-Q4_K_M.gguf",
+      "license": "LFM Open License v1.0",
+      "description": "1.7B tuned for Brazilian Portuguese: the answer model for questions in Portuguese, light and quick. LFM3-1.7B-BR by Fabrício Carraro, from Liquid AI's LFM3-1.7B, LFM Open License v1.0; Q4_K_M quantization by bartowski, made with llama.cpp.",
+      "required": false,
+      "answerTier": "compact",
+      "capabilities": {
+        "roles": [
+          "fast"
+        ],
+        "usesChatTemplate": true
+      }
+    },
+    {
       "id": "qwen2.5-1.5b-instruct-q4km",
       "kind": "llm",
       "label": "Qwen2.5-1.5B-Instruct (Q4_K_M)",
