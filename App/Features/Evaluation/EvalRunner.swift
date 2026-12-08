@@ -338,7 +338,9 @@ final class EvalRunner: Sendable {
         let device = Self.machine
         RunManifest(runId: runId, kind: RunManifest.phone, createdAt: Self.nowMs(), appVersion: appVersion, buildCommit: nil,
                     device: device, totalRamBytes: services.totalRamBytes, models: models, packs: packs,
-                    searchModel: search.map { item("search", services.fileOf($0), sha: $0.sha256) }, knowledgeBase: searchedKnowledgeBase,
+                    searchModel: search.map { item("search", services.fileOf($0), sha: $0.sha256) },
+                    // No search model, no search: the run answered without the knowledge base (Kotlin: `retrieval?.search?.knowledgeBase ?: false`).
+                    knowledgeBase: searchedKnowledgeBase && search != nil,
                     styles: styles, creativity: AnswerTemperature.levelInUse.id, temperature: AnswerTemperature.current,
                     questionSets: Array(Set(sets)).sorted()).write(to: evalDir)
     }

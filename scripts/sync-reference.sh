@@ -17,8 +17,10 @@ git -C "$APP" -c core.autocrlf=false archive "$SHA" android-native/engine/src/ma
 rm -rf "$ROOT/.ref/android-native/engine/src/test/resources"
 mkdir -p "$ROOT/Fixtures/vault"
 printf '%s\n' "$ROSTER" > "$ROOT/Fixtures/vault/truffles.json"
+# vault-themes.json back first: export-theme-tokens.py reads it for the derived themes.
+mkdir -p "$ROOT/Fixtures/golden/theme"
+if [ -s "$KEEP" ]; then cp "$KEEP" "$ROOT/Fixtures/golden/theme/vault-themes.json"; fi; rm -f "$KEEP"
 # The theme golden isn't one of Android's: it's exported from the Kotlin theme just extracted (the rm above took it).
 python3 "$ROOT/scripts/export-theme-tokens.py"
-if [ -s "$KEEP" ]; then cp "$KEEP" "$ROOT/Fixtures/golden/theme/vault-themes.json"; fi; rm -f "$KEEP"
 echo "if the Android themes changed, run scripts/export-vault-themes.sh to refresh Fixtures/golden/theme/vault-themes.json"
 echo "$SHA" > "$ROOT/Fixtures/SOURCE_SHA"; echo "synced $REF = $SHA"
