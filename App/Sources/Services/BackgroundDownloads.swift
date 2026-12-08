@@ -227,13 +227,17 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
             let paused = AssetStore.DownloadError.paused(label: job.asset.label, bytesDone: Self.size(job.dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000)
             if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled {
                 c.resume(throwing: CancellationError())
+            } else if keptResumeData {
+                // Mid-file: the bytes so far wait in this host's resume data, which only this host's request can continue,
+                // so it pauses (Retry resumes) instead of starting the other source over. Android keeps its partial file.
+                // Checked before the no-answer case: a resumed request that never gets an answer hands its resume data back,
+                // and moving on would delete it.
+                c.resume(throwing: paused)
             } else if task.response == nil {
                 // The server never answered (a timeout or a failed connect): an unreachable host, so the other source is
                 // tried (Kotlin: connect and responseCode failures are IOExceptions, DownloadSources moves on).
                 c.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
-            } else if (ns.domain == NSURLErrorDomain && ns.code == NSURLErrorTimedOut) || keptResumeData {
-                // Mid-file: the bytes so far wait in this host's resume data, which only this host's request can continue,
-                // so it pauses (Retry resumes) instead of starting the other source over. Android keeps its partial file.
+            } else if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorTimedOut {
                 c.resume(throwing: paused)
             } else {
                 c.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
