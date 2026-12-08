@@ -373,6 +373,19 @@ public final class KnowledgeBase: Sendable {
         return ids.compactMap { byId[$0] }
     }
 
+    /// The stored embeddings of these passages, for those that have one (the passage rerank, PassageRerank).
+    public func embeddings(_ chunkIds: [String]) throws -> [String: [Float]] {
+        var seen = Set<String>(), ids: [String] = []
+        for i in chunkIds where seen.insert(i).inserted { ids.append(i) }
+        if ids.isEmpty { return [:] }
+        var out: [String: [Float]] = [:]
+        for (id, v) in try db.query(
+            "SELECT chunk_id, embedding FROM chunk_embeddings WHERE chunk_id IN (\(ids.map { _ in "?" }.joined(separator: ",")))",
+            args: ids.map { SqlValue.text($0) }, map: { ($0.string(0)!, Self.fromBlob($0.blob(1)!)) }
+        ) { out[id] = v }
+        return out
+    }
+
     /// The parts of `docIds` (one file's documents), closest to `queryVec` first, with no similarity floor: the question
     /// named the file.
     public func rankWithin(_ docIds: [String], queryVec: [Float], limit: Int) throws -> [Chunk] {

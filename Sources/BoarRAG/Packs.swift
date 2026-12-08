@@ -69,6 +69,19 @@ public enum Packs {
         public var semantic: [Chunk]
     }
 
+    /// A format-1 pack's stored int8 vectors of these passages (chunks.id), for those that have one.
+    public static func format1Vectors(_ db: any SqlDatabase, _ ids: [Int64]) throws -> [Int64: Data] {
+        var seen = Set<Int64>(), distinct: [Int64] = []
+        for i in ids where seen.insert(i).inserted { distinct.append(i) }
+        if distinct.isEmpty { return [:] }
+        var out: [Int64: Data] = [:]
+        for (id, v) in try db.query(
+            "SELECT id, vec FROM chunks WHERE id IN (\(distinct.map { _ in "?" }.joined(separator: ",")))",
+            args: distinct.map { SqlValue.integer($0) }, map: { ($0.long(0), $0.blob(1)!) }
+        ) { out[id] = v }
+        return out
+    }
+
     /// Lexical and semantic candidates from one format-1 pack, scored like the built-in knowledge base's; `minSimilarity`
     /// floors the semantic ones.
     public static func searchFormat1(

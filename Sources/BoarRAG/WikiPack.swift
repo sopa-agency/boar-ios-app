@@ -26,6 +26,8 @@ public final class WikiPack: @unchecked Sendable {
     /// Articles in the pack: the named-title gate scales with it.
     public let articleCount: Int64
     private let hasLeadVecs: Bool
+    /// The pack stores a vector for every passage (chunk_vecs, the builder's --chunk-vecs).
+    private let hasChunkVecs: Bool
 
     private let lock = NSRecursiveLock()
     private var _tuning = PackTuning()
@@ -51,11 +53,12 @@ public final class WikiPack: @unchecked Sendable {
 
     private init(
         db: any SqlDatabase, zstd: any Zstd, meta: [String: String], nIndexed: Double, hasRedirects: Bool, hasDf: Bool, hasMeta: Bool,
-        topicSources: [PackSource], wikiSource: PackSource, articleCount: Int64, hasLeadVecs: Bool
+        topicSources: [PackSource], wikiSource: PackSource, articleCount: Int64, hasLeadVecs: Bool, hasChunkVecs: Bool
     ) {
         self.db = db; self.zstd = zstd; self.meta = meta; self.nIndexed = nIndexed
         self.hasRedirects = hasRedirects; self.hasDf = hasDf; self.hasMeta = hasMeta; self.topicSources = topicSources
         self.wikiSource = wikiSource; self.articleCount = articleCount; self.hasLeadVecs = hasLeadVecs
+        self.hasChunkVecs = hasChunkVecs
     }
 
     public var tuning: PackTuning {
@@ -679,6 +682,29 @@ public final class WikiPack: @unchecked Sendable {
         return out
     }
 
+    /// The pack stores a vector for each passage (chunk_vecs) made by the search model with this GGUF SHA-256 (its
+    /// meta.embeddingModelSha256): then those vectors can be compared with a question that model embedded.
+    public func hasChunkVectorsFrom(_ searchModelSha256: String?) -> Bool {
+        guard hasChunkVecs, let sha = searchModelSha256, !sha.isEmpty else { return false }
+        return meta["embeddingModelSha256"] == sha
+    }
+
+    /// The stored int8 vectors of these passages (chunks.id), for those that have one. Primary-key reads: 24 cost about a millisecond.
+    public func chunkVectors(_ ids: [Int64]) -> [Int64: Data] {
+        if ids.isEmpty || !hasChunkVecs { return [:] }
+        var seen = Set<Int64>(), distinct: [Int64] = []
+        for i in ids where seen.insert(i).inserted { distinct.append(i) }
+        let rows = try? lock.withLock {
+            try db.query(
+                "SELECT chunk_id, vec FROM chunk_vecs WHERE chunk_id IN (\(distinct.map { _ in "?" }.joined(separator: ",")))",
+                args: distinct.map { SqlValue.integer($0) }, map: { ($0.long(0), $0.blob(1)!) }
+            )
+        }
+        var out: [Int64: Data] = [:]
+        for (k, v) in rows ?? [] { out[k] = v }
+        return out
+    }
+
     /// Closes the pack's database (after a pack is removed or replaced).
     public func close() { db.close() }
 
@@ -722,7 +748,7 @@ public final class WikiPack: @unchecked Sendable {
         return WikiPack(
             db: db, zstd: zstd, meta: meta, nIndexed: indexed, hasRedirects: tables.contains("redirects"), hasDf: tables.contains("df"),
             hasMeta: tables.contains("article_meta"), topicSources: topicSources, wikiSource: meta["language"] == "pt" ? .ptwiki : .enwiki,
-            articleCount: articles ?? 0, hasLeadVecs: tables.contains("lead_vecs")
+            articleCount: articles ?? 0, hasLeadVecs: tables.contains("lead_vecs"), hasChunkVecs: tables.contains("chunk_vecs")
         )
     }
 
