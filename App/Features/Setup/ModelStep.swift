@@ -64,6 +64,6 @@ struct ModelStep: View {
     }
 
     private func next() {
-        withAnimation { flow.next() }
+        withAnimation { flow.continueFromModel() }
     }
 }

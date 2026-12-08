@@ -76,7 +76,13 @@ struct ChatView: View {
                          deepResearch: chat.deepResearch, answering: chat.holdsModel, stopping: chat.stopping,
                          onSend: sendInput, onStop: chat.stop, onTones: showTones, voice: voiceOn ? voice : nil,
                          // The open mic: each pause sends, to the queue while BOAR answers; the keyboard stays as it is.
-                         onVoiceSend: { chat.send($0) }, chat: chat)
+                         onVoiceSend: voiceSend, chat: chat)
+            }
+        }
+        // Setup still running under the chat after a failed download: its banner, under the header.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if model.setupPending, let setup = model.setup {
+                SetupPendingBanner(flow: setup, onOpen: model.showSetupDetails)
             }
         }
         .navigationTitle(Text(verbatim: title))
@@ -260,6 +266,16 @@ struct ChatView: View {
         chat.toast = String(localized: "Question copied to the input")
     }
 
+    /// The open mic: each pause sends; while setup is pending the words wait in the box like a typed question.
+    private func voiceSend(_ text: String) {
+        if model.setupPending {
+            input = text
+            chat.toast = String(localized: "BOAR answers once setup finishes.")
+        } else {
+            chat.send(text)
+        }
+    }
+
     private func sendInput() {
         send(input)
     }
@@ -269,6 +285,12 @@ struct ChatView: View {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         // The open mic goes on listening on the empty field; plain dictation ends.
         voice.fieldSent()
+        // Not answered yet (setup is still running): the question goes back in the box.
+        if model.setupPending {
+            input = text
+            chat.toast = String(localized: "BOAR answers once setup finishes.")
+            return
+        }
         chat.send(text)
         input = ""
         // The answer gets the whole screen: the keyboard closes on send.

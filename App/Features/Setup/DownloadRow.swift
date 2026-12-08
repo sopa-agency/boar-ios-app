@@ -17,6 +17,18 @@ struct DownloadRow: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            row
+            // A pack's description under its name, cut at 120 characters with "… more" (adam, Dec 7).
+            if progress.asset.kind == .corpus {
+                PackDescriptionText(asset: progress.asset)
+                    .font(.boar("ui.caption"))
+                    .foregroundStyle(.boar(.muted))
+            }
+        }
+    }
+
+    private var row: some View {
         HStack {
             Label {
                 VStack(alignment: .leading) {

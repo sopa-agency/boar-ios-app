@@ -1,3 +1,4 @@
+import BoarModels
 import SwiftUI
 
 /// One library package to pick, in the same shape as the model rows: the selection circle, an icon tile, the name with
@@ -8,11 +9,8 @@ struct PackageRow: View {
 
     private var selected: Bool { flow.package == plan.package }
 
-    private var size: String {
-        if plan.downloadBytes == 0 { return String(localized: "Already on this \(Platform.deviceNoun)") }
-        if plan.downloadBytes == plan.installedBytes { return FeatureFormat.megabytes(plan.downloadBytes) }
-        return String(localized: "\(FeatureFormat.megabytes(plan.downloadBytes)) to download")
-    }
+    /// One size per card: its packs alone, in the setup language; the install button holds the total.
+    private var size: String { String(localized: "\(Units.formatBytes(flow.packageBytes(plan.package))) of knowledge packs") }
 
     var body: some View {
         Button(action: choose) {
