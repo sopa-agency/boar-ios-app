@@ -167,6 +167,11 @@ public final class WikiPack: @unchecked Sendable {
         return d
     }
 
+    /// article_meta has an attribution column (authors to credit, e.g. Stack Exchange Q&A packs; licence audit, Dec 5).
+    private lazy var hasAttribution: Bool = {
+        hasMeta && ((try? db.query("SELECT name FROM pragma_table_info('article_meta')", args: [], map: { $0.string(0) })) ?? []).contains("attribution")
+    }()
+
     public func article(_ id: Int64) throws -> PackArticle {
         try lock.withLock {
             if let a = articles[id] { return a }
@@ -178,14 +183,19 @@ public final class WikiPack: @unchecked Sendable {
             let blockData = try block(a.blockId)
             guard a.off >= 0, a.len >= 0, a.off + a.len <= blockData.count else { throw PackError(description: "pack article \(id) is outside its block") }
             let text = String(decoding: blockData.subdata(in: (blockData.startIndex + a.off)..<(blockData.startIndex + a.off + a.len)), as: UTF8.self)
-            var url: String? = nil, license: String? = nil
-            if hasMeta, let m = try db.query("SELECT url, license FROM article_meta WHERE article_id = ?", args: [.integer(id)], map: { ($0.string(0), $0.string(1)) }).first {
-                url = (m.0?.isEmpty ?? true) ? nil : m.0
-                license = (m.1?.isEmpty ?? true) ? nil : m.1
+            var url: String? = nil, license: String? = nil, attribution: String? = nil
+            if hasMeta, let m = try db.query(
+                "SELECT url, license\(hasAttribution ? ", attribution" : "") FROM article_meta WHERE article_id = ?", args: [.integer(id)],
+                map: { (url: $0.string(0), license: $0.string(1), attribution: hasAttribution ? $0.string(2) : nil) }
+            ).first {
+                url = (m.url?.isEmpty ?? true) ? nil : m.url
+                license = (m.license?.isEmpty ?? true) ? nil : m.license
+                let trimmed = m.attribution?.trimmingCharacters(in: .whitespacesAndNewlines)
+                attribution = (trimmed?.isEmpty ?? true) ? nil : trimmed
             }
             let art = PackArticle(
                 id: id, title: a.title, source: Self.sources.indices.contains(a.source) ? Self.sources[a.source] : .enwiki, views: a.views,
-                text: text, url: url, license: license
+                text: text, url: url, license: license, attribution: attribution
             )
             articles[id] = art
             return art
@@ -254,7 +264,7 @@ public final class WikiPack: @unchecked Sendable {
         return PackHit(
             articleId: articleId, chunkId: chunkId, title: a.title, section: section, text: Js.trim(slice), start: start, end: end,
             score: WikiPackText.jsRound2(score), via: via, source: a.source, views: a.views, lead: lead,
-            action: !lead && WikiPackText.isActionPassage(section, slice), url: a.url, license: a.license
+            action: !lead && WikiPackText.isActionPassage(section, slice), url: a.url, license: a.license, attribution: a.attribution
         )
     }
 
@@ -759,7 +769,10 @@ public final class WikiPack: @unchecked Sendable {
     public func close() { db.close() }
 
     /// Index = articles.source code written by scripts/build-wiki-pack.mjs.
-    static let sources: [PackSource] = [.enwiki, .enwikivoyage, .enwikibooks, .appropedia, .usgov, .eips, .ethspecs, .ethereumorg, .bips, .ptwiki]
+    static let sources: [PackSource] = [.enwiki, .enwikivoyage, .enwikibooks, .appropedia, .usgov, .eips, .ethspecs, .ethereumorg, .bips, .ptwiki,
+        // Topic packs: public-domain texts from Wikisource, official law texts (statutes, gazettes), other open references.
+        .wikisource, .lawtext, .reference,
+    ]
 
     /// Keyword-index tokenizers a pack may name in meta.tokenizer (the builder's per-language choice).
     static let tokenizers: Set<String> = ["porter unicode61 remove_diacritics 2", "unicode61 remove_diacritics 2"]

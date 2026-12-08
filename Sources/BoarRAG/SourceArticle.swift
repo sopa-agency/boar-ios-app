@@ -26,9 +26,8 @@ public enum SourceArticle {
             guard let articleId, let pack = packs.lazy.compactMap({ p -> WikiPack? in
                 if case .format2(let id, let wp) = p, id == packId { return wp } else { return nil }
             }).first, let a = try? pack.article(articleId) else { return nil }
-            let label = Packs.sourceLabel[a.source] ?? "Source"
-            let license = (a.license ?? "").isEmpty ? "" : " (\(a.license!))"
-            return Article(title: a.title, text: a.text, source: "\(label) — \(Packs.articleUrl(a.title, a.source, url: a.url))\(license)", markdown: true)
+            let source = Packs.sourceLine(a.title, a.source, url: a.url, license: a.license, attribution: a.attribution)
+            return Article(title: a.title, text: a.text, source: source, markdown: true)
         }
         if let m = packTitle.find(docId) {
             guard let packId = m.group(1), let packTitle = m.group(2), let db = packs.lazy.compactMap({ p -> (any SqlDatabase)? in

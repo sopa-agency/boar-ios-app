@@ -229,7 +229,8 @@ public enum PressReceipt {
         return shareable(src) ? s.title + " — " + src : ownFile
     }
 
-    private static let packStyle = try! NSRegularExpression(pattern: #"\A[^—\n]{1,60} — https?://[^ \t\n\x{0B}\f\r]+(?: \([^)\n]{1,60}\))?\z"#)
+    // A pack's line may end with the authors to credit (" · asked by …", Packs.sourceLine).
+    private static let packStyle = try! NSRegularExpression(pattern: #"\A[^—\n]{1,60} — https?://[^ \t\n\x{0B}\f\r]+(?: \([^)\n]{1,60}\))?(?: · [^\n]{1,400})?\z"#)
 
     /// A source that may print in a shared PDF or .md (validator A-1): a pack's or the corpus's "Wikipedia — https://…",
     /// or a pack's bare label. For the user's own files the source is the file name ("imposto-2025.pdf"): never.

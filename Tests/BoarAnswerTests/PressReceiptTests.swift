@@ -137,7 +137,9 @@ struct PressFooterTests {
         #expect(lines == ["[1] Your own file", "[2] Nosebleed — Wikipedia — https://en.wikipedia.org/wiki/Nosebleed (CC BY-SA 4.0)", "[3] Notes"])
         // The shapes a file name can take never pass.
         for f in ["notes.txt", "Relatório final.docx", "a — b.pdf", "IMG_2041", "Wikipedia notes.pdf"] { #expect(!PressReceipt.shareable(f), "\(f)") }
-        for s in ["Wikipedia", "Wikivoyage — https://en.wikivoyage.org/wiki/Lisbon"] { #expect(PressReceipt.shareable(s), "\(s)") }
+        for s in ["Wikipedia", "Wikivoyage — https://en.wikivoyage.org/wiki/Lisbon",
+                  // A pack's line may end with the authors to credit (Packs.sourceLine; PackLicencesTest.kt).
+                  "Reference — https://a.example/q/1 (CC BY-SA 4.0) · asked by Ana, answered by Bo"] { #expect(PressReceipt.shareable(s), "\(s)") }
     }
 
     @Test func theFooterIsTheModelsOnOneLineAndMadeWithBOAROnTheNextAlways() {

@@ -2,7 +2,7 @@ import Foundation
 
 /// Which source library a format-2 pack article comes from.
 public enum PackSource: String, Sendable, CaseIterable, Hashable {
-    case enwiki, enwikivoyage, enwikibooks, appropedia, usgov, eips, ethspecs, ethereumorg, bips, ptwiki
+    case enwiki, enwikivoyage, enwikibooks, appropedia, usgov, eips, ethspecs, ethereumorg, bips, ptwiki, wikisource, lawtext, reference
 
     /// The id the TS uses ("enwiki", "enwikivoyage", …).
     public var key: String { rawValue }
@@ -31,6 +31,8 @@ public struct PackArticle: Sendable, Equatable {
     public var text: String
     public var url: String?
     public var license: String?
+    /// article_meta.attribution: the authors to credit (Stack Exchange-style packs), when the pack has that column.
+    public var attribution: String?
 }
 
 public struct PackHit: Sendable, Equatable {
@@ -52,14 +54,16 @@ public struct PackHit: Sendable, Equatable {
     public var action: Bool
     public var url: String?
     public var license: String?
+    public var attribution: String?
 
     public init(
         articleId: Int64, chunkId: Int64, title: String, section: String, text: String, start: Int, end: Int, score: Double, via: String,
-        source: PackSource, views: Int64, lead: Bool, action: Bool, url: String? = nil, license: String? = nil
+        source: PackSource, views: Int64, lead: Bool, action: Bool, url: String? = nil, license: String? = nil, attribution: String? = nil
     ) {
         self.articleId = articleId; self.chunkId = chunkId; self.title = title; self.section = section; self.text = text
         self.start = start; self.end = end; self.score = score; self.via = via; self.source = source; self.views = views
         self.lead = lead; self.action = action; self.url = url; self.license = license
+        self.attribution = attribution
     }
 }
 
