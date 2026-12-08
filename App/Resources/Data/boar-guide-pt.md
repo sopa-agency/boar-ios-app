@@ -50,10 +50,10 @@ Se você esquecer o PIN, toque em "Esqueceu o PIN?" na tela do PIN. Sem o PIN, s
 Enquanto escreve uma resposta, o BOAR mostra a notificação "O BOAR está respondendo…"; toque nela para voltar. O Android pede sua permissão uma vez, na configuração inicial ou na conversa. Sem ela, as respostas continuam quando você troca de app; você só não vê que o BOAR está trabalhando. Para ligar depois, use Permitir notificações ou as configurações do Android para o BOAR.
 
 ## Aparência e tamanho do texto
-Configurações → Exibição e tema muda o tema; o texto segue o tamanho de texto do iPhone. Moonlight (o padrão) e Campfire estão sempre disponíveis; outros temas aparecem conforme você usa o BOAR com o Boarverse ligado.
+Configurações → Exibição e tema muda o tema; o texto segue o tamanho de texto do iPhone. Todos os temas estão sempre disponíveis: Moonlight (o padrão), Campfire e os outros aparecem ali, prontos para escolher.
 
 ## Boarverse e Avatares do Boar
-O Boarverse é uma camada divertida, sempre ligada no BOAR (o BOAR Simple não o tem): usar o BOAR libera Avatares do Boar, personagens que você pode usar como a imagem do BOAR na conversa e no menu. Alguns avatares também trazem temas novos. Quando você libera um, o BOAR avisa "Novo avatar". Escolha um em Avatar do Boar, em Configurações → Exibição e tema, que mostra alguns; o último quadro, Todos, abre todos os avatares com as pistas. Tudo é contado no celular e nunca sai dele.
+O Boarverse é uma camada divertida, sempre ligada no BOAR (o BOAR Simple não o tem): usar o BOAR libera Avatares do Boar, personagens que você pode usar como a imagem do BOAR na conversa, no menu e na tela do PIN. O primeiro, o próprio mascote do BOAR, vem com a sua primeira resposta. Quando você libera um, o BOAR avisa "Novo avatar". Escolha um em Avatar do Boar, em Configurações → Exibição e tema, que mostra alguns; o último quadro, Todos, abre todos os avatares com as pistas. Tudo é contado no celular e nunca sai dele.
 
 ## Respostas em etapas
 As respostas chegam em etapas (Respostas em etapas, já embutido): primeiro as citações das fontes, depois a resposta, escrita de uma vez, e a conferência dos números. Pare quando bastar. Citações em etapas, nos Ajustes do aparelho da Avaliação (Catálogo de Modelos → Avaliação), desliga.

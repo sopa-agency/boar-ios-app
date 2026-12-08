@@ -593,26 +593,6 @@
         }
       }
     },
-    "%lld more themes are unlocked by Labs and avatars." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mais %lld temas são liberados pelos Labs e pelos avatares."
-          }
-        }
-      }
-    },
-    "%lld more themes are unlocked by plugins and avatars." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mais %lld temas são liberados pelos plugins e pelos avatares."
-          }
-        }
-      }
-    },
     "%lld of %lld" : {
       "localizations" : {
         "pt" : {
@@ -969,6 +949,16 @@
         }
       }
     },
+    "15 answers." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 respostas."
+          }
+        }
+      }
+    },
     "26 miles in km" : {
       "localizations" : {
         "pt" : {
@@ -979,12 +969,32 @@
         }
       }
     },
+    "30 answers." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 respostas."
+          }
+        }
+      }
+    },
     "49,000 articles" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "49.000 artigos"
+          }
+        }
+      }
+    },
+    "5 answers." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 respostas."
           }
         }
       }
@@ -1349,6 +1359,16 @@
         }
       }
     },
+    "Add a knowledge pack from Knowledge." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione um pacote em Conhecimento."
+          }
+        }
+      }
+    },
     "Add a model from Hugging Face." : {
       "localizations" : {
         "pt" : {
@@ -1445,6 +1465,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adicione temas"
+          }
+        }
+      }
+    },
+    "Add two knowledge packs from Knowledge." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione dois pacotes em Conhecimento."
           }
         }
       }
@@ -3226,16 +3256,6 @@
         }
       }
     },
-    "Carry two knowledge packs." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tenha dois pacotes de conhecimento."
-          }
-        }
-      }
-    },
     "Change the colors." : {
       "localizations" : {
         "pt" : {
@@ -3482,6 +3502,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cita um texto de lei: não é aconselhamento jurídico, e pode estar desatualizado. Confirme na fonte oficial."
+          }
+        }
+      }
+    },
+    "Classic Boar" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boar Clássico"
           }
         }
       }
@@ -4656,16 +4686,6 @@
         }
       }
     },
-    "Download a knowledge pack." : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Baixe um pacote de conhecimento."
-          }
-        }
-      }
-    },
     "Download an answer model to start asking questions." : {
       "localizations" : {
         "pt" : {
@@ -4792,6 +4812,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desenhar"
+          }
+        }
+      }
+    },
+    "Draw a picture with Designer." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenhe uma imagem com o Designer."
           }
         }
       }
@@ -5913,6 +5943,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Receba uma resposta sem nenhuma rede."
+          }
+        }
+      }
+    },
+    "Get answers from three different plugins." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receba respostas de três plugins diferentes."
           }
         }
       }
@@ -7157,6 +7197,16 @@
         }
       }
     },
+    "Let a plugin answer for you." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixe um plugin responder por você."
+          }
+        }
+      }
+    },
     "Library" : {
       "localizations" : {
         "pt" : {
@@ -8123,16 +8173,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nova avaliação"
-          }
-        }
-      }
-    },
-    "New avatar unlocked: %@" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Novo avatar: %@"
           }
         }
       }
@@ -13544,12 +13584,12 @@
         }
       }
     },
-    "Unlock boar avatars as you use BOAR and wear them in the chat; some unlock new themes." : {
+    "Unlock boar avatars as you use BOAR and wear them in the chat." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Libere avatares do Boar enquanto usa o BOAR e use-os na conversa; alguns liberam novos temas."
+            "value" : "Libere avatares do Boar enquanto usa o BOAR e use-os na conversa."
           }
         }
       }
@@ -13580,6 +13620,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liberado em %@"
+          }
+        }
+      }
+    },
+    "Unlocked: %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloqueado: %@"
           }
         }
       }

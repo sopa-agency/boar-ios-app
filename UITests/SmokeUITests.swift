@@ -167,9 +167,9 @@ final class SmokeUITests: BoarUITestCase {
         tap(menuButton("Theme"), "Theme")
         menuItem("Campfire").tap()
         assertRunning()
-        // "New avatar unlocked: … Equip" slides in over the top of the page after a few taps (Boarverse is on): wait for it
+        // "Unlocked: … Equip" slides in over the top of the page after a few taps (Boarverse is on): wait for it
         // to leave, or a tap on the theme row lands on Equip.
-        let unlocked = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", L("New avatar unlocked"))).firstMatch
+        let unlocked = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", Self.language == "pt" ? "Desbloqueado:" : "Unlocked:")).firstMatch
         if unlocked.waitForExistence(timeout: 3) {
             let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: unlocked)
             XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15), .completed, "the avatar toast stayed")

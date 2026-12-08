@@ -21,10 +21,13 @@ and so does this plan when it names code.
 | Art: id → avatar drawable + alias, generated | `appearance/TruffleArt.kt`, `art/icons/truffles.json`, `art/icons/hires/` (512 px webp) | 40 boars, 2.3 MB hi-res |
 | Copy | `strings_native.xml` (`native_vault_*`, `native_rule_*`, `native_truffle_*`), EN + PT | 102 strings each |
 
-**40 avatars, 43 rules.** Each avatar has one rule (`Vault.RULES`, ordered like `truffles.json`); 3 rules
-(`CHATS_100`, `EVAL_SHARED`, `EXPORT`) are defined but no avatar uses them today.
-`tactical` is `ALWAYS` (a fresh install has it, and it is never announced). `fomo_unicorn` is `ALL_OTHERS`: decided in
-`apply`, it unlocks in the same pass as the last other avatar.
+**41 avatars, 49 rules** (Android 2.2.0). Each avatar has one rule (`Vault.RULES`, ordered like `truffles.json`); 8 rules
+(`ALWAYS`, `CHATS_100`, `EVAL_SHARED`, `EXPORT`, `ANSWERS_10`, `ANSWERS_1000`, `EVAL_RUNS_5`, `AIRPLANE_DAYS_14`) are defined
+but no avatar uses them today. Nothing comes free since Dec 8: `tactical` was `ALWAYS`, it is a plugin's first answer now. `mascot`
+(BOAR's own brand_pfp, "Classic Boar", art used whole through the roster's `file`) is the first avatar, earned with the first
+answer; `cosmo` comes at five. Answers unlock at 1, 5, 15, 30, 50, 100 and 500; Totem and Tensor count packs added after setup
+(`addedPacks`); Snow is answers from three plugins, Atomic a Designer picture. `fomo_unicorn` is `ALL_OTHERS`: decided in
+`apply`, it unlocks in the same pass as the last other avatar. Avatars unlocked together share one message ("Unlocked: A, B").
 
 **Facts** (all counted on the phone, never sent): answers, sourced answers, offline answers, answers between 02:00 and
 03:59, Deep Research runs, evaluation runs and shares, chats, documents, exports, packs, Hugging Face models, best tok/s,
@@ -231,17 +234,11 @@ them into `ThemePalettes.swift` (and checks that the JVM's Paper equals the one 
 `ThemeTokensTests` compares every palette with the fixture. Rerun both after a sync that touches the theme files (needs
 `brew install openjdk@17`; Gradle and Compose download on the first run).
 
-| iOS | Android |
-|---|---|
-| `ThemeTokens.vault`, `starter` (Tactical Red), `byAvatar` (Paper ← snow) | `Themes.extras`, `starter`, `byAvatar` |
-| `ThemeTokens.available(boarverse:state:)` → `AppModel.themeChoices` (Settings menu, setup chips) | `ThemePicker`'s filter |
-| `ThemeChoice.shown(boarverse:)` → `AppModel.theme` (the stored id is kept) | `MainActivity`'s `theme.takeIf { avatarsOn \|\| it in open }` |
-| Display footer "N more themes are unlocked by Labs and avatars." while Boarverse is on | `ThemePicker`'s note |
-| `TruffleVault.grantTheme`; DEBUG `-uiGrantThemes YES` grants them all | `grantTheme`; `BenchActivity` "themes" (adb) |
-
-- **Paper stays open on iOS**, also with Boarverse off: System shows it in light mode, and older builds stored "light".
-  It is listed in the picker when snow brings it (or while it is the current choice).
-- No Lab grants a theme yet, on either platform; only the debug grant does.
+Since Android 2.2.0 (adam, Dec 3 and Dec 8) every theme is open to everyone: the picker (Settings menu, setup chips) lists
+System and `ThemeTokens.all` (Campfire, Moonlight, Paper, then the six derived ones, Android's order) and `AppModel.theme` is the
+stored choice. `starter`, `byAvatar`, `available`, `shown`, `TruffleVault.grantTheme`, the "N more themes" note and the DEBUG
+`-uiGrantThemes` launch argument are gone, as Android's `Themes.open`, `starter`, `byAvatar` and `grantTheme` are. Only the
+avatars are earned by usage. `Vault.State.themes` stays in the stored JSON (Android's shape) and is no longer written.
 
 ## Step 6 as built (app icons, 2026-11-12)
 

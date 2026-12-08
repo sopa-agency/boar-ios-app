@@ -201,8 +201,8 @@ final class ModelsController {
                 refresh()
                 if a.kind == .corpus && a.format != "sqlite-pack" { await index(a) }
                 if a.kind == .corpus { services.reloadPacks() }
-                // Boar Avatars: iOS counts the packs on the phone when BOAR opens (Vault.onOpen), so an update isn't a new pack
-                // and needs no exception here (android skips its addedPacks credit for one).
+                // Boar Avatars: a pack added after setup (setup downloads its own elsewhere); an update isn't a new pack.
+                if a.kind == .corpus && !wasOutdated { services.vault.record { $0.addedPacks += 1 } }
                 onModelChanged?()
             } catch is CancellationError {
                 // Cancelled by the user: the partial file and its resume data go too, so nothing is left half-downloaded; an
