@@ -89,25 +89,12 @@ final class AppModel {
     /// first frames are already in the chosen theme instead of System's.
     private var chosenTheme: ThemeChoice = AppModel.launchTheme()
 
-    /// The theme on screen (and selected in the pickers): the chosen one, or Moonlight for a Boar Avatars theme while
-    /// Boarverse is off (android MainActivity).
-    var theme: ThemeChoice { chosenTheme.shown(boarverse: boarverse) }
+    /// The theme on screen (and selected in the pickers): every theme applies, whatever Boar Avatars is (android
+    /// MainActivity, adam Dec 3).
+    var theme: ThemeChoice { chosenTheme }
 
-    /// The theme pickers' choices (Settings → Display, setup): the open themes, and Boar Avatars' while Boarverse is
-    /// on and they're unlocked.
-    var themeChoices: [ThemeChoice] {
-        let available = services.map { ThemeTokens.available(boarverse: boarverse, state: $0.vault.state) } ?? ThemeTokens.open
-        return ThemeChoice.choices(current: theme, available: available)
-    }
-
-    /// Boarverse is on: the vault's switch once the services are open, the stored one before (the first frames).
-    private var boarverse: Bool { services?.vault.enabled ?? Self.launchBoarverse }
-    private static let launchBoarverse: Bool = {
-        #if DEBUG
-        if DebugLaunch.boarverse { return TruffleVault.available }
-        #endif
-        return TruffleVault.isOn(stored: AppPaths.defaults.object(forKey: TruffleVault.enabledKey) as? Bool)
-    }()
+    /// The theme pickers' choices (Settings → Display, setup): System and every theme.
+    var themeChoices: [ThemeChoice] { ThemeChoice.choices(current: theme) }
 
     /// BOAR Simple offers System, Light and Dark: any other stored theme shows as System.
     static func simpleTheme(_ choice: ThemeChoice) -> ThemeChoice {
@@ -295,8 +282,6 @@ final class AppModel {
         #if DEBUG
         // The bench harness drops device requests in Documents/eval/requests (debug builds, as on Android).
         evaluation.startPolling()
-        // -uiGrantThemes YES (android BenchActivity's adb-only "themes" run): every Boar Avatars theme opened, to test them.
-        if DebugLaunch.grantThemes { for theme in ThemeTokens.vault { services.vault.grantTheme(theme.id) } }
         #endif
     }
 
