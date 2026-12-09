@@ -5,7 +5,7 @@
 #   scripts/serve-remote.sh <model.gguf> [port] [api-key]
 #
 # Then in BOAR: Address = <this Mac's name>.local:<port> (System Settings → General → Sharing shows the name).
-# Needs a llama.cpp build with llama-server (b11010 in this workspace: spikes/llama-b11010*/bin/llama-server).
+# Needs a llama.cpp build with llama-server at the app's pin or newer (b13085; older builds cannot load LFM3 models).
 set -eu
 MODEL="${1:?usage: serve-remote.sh <model.gguf> [port] [api-key]}"; PORT="${2:-8080}"; KEY="${3:-}"
 SERVER="${LLAMA_SERVER:-$(command -v llama-server || true)}"

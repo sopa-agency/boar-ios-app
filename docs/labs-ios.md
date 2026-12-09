@@ -188,7 +188,7 @@ the chat engine's and an out-of-memory kill takes only the image down.
   1. **Image Playground** (`ImageCreator`, iOS 18.4+): the system's own generator, no download. Only on Apple
      Intelligence iPhones (not the 4 GB ones), and only its styles (animation, illustration, sketch).
   2. **stable-diffusion.cpp in the app's process:** it bundles its own ggml, which clashes with llama.cpp's symbols;
-     it would have to be built against the same ggml as llama.cpp b11010 (or with renamed symbols), and the chat model
+     it would have to be built against the same ggml as the pinned llama.cpp (b13085 today; or with renamed symbols), and the chat model
      unloaded while drawing to stay under the memory limit.
   3. **Core ML** (Apple's `ml-stable-diffusion`): SD 1.5/2.1/SDXL convert, SDXS has no ready Core ML port.
 - Recommendation: start with Image Playground where it exists (small, no model to ship) and decide on 2 or 3 with Biel.
