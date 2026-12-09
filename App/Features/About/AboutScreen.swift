@@ -292,9 +292,9 @@ struct AboutScreen: View {
     /// llama.cpp runs on the CPU on iPhone and on the GPU (Metal) on the Mac.
     private static var engine: String {
         #if os(macOS)
-        "llama.cpp b11010 · Metal"
+        "llama.cpp b13085 · Metal"
         #else
-        "llama.cpp b11010 · CPU"
+        "llama.cpp b13085 · CPU"
         #endif
     }
 

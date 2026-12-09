@@ -5,7 +5,7 @@ import Testing
 /// adam, Dec 8: 2.2 comes out with the Brazilian Portuguese model and the Portuguese packs. LFM3-1.7B-BR (Fabricio Carraro's
 /// fine-tune of LFM3-1.7B) is setup's pick for a Portuguese user on every phone: 0.477 against Qwen3 1.7B's 0.472 and Qwen3 4B's
 /// 0.496 with the PT core pack (Dec 4, Opus judge, 29 questions). Port of PortugueseModelTest.kt; it needs a llama.cpp that
-/// knows the `lfm3` architecture (Android's bump of Dec 8; ours is still b11010).
+/// knows the `lfm3` architecture (b13085, Android's bump of Dec 8).
 @Suite struct PortugueseModelTests {
     private let catalog = try! Catalog.bundled()
     private let gib = 1024.0 * 1024 * 1024
