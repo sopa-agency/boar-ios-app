@@ -11,6 +11,9 @@ final class TestHTTPServer: @unchecked Sendable {
     private var _rangeTotalOverride: Int?
     private var _served: [UInt8]
     private var _requests: [String?] = []
+    private var _paths: [String?] = []
+    private var _refuse: [String: Int] = [:]
+    private var _hang: Set<String> = []
     private(set) var port: UInt16 = 0
 
     init(served: [UInt8]) { _served = served }
@@ -25,6 +28,13 @@ final class TestHTTPServer: @unchecked Sendable {
         set { lock.withLock { _rangeTotalOverride = newValue } }
     }
     var requests: [String?] { lock.withLock { _requests } }
+    /// The request paths, in order ("/hf/m.gguf").
+    var paths: [String?] { lock.withLock { _paths } }
+    /// Paths answered with this status and an empty body: a host that refuses (Hugging Face's 429, a missing file).
+    func refuse(_ path: String, _ code: Int) { lock.withLock { _refuse[path] = code } }
+    /// Paths whose connection is accepted and read but never answered: a host that drops packets, so the client times out
+    /// before any status line.
+    func hang(_ path: String) { lock.withLock { _ = _hang.insert(path) } }
 
     func start() {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
@@ -63,7 +73,8 @@ final class TestHTTPServer: @unchecked Sendable {
     func stop() { lock.withLock { stopped = true } }
 
     private func handle(_ c: Int32) {
-        defer { close(c) }
+        var held = false
+        defer { if !held { close(c) } }
         var one: Int32 = 1
         setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
         var request = [UInt8]()
@@ -79,7 +90,24 @@ final class TestHTTPServer: @unchecked Sendable {
         for line in text.components(separatedBy: "\r\n") where line.lowercased().hasPrefix("range:") {
             range = line.split(separator: ":", maxSplits: 1).last.map { $0.trimmingCharacters(in: .whitespaces) }
         }
-        let (honor, served, totalOverride) = lock.withLock { _requests.append(range); return (_honorRange, _served, _rangeTotalOverride) }
+        let path = text.components(separatedBy: "\r\n").first?.split(separator: " ").dropFirst().first.map(String.init)
+        let (honor, served, totalOverride, refused, hung) = lock.withLock {
+            _requests.append(range); _paths.append(path)
+            return (_honorRange, _served, _rangeTotalOverride, path.flatMap { _refuse[$0] }, path.map { _hang.contains($0) } ?? false)
+        }
+        if hung {
+            // Hold the connection on its own thread so the accept loop keeps serving the other paths.
+            held = true
+            Thread.detachNewThread { [self] in
+                while !lock.withLock({ stopped }) { usleep(50_000) }
+                close(c)
+            }
+            return
+        }
+        if let refused {
+            send(c, Array("HTTP/1.1 \(refused) Refused\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+            return
+        }
         let from = range.flatMap { Int($0.replacingOccurrences(of: "bytes=", with: "").replacingOccurrences(of: "-", with: "")) }
         let head: String
         let body: ArraySlice<UInt8>

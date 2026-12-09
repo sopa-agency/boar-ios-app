@@ -57,7 +57,7 @@ struct WelcomeStep: View {
                         fill: Color(palette.crimsonBgSubtle), ink: Color(palette.crimson400))
                 .rotationEffect(.degrees(3))
                 .offset(x: 44, y: 72)
-            LibraryCard(title: "Encyclopedia", detail: "50,000 article intros", symbol: "book.pages",
+            LibraryCard(title: "Encyclopedia", detail: "49,000 articles", symbol: "book.pages",
                         fill: Color(palette.textHeading), ink: Color(palette.bgTerminal), width: 252, height: 158)
                 .rotationEffect(.degrees(-1))
                 .offset(x: 14, y: 144)

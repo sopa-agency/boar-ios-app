@@ -24,14 +24,12 @@ extension CatalogAsset {
             Copy(name: String(localized: "Gemma 4"), purpose: String(localized: "Google's on-device model, needs more memory"), symbol: "cube")
         case "phi-3.5-mini-instruct-q4km":
             Copy(name: String(localized: "Phi 3.5 Mini"), purpose: String(localized: "Compact general model"), symbol: "cube")
-        case "bge-small-en-v1.5-q8":
+        case "granite-embedding-97m-multilingual-r2-q8":
             Copy(name: String(localized: "Search Model"), purpose: String(localized: "Finds the right passages in your library"), symbol: Symbols.search)
-        case "corpus-standard":
-            Copy(name: String(localized: "Essentials"), purpose: String(localized: "1,000 common topics"), symbol: Symbols.pack)
-        case "corpus-full":
-            Copy(name: String(localized: "Extended"), purpose: String(localized: "4,000 topics"), symbol: Symbols.pack)
+        case "wiki-essential":
+            Copy(name: String(localized: "Essentials"), purpose: String(localized: "1,000 Wikipedia articles"), symbol: Symbols.pack)
         case "wiki-vital5":
-            Copy(name: String(localized: "Wikipedia"), purpose: String(localized: "50,000 article intros"), symbol: Symbols.pack)
+            Copy(name: String(localized: "Wikipedia"), purpose: String(localized: "49,000 articles"), symbol: Symbols.pack)
         default:
             nil
         }

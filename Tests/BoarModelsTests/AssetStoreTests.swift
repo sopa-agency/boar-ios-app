@@ -30,8 +30,9 @@ import Testing
                 sourceUrl: "http://127.0.0.1:\(server.port)/m.gguf", license: "MIT", description: "", required: false, answerTier: .compact)
         }
 
-        func store(_ a: CatalogAsset, networkAllowed: Bool = true) -> AssetStore {
-            AssetStore(filesDir: dir, catalog: Catalog(storageBudgetBytes: 50_000_000_000, ramBudgetBytes: 12 << 30, models: [a], tiers: []), networkAllowed: networkAllowed)
+        func store(_ a: CatalogAsset, networkAllowed: Bool = true, inactivitySeconds: TimeInterval = 60) -> AssetStore {
+            AssetStore(filesDir: dir, catalog: Catalog(storageBudgetBytes: 50_000_000_000, ramBudgetBytes: 12 << 30, models: [a], tiers: []),
+                       networkAllowed: networkAllowed, inactivitySeconds: inactivitySeconds)
         }
 
         func writePartial(_ s: AssetStore, _ a: CatalogAsset, _ bytes: [UInt8]) throws {
@@ -81,6 +82,90 @@ import Testing
             #expect(e == .sizeChanged(label: "Test model", expectedBytes: Int64(Self.payload.count) + 10, serverBytes: Int64(Self.payload.count)))
             #expect(e.message.contains("now serves 3000000 bytes"))
         }
+    }
+
+    // MARK: a second source (AssetStoreTest.kt: BOAR's Hugging Face first, its GitHub release as the backup)
+
+    private func mirrored(_ env: Env, _ a: CatalogAsset) -> CatalogAsset {
+        var m = a
+        m.sourceUrl = "http://127.0.0.1:\(env.server.port)/hf/m.gguf"
+        m.fallbackUrl = "http://127.0.0.1:\(env.server.port)/gh/m.gguf"
+        return m
+    }
+
+    @Test func aRateLimitedFirstSourceFallsBackToTheOtherCopyWhichIsVerifiedTheSame() async throws {
+        let env = try Env(); defer { env.finish() }
+        env.server.refuse("/hf/m.gguf", 429)
+        let a = mirrored(env, env.asset()); let s = env.store(a)
+        try await s.download(a)
+        #expect(env.server.paths == ["/hf/m.gguf", "/gh/m.gguf"])
+        #expect(try Data(contentsOf: s.fileURL(of: a)) == Data(Self.payload))
+        #expect(s.status(a).checksumOk == true)
+    }
+
+    @Test func aPartialFileFromTheFirstSourceResumesFromTheOtherOne() async throws {
+        let env = try Env(); defer { env.finish() }
+        env.server.refuse("/hf/m.gguf", 503)
+        let a = mirrored(env, env.asset()); let s = env.store(a)
+        try env.writePartial(s, a, Array(Self.payload.prefix(1_000_000)))
+        try await s.download(a)
+        #expect(env.server.requests == ["bytes=1000000-", "bytes=1000000-"])
+        #expect(try Data(contentsOf: s.fileURL(of: a)) == Data(Self.payload))
+    }
+
+    /// A host that never answers (packets dropped, no reset) times out before a status line: like Kotlin's connect or
+    /// responseCode SocketTimeoutException, that is an unreachable host, so the other copy is tried rather than a pause.
+    @Test func aFirstSourceThatNeverAnswersFallsBackToTheOtherCopy() async throws {
+        let env = try Env(); defer { env.finish() }
+        env.server.hang("/hf/m.gguf")
+        let a = mirrored(env, env.asset()); let s = env.store(a, inactivitySeconds: 1)
+        try await s.download(a)
+        #expect(env.server.paths == ["/hf/m.gguf", "/gh/m.gguf"])
+        #expect(try Data(contentsOf: s.fileURL(of: a)) == Data(Self.payload))
+    }
+
+    @Test func theFirstSourceAnsweringWellNeverTouchesTheOther() async throws {
+        let env = try Env(); defer { env.finish() }
+        let a = mirrored(env, env.asset())
+        try await env.store(a).download(a)
+        #expect(env.server.paths == ["/hf/m.gguf"])
+    }
+
+    @Test func aWrongFileIsNotFetchedAgainFromTheOtherSource() async throws {
+        let env = try Env(); defer { env.finish() }
+        let a = mirrored(env, env.asset(digest: String(repeating: "0", count: 64)))
+        do {
+            try await env.store(a).download(a)
+            Issue.record("expected checksum")
+        } catch let e as AssetStore.DownloadError {
+            #expect(e == .checksum(label: "Test model"))
+        }
+        #expect(env.server.paths == ["/hf/m.gguf"])
+    }
+
+    @Test func bothSourcesRefusingReportsTheOthersAnswer() async throws {
+        let env = try Env(); defer { env.finish() }
+        env.server.refuse("/hf/m.gguf", 429)
+        env.server.refuse("/gh/m.gguf", 404)
+        let a = mirrored(env, env.asset())
+        do {
+            try await env.store(a).download(a)
+            Issue.record("expected http")
+        } catch let e as AssetStore.DownloadError {
+            #expect(e == .http(label: "Test model", code: 404))
+        }
+    }
+
+    @Test func downloadSourcesSkipABlankOrRepeatedFallback() {
+        var a = CatalogAsset(id: "m", kind: .llm, label: "M", filename: "models/m.gguf", sizeBytes: 1, sha256: "",
+                             sourceUrl: "https://a/m", license: "", description: "", required: false)
+        #expect(a.downloadSources == ["https://a/m"])
+        a.fallbackUrl = "  "
+        #expect(a.downloadSources == ["https://a/m"])
+        a.fallbackUrl = "https://a/m"
+        #expect(a.downloadSources == ["https://a/m"])
+        a.fallbackUrl = "https://b/m"
+        #expect(a.downloadSources == ["https://a/m", "https://b/m"])
     }
 
     @Test func restartsFromZeroWhenAResumedPartialIsOfAnotherFile() async throws {

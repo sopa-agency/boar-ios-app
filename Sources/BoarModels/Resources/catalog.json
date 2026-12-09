@@ -23,16 +23,17 @@
       }
     },
     {
-      "id": "bge-small-en-v1.5-q8",
+      "id": "granite-embedding-97m-multilingual-r2-q8",
       "kind": "embedding",
-      "label": "bge-small-en-v1.5 (Q8_0)",
-      "displayName": "BGE Small",
+      "label": "granite-embedding-97m-multilingual-r2 (Q8_0)",
+      "displayName": "Granite Embedding R2",
       "filename": "models/embedding.gguf",
-      "sizeBytes": 36806944,
-      "sha256": "ec38e8da142596baa913124ae50550de284b6916bf59577ef2f0cb9660c2f514",
-      "sourceUrl": "https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/d32f8c040ea3b516330eeb75b72bcc2d3a780ab7/bge-small-en-v1.5-q8_0.gguf",
-      "license": "MIT",
-      "description": "33M, sentence embeddings for the local vector index. Default.",
+      "sizeBytes": 115060960,
+      "sha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947",
+      "sourceUrl": "https://huggingface.co/BOAR-App/granite-embedding-97m-multilingual-r2-GGUF/resolve/main/granite-embedding-97m-multilingual-r2-Q8_0.gguf",
+      "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/granite-embedding-97m-multilingual-r2-Q8_0.gguf",
+      "license": "Apache-2.0",
+      "description": "97M, multilingual sentence embeddings (English and Portuguese in one space) for the local vector index and the knowledge packs. Default.",
       "required": true,
       "capabilities": {
         "roles": [
@@ -186,41 +187,34 @@
       "required": false
     },
     {
-      "id": "corpus-standard",
+      "id": "wiki-essential",
       "kind": "corpus",
-      "label": "Standard knowledge base (+1,000 topics)",
-      "filename": "corpus/corpus-standard.json",
-      "sizeBytes": 614084,
-      "sha256": "2aeff76db48098851e1304fb37dc8013d9facf9214395897e7e05f276f85d2ff",
-      "sourceUrl": "https://raw.githubusercontent.com/rferrari/boar-app/9e46dc4d8f9a95bc7716194b94117f769504c0e0/assets/corpus/corpus-standard.json",
+      "format": "sqlite-pack",
+      "label": "Essential Wikipedia articles (+1,000 articles)",
+      "filename": "corpus/wiki-essential.sqlite",
+      "sizeBytes": 4366336,
+      "sha256": "e5c23f905d3e5abc40454c8a24fccd1ce6bf98d6bf7ef5edf1b9078e3dfc79a0",
+      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-essential-en.sqlite",
+      "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-essential-en.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "1,000 additional Wikipedia-derived topics for local RAG.",
-      "required": false
-    },
-    {
-      "id": "corpus-full",
-      "kind": "corpus",
-      "label": "Full knowledge base (+4,000 topics)",
-      "filename": "corpus/corpus-full.json",
-      "sizeBytes": 2530725,
-      "sha256": "6d602003bb9da59200e3e55b75b9e15bb073a4b9b1357da2c2d47b2803c570be",
-      "sourceUrl": "https://raw.githubusercontent.com/rferrari/boar-app/9e46dc4d8f9a95bc7716194b94117f769504c0e0/assets/corpus/corpus-full.json",
-      "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "4,000 more Wikipedia-derived topics for local RAG.",
-      "required": false
+      "description": "1,000 Wikipedia articles, searchable offline: the library of a phone without room for the Vital Articles.",
+      "required": false,
+      "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     },
     {
       "id": "wiki-vital5",
       "kind": "corpus",
       "format": "sqlite-pack",
-      "label": "Wikipedia Vital Articles (+50,000 articles)",
+      "label": "Wikipedia Vital Articles (+49,000 articles)",
       "filename": "corpus/wiki-vital5.sqlite",
-      "sizeBytes": 163647488,
-      "sha256": "d3b87d562baba3489f6878bf99783f50d504db94c347029771e53f6d1aecc666",
-      "sourceUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-pack-v1/wiki-vital5.sqlite",
+      "sizeBytes": 284385280,
+      "sha256": "6e5b4dea949417659fc556ecad4e026c56d29c0d1d2ac46d21155f19e2affb5d",
+      "sourceUrl": "https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/main/wiki-vital5-en-r2.sqlite",
+      "fallbackUrl": "https://github.com/rferrari/boar-app/releases/download/knowledge-packs/wiki-vital5-en-r2.sqlite",
       "license": "CC BY-SA 4.0 (Wikipedia)",
-      "description": "Introductions of Wikipedia's ~50,000 Vital Articles (level 5), searchable offline.",
-      "required": false
+      "description": "Wikipedia's ~50,000 Vital Articles (level 5), whole articles up to 5,500 characters each, searchable offline.",
+      "required": false,
+      "embeddingModelSha256": "bf3cc11131dffc2b0b60aa5cfbbba02e025ca084361e92d5d246cbe1f4ba0947"
     }
   ],
   "tiers": [
@@ -233,27 +227,25 @@
     {
       "id": "standard",
       "label": "Standard",
-      "description": "+ 1,000 more Wikipedia-derived topics (~600KB extra download).",
+      "description": "+ 1,000 Wikipedia articles in a knowledge pack (~4.4MB extra download).",
       "corpusPackIds": [
-        "corpus-standard"
+        "wiki-essential"
       ]
     },
     {
       "id": "full",
       "label": "Full",
-      "description": "+ 5,000 more Wikipedia-derived topics total (~3MB extra download).",
+      "description": "+ 1,000 Wikipedia articles in a knowledge pack (~4.4MB extra download).",
       "corpusPackIds": [
-        "corpus-standard",
-        "corpus-full"
+        "wiki-essential"
       ]
     },
     {
       "id": "encyclopedia",
       "label": "Encyclopedia",
-      "description": "Full, plus Wikipedia's ~50,000 Vital Articles (~164MB extra download).",
+      "description": "Full, plus Wikipedia's ~50,000 Vital Articles (~284MB extra download).",
       "corpusPackIds": [
-        "corpus-standard",
-        "corpus-full",
+        "wiki-essential",
         "wiki-vital5"
       ]
     }

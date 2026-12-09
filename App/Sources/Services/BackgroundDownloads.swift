@@ -75,7 +75,8 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     private func checkedDownload(_ asset: CatalogAsset, store: AssetStore, filesDir: URL, catalog: Catalog,
                                  onProgress: @escaping @Sendable (Progress) -> Void) async throws {
         if asset.sourceUrl.isEmpty { throw AssetStore.DownloadError.noSource(label: asset.label) }
-        guard let url = URL(string: asset.sourceUrl) else { throw AssetStore.DownloadError.noSource(label: asset.label) }
+        let urls = asset.downloadSources.compactMap(URL.init(string:))
+        guard !urls.isEmpty else { throw AssetStore.DownloadError.noSource(label: asset.label) }
         let dest = filesDir.appending(path: asset.filename)
         try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
         let partial = Self.size(dest) ?? 0
@@ -88,7 +89,21 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         if case .refused(let r) = check { throw AssetStore.DownloadError.storage(message: r.message, refused: r) }
 
         if partial != asset.sizeBytes {
-            try await transfer(asset, url: url, dest: dest, onProgress: onProgress)
+            // BOAR's Hugging Face first, its GitHub release as the backup (AssetStore.kt): a refusal or an unreachable host
+            // moves to the other copy, continuing the partial file with a Range request.
+            for (i, url) in urls.enumerated() {
+                do {
+                    if i > 0 {
+                        // Resume data belongs to the other host's request.
+                        try? FileManager.default.removeItem(at: AppPaths.resumeDir.appending(path: "\(asset.id).data"))
+                    }
+                    try await transfer(asset, url: url, dest: dest, onProgress: onProgress)
+                    break
+                } catch {
+                    if i == urls.count - 1 || !DownloadSources.tryNext(error) { throw error }
+                    Self.log.info("\(asset.id, privacy: .public): \(error.localizedDescription, privacy: .public); trying its other source")
+                }
+            }
         }
         guard Self.size(dest) == asset.sizeBytes else {
             throw AssetStore.DownloadError.paused(label: asset.label, bytesDone: Self.size(dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000)
@@ -197,10 +212,11 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let job = lock.withLock { $0.removeValue(forKey: task.taskIdentifier) }
+        var keptResumeData = false
         if let error, let id = task.taskDescription {
             let ns = error as NSError
             if let data = ns.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
-                try? data.write(to: AppPaths.resumeDir.appending(path: "\(id).data"), options: .atomic)
+                keptResumeData = (try? data.write(to: AppPaths.resumeDir.appending(path: "\(id).data"), options: .atomic)) != nil
             }
         }
         guard let job, let c = job.continuation else { return }
@@ -208,10 +224,21 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
             c.resume(throwing: failure)
         } else if let error {
             let ns = error as NSError
+            let paused = AssetStore.DownloadError.paused(label: job.asset.label, bytesDone: Self.size(job.dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000)
             if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled {
                 c.resume(throwing: CancellationError())
+            } else if keptResumeData {
+                // Mid-file: the bytes so far wait in this host's resume data, which only this host's request can continue,
+                // so it pauses (Retry resumes) instead of starting the other source over. Android keeps its partial file.
+                // Checked before the no-answer case: a resumed request that never gets an answer hands its resume data back,
+                // and moving on would delete it.
+                c.resume(throwing: paused)
+            } else if task.response == nil {
+                // The server never answered (a timeout or a failed connect): an unreachable host, so the other source is
+                // tried (Kotlin: connect and responseCode failures are IOExceptions, DownloadSources moves on).
+                c.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
             } else if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorTimedOut {
-                c.resume(throwing: AssetStore.DownloadError.paused(label: job.asset.label, bytesDone: Self.size(job.dest) ?? 0, idleSeconds: AssetStore.inactivityTimeoutMs / 1000))
+                c.resume(throwing: paused)
             } else {
                 c.resume(throwing: AssetStore.DownloadError.network(error.localizedDescription))
             }
