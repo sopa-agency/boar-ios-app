@@ -31,7 +31,7 @@ struct SetupBottomButton: View {
         // its SecondaryButton as plain glass.
         styled(Button(action: action) {
             Text(title)
-                .boarText("ui.title")
+                .boarButtonTitle("ui.title")
                 .frame(maxWidth: .infinity, minHeight: 22)
                 .padding(.vertical, 8)
         })
