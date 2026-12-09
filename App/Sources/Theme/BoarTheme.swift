@@ -56,11 +56,12 @@ extension View {
         modifier(BoarTextModifier(name: name))
     }
 
-    /// A one-line label inside a system-styled button (`.boarProminent`, `.bordered`, glass): the brand style's font and
-    /// tracking without its line height. On iOS 26 a bordered or glass button cuts a label drawn with `lineHeight` at about
-    /// half its height (the setup's Continue read as the top half of the letters); one line needs no line height anyway.
+    /// A label inside a system-styled button (`.boarProminent`, `.bordered`, glass): the brand style's font and tracking
+    /// without its line height. On iOS 26 a bordered or glass button cuts a label drawn with `lineHeight` at about half its
+    /// height (the setup's Continue read as the top half of the letters). A one-line label looks the same either way; one
+    /// that wraps at a large text size keeps the font's own spacing, as on iOS 18.
     func boarButtonTitle(_ name: String) -> some View {
-        font(.boar(name)).tracking(CGFloat(BrandType.style(name, scale: "standard")?.letterSpacing ?? 0))
+        modifier(BoarTextModifier(name: name, lineHeight: false))
     }
 
     /// Baloo's tall ascent and descent spread a wrapped title's lines apart: pull them to about Android's 1.25 line
@@ -293,13 +294,15 @@ private struct BoarRowBackground: ViewModifier {
 
 private struct BoarTextModifier: ViewModifier {
     let name: String
+    /// Off for a label inside a system-styled button (`boarButtonTitle`).
+    var lineHeight = true
 
     func body(content: Content) -> some View {
         let style = BrandType.style(name, scale: "standard")
         content
             .font(.boar(name))
             .tracking(CGFloat(style?.letterSpacing ?? 0))
-            .modifier(BoarLineHeight(style: style))
+            .modifier(BoarLineHeight(style: lineHeight ? style : nil))
     }
 }
 
