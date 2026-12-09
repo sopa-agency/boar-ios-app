@@ -160,7 +160,7 @@ private struct GuideFilesPage: View {
             if files.files.isEmpty {
                 Button { picking = true } label: {
                     Label("Add Files", icon: .pack(.add))
-                        .boarText("ui.title")
+                        .boarButtonTitle("ui.title")
                         .frame(maxWidth: .infinity, minHeight: 22)
                         .padding(.vertical, 8)
                 }
@@ -374,7 +374,7 @@ private struct GuideLockPage: View {
                         Task { await lock.enable() }
                     } label: {
                         Label("Lock with \(lock.methodName)", systemImage: lock.methodSymbol)
-                            .boarText("ui.title")
+                            .boarButtonTitle("ui.title")
                             .frame(maxWidth: .infinity, minHeight: 22)
                             .padding(.vertical, 8)
                     }
