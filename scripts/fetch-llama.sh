@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Fetch the official llama.cpp XCFramework pinned to the same commit as android-native (b11010 = 4bc272fd).
+# Fetch the official llama.cpp XCFramework pinned to the same commit as android-native (b13085 = aa16847d7).
 set -euo pipefail
-TAG=b11010
-SHA256=1afd7b5f1bc67bc0967878dc80f33435175e4f0b0a80b5b3a2abdc63ea55b9a3
+TAG=b13085
+SHA256=765fa7b92284f450240f096da43a6b8a29b05099f5f6d315b261f8e2648e618b
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEST="$ROOT/Vendor"
 [ -d "$DEST/llama.xcframework" ] && { echo "llama.xcframework present"; exit 0; }

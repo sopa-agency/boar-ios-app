@@ -2,12 +2,12 @@
 # Rebuild Vendor/llama.xcframework with an iOS *simulator* slice.
 #
 # Why: the official llama.cpp release XCFramework (scripts/fetch-llama.sh) ships ios-arm64 + macos only, so the app cannot link
-# for the iOS simulator. This script builds the `ios-sim` slice from the SAME tag (b11010 = 4bc272fd) with llama.cpp's own
+# for the iOS simulator. This script builds the `ios-sim` slice from the SAME tag (b13085 = aa16847d7) with llama.cpp's own
 # `build-xcframework.sh ios-sim` on the Mac mini, copies it back, and merges it with the release's ios-arm64 and macOS slices.
 #
 # Steps (exactly what runs):
 #   1. mini: make sure ~/boar/kiln/tmp-llama-xcf has >= 25 GiB free after the build (checked before and after).
-#   2. mini: clone llama.cpp at tag b11010 (local clone of ~/boar/spikes/llama-b11010 when present, else GitHub), verify the commit.
+#   2. mini: clone llama.cpp at tag b13085 (local clone of ~/boar/spikes/llama-b13085 when present, else GitHub), verify the commit.
 #   3. mini: DEVELOPER_DIR=Xcode-27, `bash build-xcframework.sh ios-sim` (cmake -G Xcode, iphonesimulator, arm64+x86_64,
 #            Release, Metal embedded, static libs combined into llama.framework, same flags as the official release).
 #   4. local: tar the framework + dSYM back, then `xcodebuild -create-xcframework` with
@@ -17,17 +17,17 @@
 #
 # usage: bash scripts/build-host.sh 'bash scripts/build-llama-xcframework.sh'   (builds on the build host itself)
 #        MINI=<ssh-host> bash scripts/build-llama-xcframework.sh         (from another Mac, building on MINI)
-# env:   MINI=<ssh-host, empty = this machine>  SPIKE_MIRROR=boar/spikes/llama-b11010  KEEP_REMOTE=1 (skip step 5)
+# env:   MINI=<ssh-host, empty = this machine>  SPIKE_MIRROR=boar/spikes/llama-b13085  KEEP_REMOTE=1 (skip step 5)  MIN_FREE_GIB=25
 set -euo pipefail
 
-TAG=b11010
-COMMIT=4bc272fd729bd094c0422e4b8353da8d2fec91f8
+TAG=b13085
+COMMIT=aa16847d7c49c1094d076dc8e1cdd2413b485a98
 MINI="${MINI:-}"
 # Empty MINI: the "remote" steps run on this machine (the build host builds for itself).
 remote() { if [ -n "$MINI" ]; then ssh "$MINI" "$@"; else (cd ~ && bash -c "$*"); fi; }
-SPIKE_MIRROR="${SPIKE_MIRROR:-boar/spikes/llama-b11010}"
+SPIKE_MIRROR="${SPIKE_MIRROR:-boar/spikes/llama-b13085}"
 REMOTE_DIR='boar/kiln/tmp-llama-xcf'
-MIN_FREE_GIB=25
+MIN_FREE_GIB="${MIN_FREE_GIB:-25}"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-27.2.0.app/Contents/Developer}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
