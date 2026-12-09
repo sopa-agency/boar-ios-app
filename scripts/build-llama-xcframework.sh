@@ -35,9 +35,12 @@ VENDOR="$ROOT/Vendor"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/llama-xcf.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
-[ -d "$VENDOR/llama.xcframework/ios-arm64" ] && [ -d "$VENDOR/llama.xcframework/macos-arm64_x86_64" ] \
-  || { echo "need the release slices first: bash scripts/fetch-llama.sh" >&2; exit 1; }
-if [ -d "$VENDOR/llama.xcframework/ios-arm64_x86_64-simulator" ]; then echo "simulator slice already present"; exit 0; fi
+# Release slices must be the pinned ones, or the merge would mix two llama.cpp versions under one digest.
+bash "$ROOT/scripts/check-llama-vendor.sh" ios-arm64 macos-arm64_x86_64 \
+  || { echo "need the $TAG release slices first: bash scripts/fetch-llama.sh" >&2; exit 1; }
+if bash "$ROOT/scripts/check-llama-vendor.sh" ios-arm64_x86_64-simulator 2>/dev/null; then
+  echo "simulator slice $TAG already present"; exit 0
+fi
 
 echo "== mini: build ios-sim ($TAG)"
 remote bash -s -- "$TAG" "$COMMIT" "$REMOTE_DIR" "$SPIKE_MIRROR" "$MIN_FREE_GIB" "$DEVELOPER_DIR" "${KEEP_REMOTE:-0}" <<'REMOTE'
