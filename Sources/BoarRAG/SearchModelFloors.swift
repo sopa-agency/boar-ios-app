@@ -13,10 +13,15 @@ public struct SearchModelFloors: Sendable, Equatable {
     /// and a keyword hit under it is dropped. Nil: no meaning path, keyword hits kept as before (bge-small: never
     /// calibrated for pack leads).
     public var packMeaningFloor: Double?
+    /// The model's GGUF SHA-256, as packs record it in meta.embeddingModelSha256: a pack's passage vectors (chunk_vecs) are
+    /// compared with the question's only when they come from this model (Retriever, V24).
+    public var modelSha256: String?
 
-    public init(minSemanticSimilarity: Double, answerMinSimilarity: Double, packSemanticKeep: Double, packMeaningFloor: Double?) {
+    public init(
+        minSemanticSimilarity: Double, answerMinSimilarity: Double, packSemanticKeep: Double, packMeaningFloor: Double?, modelSha256: String? = nil
+    ) {
         self.minSemanticSimilarity = minSemanticSimilarity; self.answerMinSimilarity = answerMinSimilarity
-        self.packSemanticKeep = packSemanticKeep; self.packMeaningFloor = packMeaningFloor
+        self.packSemanticKeep = packSemanticKeep; self.packMeaningFloor = packMeaningFloor; self.modelSha256 = modelSha256
     }
 
     /// bge-small-en-v1.5 Q8_0, the app's search model: today's floors, unchanged.
@@ -28,7 +33,8 @@ public struct SearchModelFloors: Sendable, Equatable {
         minSemanticSimilarity: RagPure.minSemanticSimilarity,
         answerMinSimilarity: RagPure.answerMinSimilarity,
         packSemanticKeep: WikiPackText.semanticKeep,
-        packMeaningFloor: nil
+        packMeaningFloor: nil,
+        modelSha256: bgeSmallSha256
     )
 
     /// Measured 2 Dec 2026 on the desktop (EN 60 + PT 30, the built-in knowledge base, the Encyclopedia core pair):
@@ -42,12 +48,14 @@ public struct SearchModelFloors: Sendable, Equatable {
         minSemanticSimilarity: 0.77,
         answerMinSimilarity: 0.84,
         packSemanticKeep: 0.88,
-        packMeaningFloor: 0.84
+        packMeaningFloor: 0.84,
+        modelSha256: graniteR2Sha256
     )
 
     private static let bySha: [String: SearchModelFloors] = [bgeSmallSha256: bgeSmall, graniteR2Sha256: graniteR2]
 
-    /// The floors of the model with this GGUF SHA-256; an unknown model keeps bge-small's (today's behaviour).
+    /// The floors of the model with this GGUF SHA-256; an unknown model keeps bge-small's (today's behaviour). Their
+    /// modelSha256 is then bge-small's, which no pack of the unknown model records: its passage vectors are never used.
     public static func forModel(_ sha256: String?) -> SearchModelFloors { sha256.flatMap { bySha[$0] } ?? bgeSmall }
 }
 

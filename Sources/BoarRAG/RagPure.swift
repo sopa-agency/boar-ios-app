@@ -231,6 +231,16 @@ public enum RagPure {
 
     private static func contextInstruction(_ filesOnly: Bool) -> String { filesOnly ? filesOnlyInstruction : contextInstruction }
 
+    /// A search ran and sent nothing (NothingRelevant): its note, in the answer's language, where the context instruction goes.
+    private static func nothingFoundInstruction(_ nothingFound: Bool, _ lang: AnswerLanguage.Lang, _ health: Bool) -> String {
+        nothingFound ? " " + NothingRelevant.note(lang, health: health) : ""
+    }
+
+    /// Its line next to the question, naming the words the library doesn't have when there are any; `health`: the first-aid wording.
+    private static func nothingFoundLine(_ nothingFound: Bool, _ lang: AnswerLanguage.Lang, _ words: [String], _ health: Bool) -> String {
+        nothingFound ? "\n\n" + NothingRelevant.userNote(lang, words, health: health) : ""
+    }
+
     /// Who BOAR is and what it can't do; every answer gets it, Deep Research's write-up included.
     public static let groundingInstruction =
         "You are BOAR, an offline AI research app running on this phone; \"Boar\" is the app's name, never the animal, so never describe yourself as one. "
@@ -291,7 +301,8 @@ public enum RagPure {
     /// words; nil: the query.
     public static func assemblePrompt(
         _ userQuery: String, _ chunks: [Chunk], systemPrompt: String? = nil, history: ConversationHistory? = nil, styleReminder: String? = nil,
-        filesOnly: Bool = false, filesNote: String? = nil, languageOf: String? = nil
+        filesOnly: Bool = false, filesNote: String? = nil, languageOf: String? = nil, nothingFound: Bool = false,
+        nothingFoundWords: [String] = [], nothingFoundHealth: Bool = false
     ) -> String {
         let lang = langOf(languageOf ?? userQuery, history)
         let instruction = instructionOf(promptFor(systemPrompt, lang))
@@ -302,10 +313,10 @@ public enum RagPure {
             turns = "Recent conversation:\n\(lines)\n\n"
         }
         let hasContext = !chunks.isEmpty
-        let ctxInstr = hasContext ? contextInstruction(filesOnly) : ""
+        let ctxInstr = hasContext ? contextInstruction(filesOnly) : nothingFoundInstruction(nothingFound, lang, nothingFoundHealth)
         let ctx = hasContext ? "Context:\n\(contextOf(chunks))\n\n" : ""
         let language = languageSection(lang, withSources: hasContext, filesOnly: filesOnly)
-        return "\(instruction)\(ctxInstr) \(groundingInstruction)\n\n\(summary)\(turns)\(filesSection(filesNote, "\n\n"))\(ctx)Question: \(userQuery)\(styleSection(reminderFor(styleReminder, lang)))\(language)\n\nAnswer:"
+        return "\(instruction)\(ctxInstr) \(groundingInstruction)\n\n\(summary)\(turns)\(filesSection(filesNote, "\n\n"))\(ctx)Question: \(userQuery)\(styleSection(reminderFor(styleReminder, lang)))\(nothingFoundLine(nothingFound && !hasContext, lang, nothingFoundWords, nothingFoundHealth))\(language)\n\nAnswer:"
     }
 
     /// The fixed start of every sourced answer prompt for a tone, kept prefilled in the KV cache.
@@ -318,12 +329,13 @@ public enum RagPure {
     /// The same content as role-separated messages, for the model's own chat template.
     public static func assembleChatMessages(
         _ userQuery: String, _ chunks: [Chunk], systemPrompt: String? = nil, history: ConversationHistory? = nil, styleReminder: String? = nil,
-        filesOnly: Bool = false, filesNote: String? = nil, languageOf: String? = nil
+        filesOnly: Bool = false, filesNote: String? = nil, languageOf: String? = nil, nothingFound: Bool = false,
+        nothingFoundWords: [String] = [], nothingFoundHealth: Bool = false
     ) -> [PromptMessage] {
         let lang = langOf(languageOf ?? userQuery, history)
         let instruction = instructionOf(promptFor(systemPrompt, lang))
         let hasContext = !chunks.isEmpty
-        let ctxInstr = hasContext ? contextInstruction(filesOnly) : ""
+        let ctxInstr = hasContext ? contextInstruction(filesOnly) : nothingFoundInstruction(nothingFound, lang, nothingFoundHealth)
         let ctx = hasContext ? "\n\nContext:\n\(contextOf(chunks))" : ""
         let summary = nonEmptyTrimmed(history?.summary).map { "\n\nSummary of earlier conversation:\n\($0)" } ?? ""
         // After the fixed start (kept prefilled), so the list costs only its own tokens.
@@ -332,6 +344,6 @@ public enum RagPure {
         let system = PromptMessage(role: "system", content: "\(instruction)\(ctxInstr) \(groundingInstruction)\(summary)\(files)\(ctx)")
         let past = (history?.turns ?? []).map { PromptMessage(role: $0.role, content: $0.text) }
         let language = languageSection(lang, withSources: hasContext, filesOnly: filesOnly)
-        return [system] + past + [PromptMessage(role: "user", content: userQuery + styleSection(reminderFor(styleReminder, lang)) + language)]
+        return [system] + past + [PromptMessage(role: "user", content: userQuery + styleSection(reminderFor(styleReminder, lang)) + nothingFoundLine(nothingFound && !hasContext, lang, nothingFoundWords, nothingFoundHealth) + language)]
     }
 }

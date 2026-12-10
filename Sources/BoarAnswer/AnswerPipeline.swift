@@ -145,6 +145,9 @@ public final class AnswerPipeline: Sendable {
         var retrievalMs: Double?
         var before: Int?
         var after: Int?
+        var searchedFor: String?
+        // The search itself came back empty (not a passage Compress then left out for the prompt's budget).
+        var foundNone = false
         // Same as Android (AnswerPipeline.kt): calculate, translate, code and conversation skip retrieval, Personal Files
         // style included, so "translate my notes" never reads the files. Kept for parity; a fix starts on Android (PR #1 review).
         // A question to BOAR about itself searches its guide even as a "conversation".
@@ -156,6 +159,8 @@ public final class AnswerPipeline: Sendable {
             let found = try await FollowUp.search(req.query, history: req.history, textOf: { (c: Chunk) in "\(c.title) \(c.body)" }) {
                 try await retrieve($0, Self.answerContextChunks)
             }
+            searchedFor = found.searchedFor
+            foundNone = found.chunks.isEmpty
             // Only the sentences that answer: a shorter prompt brings the first word sooner. Personal Files sends the user's
             // parts whole while they fit (WholePassages).
             let c = req.filesOnly
@@ -181,19 +186,26 @@ public final class AnswerPipeline: Sendable {
             }
         }
         emit(.stage(.thinking))
+        // The search ran and found nothing: the note that the library has nothing on it (NothingRelevant).
+        let nothingFound = retrieved && foundNone && sources.isEmpty && !req.filesOnly && NothingRelevant.enabled
+        let missing = nothingFound ? NothingRelevant.declinedWords(searchedFor ?? req.query) : []
+        // A health or first-aid question: the note asks for well-established guidance and medical help instead.
+        let healthNote = nothingFound && NothingRelevant.healthNote(req.query, searched: searchedFor ?? req.query)
         let useTemplate = session.capabilities.hasChatTemplate
         let input: GenerationRequest.Input
         if useTemplate {
             let messages = RagPure.assembleChatMessages(
                 req.query, sources, systemPrompt: req.systemPrompt, history: req.history, styleReminder: req.styleReminder,
-                filesOnly: req.filesOnly, filesNote: req.filesNote
+                filesOnly: req.filesOnly, filesNote: req.filesNote, nothingFound: nothingFound, nothingFoundWords: missing,
+                nothingFoundHealth: healthNote
             )
                 .map { ChatMessage(role: $0.role, content: $0.content) }
             input = .messages(messages)
         } else {
             input = .prompt(RagPure.assemblePrompt(
                 req.query, sources, systemPrompt: req.systemPrompt, history: req.history, styleReminder: req.styleReminder,
-                filesOnly: req.filesOnly, filesNote: req.filesNote
+                filesOnly: req.filesOnly, filesNote: req.filesNote, nothingFound: nothingFound, nothingFoundWords: missing,
+                nothingFoundHealth: healthNote
             ))
         }
         // llama.rn left enable_thinking at the template's default (on); here it's the user's tweak, off by default,

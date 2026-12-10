@@ -1,5 +1,6 @@
 import BoarCore
 import Foundation
+import os
 
 /// An installed knowledge pack, opened: format 1 (FTS5 + int8 vectors) or format 2 (WikiPack).
 public enum OpenPack: Sendable {
@@ -45,6 +46,24 @@ public final class Retriever: Sendable {
         self.init(kb: kb, packs: packs, embed: { try await embedder.embed($0) }, lexicon: lexicon, selfQuestions: selfQuestions, floors: floors)
     }
 
+    private let minArticlesBox = OSAllocatedUnfairLock(initialState: NothingRelevant.MIN_ARTICLES)
+
+    /// NothingRelevant applies once the question's language's packs hold this many articles (tests lower it).
+    public var nothingRelevantMinArticles: Int64 {
+        get { minArticlesBox.withLock { $0 } }
+        set { minArticlesBox.withLock { $0 = newValue } }
+    }
+
+    private let passageRerankOn = OSAllocatedUnfairLock(initialState: true)
+
+    /// V24 (PassageRerank): when every installed format-2 pack stores its passages' vectors from this search model, the
+    /// search takes `PassageRerank.pool` passages and keeps the `retrieve` topK closest to the question by those vectors.
+    /// On by default; false only to compare with the search before it.
+    public var passageRerank: Bool {
+        get { passageRerankOn.withLock { $0 } }
+        set { passageRerankOn.withLock { $0 = newValue } }
+    }
+
     /// Loads what the first search would otherwise load, so it can run when the app opens or a pack is installed: the
     /// Portuguese-to-English names' index (F3: 3.6 s of the first Portuguese search), the knowledge base's embeddings and
     /// each pack's lead vectors when the search model has a meaning floor (most of the first search's 2 s). Each is read
@@ -73,6 +92,9 @@ public final class Retriever: Sendable {
             self.kb = kb; self.embed = embed
             if let queryVec { vectors[query] = queryVec }
         }
+
+        /// The vector already embedded for `text`, or nil (nothing is embedded for it).
+        func cached(_ text: String) -> [Float]? { vectors[text] }
 
         func vec(_ text: String) async throws -> [Float] {
             if let v = vectors[text] { return v }
@@ -107,7 +129,14 @@ public final class Retriever: Sendable {
         let run = SearchRun(kb: kb, embed: embed, query: query, queryVec: queryVec)
         if !params.ownOnly {
             // A question about BOAR itself: its own passages (guide and FAQ, BoarPack) first, then the search as before.
-            if !BoarPack.aboutBoar(query, selfQuestions: selfQuestions) { return OwnFiles.dropCoveredCards(try await retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)) }
+            if !BoarPack.aboutBoar(query, selfQuestions: selfQuestions) {
+                // V24: a wider search ranked by each passage's own vector, when the packs store them (else nil: as before).
+                guard passageRerank, includeWikiPacks, let rerank = PassageRerank.of(packs(), kb, floors.modelSha256) else {
+                    return nothingRelevant(query, OwnFiles.dropCoveredCards(try await retrieveAll(run, query, topK, queryVec, includeWikiPacks, params)), includeWikiPacks, run)
+                }
+                let pool = OwnFiles.dropCoveredCards(try await retrieveAll(run, query, max(PassageRerank.pool, topK), queryVec, includeWikiPacks, params))
+                return nothingRelevant(query, rerank.rerank(pool, try await run.vec(query), topK), includeWikiPacks, run)
+            }
             let vec = try await run.vec(query)
             let lang = AnswerLanguage.of(query) == .pt ? "pt" : "en"
             // A question to BOAR about itself reads "What BOAR is" and "Plugins" first: every BOAR passage is a candidate.
@@ -130,6 +159,25 @@ public final class Retriever: Sendable {
         return OwnFiles.withOpenings(found, try kb.openingParts(files.map(\.docId)), hits: topK, limit: max(topK, OwnFiles.overviewMaxFiles))
     }
 
+    /// NothingRelevant: no passages when the question names a word no installed pack has and nothing found spells it
+    /// (an invented name gets its closest look-alike otherwise). `found` as it is when the switch is off.
+    private func nothingRelevant(_ query: String, _ found: [Chunk], _ includeWikiPacks: Bool, _ run: SearchRun) -> [Chunk] {
+        let sent = declineOrKeep(query, found, includeWikiPacks)
+        // Nothing sent: the answer's note may read the question as health by its meaning (HealthMeaning), from the
+        // vector this search already computed (none is embedded for it).
+        if sent.isEmpty { HealthMeaning.remember(query, run.cached(query), floors.modelSha256) }
+        return sent
+    }
+
+    private func declineOrKeep(_ query: String, _ found: [Chunk], _ includeWikiPacks: Bool) -> [Chunk] {
+        if !NothingRelevant.enabled || !includeWikiPacks { return found }
+        let missing = NothingRelevant.missingWords(query, packs(), found, minArticles: nothingRelevantMinArticles)
+        if missing.isEmpty { return found }
+        // The answer's note names them (NothingRelevant.userNote).
+        NothingRelevant.remember(query, NothingRelevant.questionWords(query, missing))
+        return []
+    }
+
     /// The user's switched-on files, for the prompt's list of them (OwnFiles.note).
     public func ownFiles() throws -> [OwnFiles.File] { try kb.ownFiles() }
 
@@ -144,7 +192,10 @@ public final class Retriever: Sendable {
         if !RagPure.searchesInPortuguese(query) { return main }
         // A standard's number (EIP-1559, ERC-20, BIP-32) names its page exactly: it goes before any lexicon name.
         let ids = Identifiers.identifiersIn(query)
-        let names = ids + PtLexicon.englishNamesIn(query, lexicon()).filter { !ids.contains($0) }
+        // A comparison's sides first, each read on its own: "Brasil e Rússia comparados" lost Brasil (X6, Dec 3).
+        let sides = Comparison.englishSideNames(query, lexicon())
+        var distinctNames = Set<String>()
+        let names = ids + (sides + PtLexicon.englishNamesIn(query, lexicon())).filter { distinctNames.insert($0).inserted }.filter { !ids.contains($0) }.prefix(max(4, sides.count))
         if names.isEmpty { return main }
         let action = WikiPackText.hasActionIntent(query)
         let found = try await retrieveOne(run, names.joined(separator: " "), topK, nil, includeWikiPacks, names, action, Explain.hasExplainIntent(query), params, order)
@@ -161,7 +212,8 @@ public final class Retriever: Sendable {
             .filter { !Self.isDisambiguation($0) && seen.insert($0.chunkId).inserted }
         let merged = order?.questionLanguageFirst(mergedAll) ?? mergedAll
         func byId(_ c: Chunk) -> Bool { ids.contains { Identifiers.titleHasIdentifier(c.title, $0) } }
-        return Array(Dedupe.dedupeArticleCopies(merged.filter(byId) + merged.filter { !byId($0) }).prefix(max(0, topK)))
+        // At most 2 passages of one article, across packs: the named article from every pack filled the pool (Dec 8).
+        return PassageRerank.capPerArticle(Dedupe.dedupeArticleCopies(merged.filter(byId) + merged.filter { !byId($0) }), topK) { order?.otherLanguage($0) == true }
     }
 
     private func retrieveOne(
