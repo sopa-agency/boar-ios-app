@@ -10,8 +10,9 @@ BOAR_LAUNCHER_ICONS_EXCLUDED_NO = LauncherIcons.xcassets
 BOAR_LAUNCHER_ICONS_EXCLUDED_YES =
 EXCLUDED_SOURCE_FILE_NAMES = $(inherited) $(BOAR_LAUNCHER_ICONS_EXCLUDED_$(BOAR_LAUNCHER_ICONS))
 EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = $(inherited) LauncherIcons.xcassets
-// Every AppIcon-<id> set in the catalogs becomes an alternate icon: actool writes CFBundleAlternateIcons, which is how
-// the app knows the icons are there (TruffleVault.launcherIcons).
+// Every app icon set in the catalogs becomes an alternate icon: actool writes CFBundleAlternateIcons, which is how
+// the app knows the icons are there (TruffleVault.launcherIcons, which counts only the AppIcon-<id> sets; the other
+// edition's main icon, AppIcon or AppIconSimple, also lands there and is ignored).
 ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = $(BOAR_LAUNCHER_ICONS)
 
 #include? "../../Local.xcconfig"
