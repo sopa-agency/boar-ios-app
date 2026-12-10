@@ -26,7 +26,7 @@ struct ThemeTokensTests {
 
     @Test func everyPaletteMatchesKotlin() throws {
         #expect(Self.themes.count == 3)
-        #expect(Self.vaultThemes.map { $0["id"] as? String } == ThemeTokens.vault.map(\.id))
+        #expect(Self.vaultThemes.map { $0["id"] as? String } == ThemeTokens.extras.map(\.id))
         for theme in Self.themes + Self.vaultThemes {
             let id = try #require(theme["id"] as? String)
             let palette = try #require(ThemeTokens.all.first { $0.id == id }, "missing palette \(id)")
@@ -49,7 +49,7 @@ struct ThemeTokensTests {
         #expect(ThemeTokens.byId("campfire").id == "campfire")
         #expect(ThemeTokens.byId("paper").light)
         #expect(ThemeTokens.byId("no-such-theme").id == "moonlight")
-        #expect(ThemeTokens.open.map(\.id) == ["campfire", "moonlight"])
+        #expect(ThemeTokens.base.map(\.id) == ["campfire", "moonlight"])
     }
 
     @Test func themeChoice() {
@@ -74,29 +74,22 @@ struct ThemeTokensTests {
         #expect(ThemeChoice.system.palette(dark: false).id == "paper")
         #expect(ThemeChoice.theme("campfire").palette(dark: false).id == "campfire")
 
-        #expect(ThemeChoice.choices(current: .system) == [.system, .theme("campfire"), .theme("moonlight")])
-        #expect(ThemeChoice.choices(current: .theme("campfire")).count == 3)
-        #expect(ThemeChoice.choices(current: .theme("paper")).last == .theme("paper"))
+        // Every theme is listed whatever the current one (Android 2.2.0), System first.
+        let every = [ThemeChoice.system] + ThemeTokens.all.map { ThemeChoice.theme($0.id) }
+        #expect(ThemeChoice.choices(current: .system) == every)
+        #expect(ThemeChoice.choices(current: .theme("campfire")) == every)
+        #expect(ThemeChoice.choices(current: .theme("paper")) == every)
     }
 
-    /// Android's ThemePicker filter and MainActivity's guard.
-    @Test func boarAvatarsThemes() {
-        let none = Vault.State()
-        #expect(ThemeTokens.available(boarverse: false, state: none).map(\.id) == ["campfire", "moonlight"])
-        // Boarverse on: Tactical Red comes with it.
-        #expect(ThemeTokens.available(boarverse: true, state: none).map(\.id) == ["campfire", "moonlight", "tactical_red"])
-        // Snow brings Paper; a Lab's grant brings its theme. Off, neither shows.
-        let some = Vault.State(unlocked: ["snow": 1], themes: ["hacker_green": 2])
-        #expect(ThemeTokens.available(boarverse: true, state: some).map(\.id)
-                == ["campfire", "moonlight", "tactical_red", "hacker_green", "paper"])
-        #expect(ThemeTokens.available(boarverse: false, state: some).count == 2)
-        // Shown only while Boarverse is on, back to Moonlight otherwise; Paper and the open ones always.
-        #expect(ThemeChoice.theme("tactical_red").shown(boarverse: true) == .theme("tactical_red"))
-        #expect(ThemeChoice.theme("tactical_red").shown(boarverse: false) == .theme("moonlight"))
-        #expect(ThemeChoice.theme("paper").shown(boarverse: false) == .theme("paper"))
-        #expect(ThemeChoice.theme("campfire").shown(boarverse: false) == .theme("campfire"))
-        #expect(ThemeChoice.system.shown(boarverse: false) == .system)
-        #expect(ThemeTokens.all.count - ThemeTokens.available(boarverse: true, state: none).count == 6)
+    /// Android's ThemesOpenTest (e0c6cc6f, 53615742; adam, Dec 3 and 8): every theme is listed and applies, and Paper, the one
+    /// light theme, is third, right after Campfire and Moonlight.
+    @Test func everyThemeIsOpenAndPaperComesRightAfterTheTwoBuiltInOnes() {
+        #expect(ThemeTokens.all.map(\.id) == ["campfire", "moonlight", "paper", "tactical_red", "hacker_green", "stealth_mono",
+                                              "nomad_moss", "quantum_cyan", "solarpunk_gold"])
+        #expect(ThemeTokens.extras.first?.id == "paper")
+        #expect(ThemeTokens.all.filter(\.light).map(\.id) == ["paper"])
+        // A stored Boar Avatars theme applies as it is, with no Boarverse in the way.
+        #expect(ThemeChoice(storedId: "tactical_red").palette(dark: true).id == "tactical_red")
     }
 
     @Test func spacingAndRadii() throws {

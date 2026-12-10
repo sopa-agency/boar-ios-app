@@ -45,8 +45,9 @@ final class DesignerGallery {
             .map(\.0)
     }
 
-    /// Copies the sheet's result (a temporary file) in.
-    func keep(_ url: URL) {
+    /// Copies the sheet's result (a temporary file) in; false when it couldn't be kept.
+    @discardableResult
+    func keep(_ url: URL) -> Bool {
         let fm = FileManager.default
         let ext = url.pathExtension.isEmpty ? "png" : url.pathExtension
         let target = Self.dir.appending(path: "designer-\(Int(Date().timeIntervalSince1970 * 1000)).\(ext)")
@@ -56,8 +57,11 @@ final class DesignerGallery {
         } catch {
             BoarLog.logger("labs").error("designer keep: \(error.localizedDescription, privacy: .public)")
             keepFailed = true
+            reload()
+            return false
         }
         reload()
+        return true
     }
 
     func delete(_ url: URL) {
@@ -132,6 +136,7 @@ private struct DesignerPresenter: View {
 @available(iOS 18.4, macOS 15.4, *)
 private struct DesignerComposer: View {
     @Environment(\.supportsImagePlayground) private var supported
+    @Environment(AppModel.self) private var model
     @State private var subject = ""
     @State private var drawing = false
 
@@ -154,7 +159,8 @@ private struct DesignerComposer: View {
                 }
             }
             .imagePlaygroundSheet(isPresented: $drawing, concept: concept) { url in
-                DesignerGallery.shared.keep(url)
+                // Boar Avatars: a finished picture (android SdRunner counts `drawings` when one is drawn).
+                if DesignerGallery.shared.keep(url) { model.services?.vault.record { $0.drawings += 1 } }
             }
             // On-device styles only: BOAR is offline, so never the external (cloud) provider.
             .imagePlaygroundGenerationStyle(.illustration, in: [.animation, .illustration, .sketch])

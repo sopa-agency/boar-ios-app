@@ -820,6 +820,10 @@ final class ChatController {
         ).flatMap { !(deep || personal) || PersonalFiles.keepsTool($0.tool) ? $0 : nil }
             .flatMap { PromptMerge.forModel($0, question: q) }
         let instant = tool?.instantText
+        // Whether the plugin's result reached the answer: shown as it is, or read by the model in the tool prompt. Deep
+        // Research and a recap get the system prompt, so a context kept there (a safety plugin's) isn't read and earns no
+        // Vault credit (android `toolRead`, CodeRabbit PR 166).
+        let toolRead = !(way == .research || way == .recap) || instant != nil
         let toolPrompt = AnswerTools.systemPrompt(systemPrompt, tool)
         // Boar Staged answers (android AnswerModes.staged): the default path only. It loads the model itself, after the
         // search, so the sources show while a cold model loads.
@@ -1213,8 +1217,10 @@ final class ChatController {
         // speed avatars count this device's speed: an answer from the Mac on the network (iOS only) gives none.
         if saved && !finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && tool?.tool != LanguageGate.tool {
             let speed = instant == nil && services.backend != .remote ? receipt?.tokPerSec : nil
+            // The plugin that answered or fed the model: not "Ask BOAR instead" (no tool then), not Designer's "can't draw" lines.
+            let plugin = tool.flatMap { toolRead && Vault.countsAsPlugin($0.tool) ? Labs.shared.speaker(tool: $0.tool)?.id : nil }
             services.vault.answered(sourced: !shown.isEmpty, deep: deep, portuguese: PtLexicon.looksPortuguese(q),
-                                    tokPerSec: speed, newChat: isNewSession)
+                                    tokPerSec: speed, newChat: isNewSession, plugin: plugin)
         }
         if let i = messages.lastIndex(where: { $0.id == answerId }) {
             messages[i].text = finalText

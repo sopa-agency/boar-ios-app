@@ -1,8 +1,8 @@
 import BoarCore
 import SwiftUI
 
-/// Display & theme (android SettingsScreen): the theme (System plus Android's picker: Campfire, Moonlight, and Boar
-/// Avatars' while Boarverse is on), the Boar Avatar strip while Boarverse is on (android `AvatarPicker`, under the
+/// Display & theme (android SettingsScreen): the theme (System plus every one of Android's themes, always: none is locked
+/// since Dec 3, only the avatars are earned), the Boar Avatar strip while Boarverse is on (android `AvatarPicker`, under the
 /// theme; no section of its own) and the Boarverse switch while it's shown (android 2.1.0: here, no Experimental section any
 /// more; hidden since Nov 28, 88fe258b, with Boarverse on). Haptics and the speed while answering are in Chats since Dec 3.
 struct SettingsDisplaySection: View {
@@ -38,14 +38,7 @@ struct SettingsDisplaySection: View {
             BoarFooter {
                 Text("System follows your \(Platform.deviceNoun)'s appearance: Moonlight when dark, Paper when light.")
                 if vault != nil, TruffleVault.switchShown, TruffleVault.available {
-                    Text("Unlock boar avatars as you use BOAR and wear them in the chat; some unlock new themes.")
-                }
-                // android ThemePicker: how many themes Boar Avatars still keeps closed.
-                if let vault, vault.enabled {
-                    // The themes the menu lists (all but System), so a current one outside them (Paper from an older
-                    // build) doesn't count as locked.
-                    let locked = ThemeTokens.all.count - (model.themeChoices.count - 1)
-                    if locked > 0 { Text("\(locked) more themes are unlocked by plugins and avatars.") }
+                    Text("Unlock boar avatars as you use BOAR and wear them in the chat.")
                 }
                 #if !os(macOS)
                 Text("Text size follows your \(Platform.deviceNoun)'s Dynamic Type setting.")

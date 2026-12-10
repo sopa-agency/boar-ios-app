@@ -35,10 +35,11 @@ struct VaultCountingTests {
         #expect(f.packs == 4)
     }
 
-    @Test func everyDeviceIsDeGoogledSoStealthAndTacticalUnlockAtTheFirstOpen() {
+    // Nothing comes free since Dec 8 (android 27173d54): tactical is a plugin's first answer, so the first open unlocks stealth only.
+    @Test func everyDeviceIsDeGoogledSoStealthUnlocksAtTheFirstOpen() {
         let f = opened(degoogled: true)
         let (_, fresh) = Vault.apply(Vault.State(), facts: f, today: today, now: 1)
-        #expect(fresh == ["tactical", "stealth"])
+        #expect(fresh == ["stealth"])
         #expect(Counting.announced(fresh) == ["stealth"])
     }
 
@@ -46,6 +47,7 @@ struct VaultCountingTests {
         let f = opened(noNetwork: true, pinOn: true)
         let fresh = Vault.apply(Vault.State(), facts: f, today: today, now: 1).fresh
         #expect(fresh.contains("tactical_ii") && fresh.contains("tactical_city"))
+        #expect(!fresh.contains("tactical"))
     }
 
     @Test func anAnswerCountsWhatItWas() {
@@ -70,8 +72,9 @@ struct VaultCountingTests {
         #expect(f.quizDays == ["2026-11-10", "2026-11-11"])
     }
 
-    @Test func onlyTheStartingAvatarIsLeftOutOfTheAnnouncement() {
-        #expect(Counting.announced(["tactical", "cosmo", "fomo_unicorn"]) == ["cosmo", "fomo_unicorn"])
+    // Android still filters the ALWAYS rule out of the message, though no avatar has it any more.
+    @Test func onlyAnAlwaysRuleIsLeftOutOfTheAnnouncement() {
+        #expect(Counting.announced(["mascot", "cosmo", "fomo_unicorn"]) == ["mascot", "cosmo", "fomo_unicorn"])
         #expect(Counting.announced([]).isEmpty)
     }
 
@@ -79,10 +82,10 @@ struct VaultCountingTests {
         let s = AppSettings(store: InMemoryKeyValueStore())
         #expect(s.truffleVault == nil)
         let state = Vault.State(facts: Vault.Facts(answers: 3, bestTokPerSec: 14, usedDays: ["2026-11-11"]),
-                                unlocked: ["tactical": 1_762_819_200_000])
+                                unlocked: ["mascot": 1_762_819_200_000])
         s.truffleVault = Vault.toJson(state)
         #expect(s.raw()["truffleVault"]?.objectValue != nil)
-        #expect(s.raw()["truffleVault"]?["unlocked"]?["tactical"] == .int(1_762_819_200_000))
+        #expect(s.raw()["truffleVault"]?["unlocked"]?["mascot"] == .int(1_762_819_200_000))
         #expect(Vault.fromJson(s.truffleVault) == state)
         // A string, or junk, isn't a vault: nothing is read back.
         s.setJSONValue(.string("{}"), forKey: "truffleVault")

@@ -8,6 +8,7 @@ enum AvatarCopy {
     static func name(_ id: String?) -> String {
         switch id {
         case nil: "BOAR"
+        case "mascot": String(localized: "Classic Boar")
         case "cosmo": String(localized: "Cosmo Boar")
         case "quantum": String(localized: "Quantum Boar")
         case "tactical": String(localized: "Tactical Boar")
@@ -57,8 +58,11 @@ enum AvatarCopy {
         switch rule {
         case .ALWAYS: String(localized: "Night-vision gear, issued to everyone.")
         case .FIRST_ANSWER: String(localized: "Ask BOAR your first question.")
+        case .ANSWERS_5: String(localized: "5 answers.")
         case .FIRST_SOURCED: String(localized: "Get an answer that cites a source.")
         case .ANSWERS_10: String(localized: "10 answers.")
+        case .ANSWERS_15: String(localized: "15 answers.")
+        case .ANSWERS_30: String(localized: "30 answers.")
         case .ANSWERS_50: String(localized: "50 answers.")
         case .ANSWERS_100: String(localized: "100 answers.")
         case .ANSWERS_500: String(localized: "500 answers.")
@@ -76,8 +80,11 @@ enum AvatarCopy {
         case .CHATS_100: String(localized: "Start 100 chats.")
         case .DOCUMENT: String(localized: "Feed BOAR a document of your own.")
         case .EXPORT: String(localized: "Export a collection.")
-        case .PACK: String(localized: "Download a knowledge pack.")
-        case .PACKS_2: String(localized: "Carry two knowledge packs.")
+        case .PACK: String(localized: "Add a knowledge pack from Knowledge.")
+        case .PACKS_2: String(localized: "Add two knowledge packs from Knowledge.")
+        case .PLUGIN_FIRST: String(localized: "Let a plugin answer for you.")
+        case .PLUGINS_3: String(localized: "Get answers from three different plugins.")
+        case .DRAWING: String(localized: "Draw a picture with Designer.")
         case .HF_MODEL: String(localized: "Add a model from Hugging Face.")
         case .FAST_8: String(localized: "Push local silicon past 8 tokens per second.")
         case .FAST_15: String(localized: "Push local silicon past 15 tokens per second.")

@@ -15,6 +15,7 @@ The catalog is git-ignored (40 PNGs are ~45 MB) and only builds with the flag on
 With the flag off (the default), App.xcconfig excludes the catalog, so a leftover one changes nothing.
 """
 import json
+import posixpath
 import shutil
 import subprocess
 import sys
@@ -25,7 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT.parent / "boar-app"
 ROSTER = ROOT / "Fixtures/vault/truffles.json"
 OUT = ROOT / "App/Resources/LauncherIcons.xcassets"
-HIRES = "android-native/art/icons/hires"
+ICONS = "android-native/art/icons"
+HIRES = f"{ICONS}/hires"
 ICON = 1024
 # Android: FG_ART 300 px of art where the mask shows 288 (72 dp at xxxhdpi).
 SCALED = round(ICON * 300 / 288)
@@ -41,15 +43,19 @@ def sips(*args: str) -> None:
 
 def main() -> None:
     sha = (ROOT / "Fixtures/SOURCE_SHA").read_text().strip()
-    ids = [icon["id"] for icon in json.loads(ROSTER.read_text())["icons"]]
+    icons = json.loads(ROSTER.read_text())["icons"]
+    ids = [icon["id"] for icon in icons]
     with tempfile.TemporaryDirectory() as tmp:
         # Built aside and moved in at the end: a failed run (no clone, a missing SHA) leaves the old catalog whole.
         catalog = Path(tmp) / "LauncherIcons.xcassets"
         catalog.mkdir()
         (catalog / "Contents.json").write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
-        for i in ids:
-            src = Path(tmp) / f"{i}.webp"
-            src.write_bytes(git("show", f"{sha}:{HIRES}/{i}.webp"))
+        for icon in icons:
+            i = icon["id"]
+            # Its hi-res webp, or the roster's "file" (relative to art/icons) used whole: the mascot is BOAR's brand_pfp.
+            path = posixpath.normpath(f"{ICONS}/{icon['file']}") if "file" in icon else f"{HIRES}/{i}.webp"
+            src = Path(tmp) / f"{i}{Path(path).suffix}"
+            src.write_bytes(git("show", f"{sha}:{path}"))
             icon_set = catalog / f"AppIcon-{i}.appiconset"
             icon_set.mkdir()
             png = icon_set / "icon.png"

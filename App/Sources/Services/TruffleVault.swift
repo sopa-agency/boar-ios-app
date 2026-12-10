@@ -23,9 +23,10 @@ final class TruffleVault {
     private static let log = BoarLog.logger("vault")
 
     private(set) var state: Vault.State
-    /// Avatars unlocked while Boarverse is on, oldest first, each until its message has been shown (`shown`). The
-    /// avatar every install starts with isn't news.
-    private(set) var fresh: [String] = []
+    /// Avatars unlocked while Boarverse is on, oldest first, each group (what one event unlocked together, in
+    /// `Vault.rules` order) until its one message has been shown (`shown`): a first answer with sources gives the mascot
+    /// and the Solar Guardian, and one message used to cover the other (android `fresh`, adam Dec 3).
+    private(set) var fresh: [[String]] = []
     /// The avatar chosen in Settings (android `icon`, stored as `iconId`); nil for BOAR's own.
     private(set) var icon: String?
     /// Boarverse: off, BOAR's own avatar and no messages. Avatars are still counted, so turning it on later finds them
@@ -157,18 +158,9 @@ final class TruffleVault {
 
     func unlocked(_ id: String) -> Bool { state.unlocked[id] != nil }
 
-    /// A Lab grants a theme (android `grantTheme`): open from now on while Boarverse is on.
-    func grantTheme(_ id: String) {
-        guard state.themes[id] == nil else { return }
-        var s = state
-        s.themes[id] = Int64((Date().timeIntervalSince1970 * 1000).rounded(.down))
-        state = s
-        settings.truffleVault = Vault.toJson(s)
-    }
-
-    /// The message about `id` was shown (or Boarverse went off): the next one, if any, comes up.
-    func shown(_ id: String) {
-        fresh.removeAll { $0 == id }
+    /// The message about this group was shown (or Boarverse went off): the next one, if any, comes up.
+    func shown(_ group: [String]) {
+        fresh.removeAll { $0 == group }
     }
 
     /// Changes the facts and unlocks what they now earn. Saved only when something changed.
@@ -181,7 +173,11 @@ final class TruffleVault {
         guard after != before else { return }
         state = after
         settings.truffleVault = Vault.toJson(after)
-        if enabled { fresh += Vault.Counting.announced(unearthed) }
+        // Only avatars this build has art for are announced (android `FreshTruffle` skips the rest).
+        if enabled {
+            let news = Vault.Counting.announced(unearthed).filter(TruffleArt.has)
+            if !news.isEmpty { fresh.append(news) }
+        }
     }
 
     /// On launch, when the app comes back, and after leaving a screen that changes what's installed: the day, a day with
@@ -197,14 +193,15 @@ final class TruffleVault {
         applyIcon()
     }
 
-    /// After an answer that wrote something; `tokPerSec` only when the model generated it (not an instant Labs answer).
-    func answered(sourced: Bool, deep: Bool, portuguese: Bool, tokPerSec: Double?, newChat: Bool) {
+    /// After an answer that wrote something; `tokPerSec` only when the model generated it (not an instant Labs answer);
+    /// `plugin`: the id of the plugin that answered or helped, nil for none.
+    func answered(sourced: Bool, deep: Bool, portuguese: Bool, tokPerSec: Double?, newChat: Bool, plugin: String? = nil) {
         // Offline as the chat's ONLINE badge sees it: no satisfied path.
         let offline = connectivity?.online != true
         let night = Vault.isNight(hour: Calendar.current.component(.hour, from: Date()))
         record {
-            $0 = Vault.Counting.answered($0, sourced: sourced, deep: deep, portuguese: portuguese, tokPerSec: tokPerSec,
-                                         newChat: newChat, offline: offline, night: night)
+            $0 = Vault.Counting.answered(Vault.pluginAnswered($0, plugin), sourced: sourced, deep: deep, portuguese: portuguese,
+                                         tokPerSec: tokPerSec, newChat: newChat, offline: offline, night: night)
         }
     }
 

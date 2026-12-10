@@ -9,8 +9,7 @@ import Testing
         #expect(vault.contains("available && (!switchShown || (stored ?? true))"))
         #expect(vault.contains("LabsBuild.experimental && !Edition.isSimple"))
         #expect(vault.contains("_enabled = on"))
-        // The first frames read the same rule, and Display shows the switch only while it's shown.
-        #expect(try AppSource.text("App/Sources/Model/AppModel.swift").contains("TruffleVault.isOn(stored:"))
+        // Display shows the switch only while it's shown (the theme no longer depends on Boarverse, Dec 3).
         let display = try AppSource.text("App/Features/Settings/SettingsDisplaySection.swift")
         #expect(display.components(separatedBy: "TruffleVault.switchShown, TruffleVault.available").count == 3, "switch and its note")
     }

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// "New avatar unlocked: X" over every screen, with Equip (android `FreshTruffle` through the app's toast: top,
-/// 6 s with an action). One at a time, oldest first; announced to VoiceOver.
+/// "Unlocked: X" over every screen, with Equip (android `FreshTruffle` through the app's toast: top, 6 s with an
+/// action). Avatars unlocked together share one message, every name, the first one's face and Equip (android
+/// b0d88a97). One at a time, oldest first; announced to VoiceOver.
 ///
 /// Held back while it couldn't be seen (`hidden`: the lock on top, BOAR not in front): avatars counted at
 /// `didBecomeActive` arrive under the lock, and the 6 s would run out before a slow unlock. Removed from the screen,
@@ -15,8 +16,9 @@ struct FreshAvatarBanner: View {
     #endif
 
     var body: some View {
-        if !hidden, let id = vault.fresh.first {
-            let message = String(localized: "New avatar unlocked: \(AvatarCopy.name(id))")
+        if !hidden, let group = vault.fresh.first, let id = group.first {
+            let names = group.map { AvatarCopy.name($0) }.joined(separator: ", ")
+            let message = String(localized: "Unlocked: \(names)")
             HStack(spacing: 10) {
                 TruffleArt.image(id)?
                     .resizable()
@@ -30,7 +32,7 @@ struct FreshAvatarBanner: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Equip") {
                     vault.equip(id)
-                    withAnimation { vault.shown(id) }
+                    withAnimation { vault.shown(group) }
                 }
                 .buttonStyle(.boarProminent)
                 .accessibilityIdentifier("vault.fresh.equip")
@@ -47,11 +49,11 @@ struct FreshAvatarBanner: View {
             .padding(.top, 8)
             #endif
             .transition(.move(edge: .top).combined(with: .opacity))
-            .task(id: id) {
+            .task(id: group) {
                 AccessibilityNotification.Announcement(message).post()
                 try? await Task.sleep(for: .seconds(6))
                 guard !Task.isCancelled else { return }
-                withAnimation { vault.shown(id) }
+                withAnimation { vault.shown(group) }
             }
         }
     }

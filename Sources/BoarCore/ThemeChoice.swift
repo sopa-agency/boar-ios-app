@@ -10,7 +10,7 @@ public enum ThemeChoice: Hashable, Sendable, Identifiable {
     public var id: String { storedId }
 
     /// Unset follows the device (the iOS default). "light" and "dark" are what builds before Nov 7, 2026 stored; an id
-    /// this app has no palette for (a Vault theme set on Android) falls back like Android's lookup, to Moonlight.
+    /// this app has no palette for (a theme set by a newer Android) falls back like Android's lookup, to Moonlight.
     public init(storedId: String?) {
         switch storedId {
         case nil, Self.systemId?: self = .system
@@ -35,17 +35,10 @@ public enum ThemeChoice: Hashable, Sendable, Identifiable {
         }
     }
 
-    /// The theme to show: a Boar Avatars theme only while Boarverse is on, else Android's default, Moonlight
-    /// (`ThemeTokens.shows`). The stored id is left as it was.
-    public func shown(boarverse: Bool) -> ThemeChoice {
-        guard case .theme(let id) = self, !ThemeTokens.shows(id, boarverse: boarverse) else { return self }
-        return .theme(ThemeTokens.defaultId)
-    }
-
-    /// The picker's choices: System, then the themes available (`ThemeTokens.available`), and the current one if it
-    /// isn't among them (Paper set on Android or by an older build, a theme granted on another phone).
-    public static func choices(current: ThemeChoice, available: [BoarPalette] = ThemeTokens.open) -> [ThemeChoice] {
-        var list: [ThemeChoice] = [.system] + available.map { .theme($0.id) }
+    /// The picker's choices: System, then every theme in Android's order (`ThemeTokens.all`). The current one is among
+    /// them: an id this app has no palette for already fell back to Moonlight.
+    public static func choices(current: ThemeChoice) -> [ThemeChoice] {
+        var list: [ThemeChoice] = [.system] + ThemeTokens.all.map { .theme($0.id) }
         if !list.contains(current) { list.append(current) }
         return list
     }

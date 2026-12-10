@@ -1,10 +1,11 @@
 {
-  "note": "One entry per boar icon: where it sits in its source grid. Names and unlock rules live in app/.../appearance/Truffles.kt.",
+  "note": "One entry per boar icon: where it sits in its source grid, or \"file\" (relative to this folder) for art used whole, as the mascot uses BOAR's own brand_pfp. Order and unlock rules match engine/.../vault/Vault.kt RULES; names are native_truffle_<id> in the strings.",
   "grids": {
     "multiverse": {"file": "source/multiverse.png", "cols": [[25, 184], [230, 388], [432, 591], [635, 795], [840, 998]], "rows": [[7, 163], [208, 364], [409, 568], [607, 765], [805, 962]]},
     "tribes": {"file": "source/tribes.png", "cols": [[20, 197], [221, 404], [424, 602], [626, 810], [827, 1005]], "rows": [[20, 199], [221, 400], [417, 601]]}
   },
   "icons": [
+    {"id": "mascot", "file": "../../app/src/main/res/drawable-nodpi/brand_pfp.jpg"},
     {"id": "cosmo", "grid": "multiverse", "row": 0, "col": 0},
     {"id": "quantum", "grid": "multiverse", "row": 0, "col": 1},
     {"id": "tactical", "grid": "multiverse", "row": 0, "col": 2},

@@ -57,7 +57,7 @@ targetTemplates:
       path: ${INFO_PATH}
       properties:
         CFBundleDisplayName: ${DISPLAY_NAME}
-        CFBundleShortVersionString: "0.1.0"
+        CFBundleShortVersionString: "2.2.0"
         CFBundleVersion: "1"
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.reference
@@ -177,7 +177,7 @@ targets:
       path: App/Mac/Info.plist
       properties:
         CFBundleDisplayName: BOAR
-        CFBundleShortVersionString: "0.1.0"
+        CFBundleShortVersionString: "2.2.0"
         CFBundleVersion: "1"
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.reference

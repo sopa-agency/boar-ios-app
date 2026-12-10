@@ -147,7 +147,7 @@ public struct SavedRunStore: Sendable {
     @discardableResult
     public func delete(_ runId: String) -> Bool {
         let fm = FileManager.default
-        for f in [metaFile(runId), progressFile(runId), scorecardFile(runId), dir.appending(path: "\(runId).jsonl.tmp")] { try? fm.removeItem(at: f) }
+        for f in [metaFile(runId), progressFile(runId), scorecardFile(runId), dir.appending(path: RunManifest.fileName(runId)), dir.appending(path: "\(runId).jsonl.tmp")] { try? fm.removeItem(at: f) }
         let rows = rowsFile(runId)
         if !exists(rows) { return true }
         return (try? fm.removeItem(at: rows)) != nil

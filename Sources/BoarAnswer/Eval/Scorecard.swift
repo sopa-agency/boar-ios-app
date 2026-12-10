@@ -235,8 +235,10 @@ public enum Scorecard {
         struct Key: Hashable { let model: String; let pass: String }
         let models = grouped(rows, by: { Key(model: $0.str("modelId") ?? $0.str("configId") ?? "", pass: BenchPresets.passKey($0)) }).map { k, rs in
             let done = rs.filter { $0.str("outcome") == "success" }
-            return ModelLine(modelId: k.model, pass: k.pass, answers: rs.count, firstWordMs: EvalScore.median(done.compactMap { $0.num("ttftMs") }),
-                             wholeAnswerMs: EvalScore.median(done.compactMap { $0.num("totalLatencyMs") }),
+            // Times only from rows whose timing counts (RowValidity): an answer behind the lock screen isn't a speed.
+            let timed = done.filter { $0["timingValid"]?.boolValue != false }
+            return ModelLine(modelId: k.model, pass: k.pass, answers: rs.count, firstWordMs: EvalScore.median(timed.compactMap { $0.num("ttftMs") }),
+                             wholeAnswerMs: EvalScore.median(timed.compactMap { $0.num("totalLatencyMs") }),
                              peakRssBytes: rs.compactMap { $0.num("peakRssBytes") }.max())
         }
         return Card(topics: lines, models: models, rows: results)
