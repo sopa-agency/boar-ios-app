@@ -2306,6 +2306,16 @@
         }
       }
     },
+    "At your own risk: each needs more than half of this %@'s memory, so answers are very slow and %@ may close BOAR." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por sua conta e risco: cada um precisa de mais da metade da memória deste %@, então as respostas ficam muito lentas e o %@ pode fechar o BOAR."
+          }
+        }
+      }
+    },
     "Atomic Boar" : {
       "localizations" : {
         "pt" : {
@@ -2906,6 +2916,16 @@
         }
       }
     },
+    "Balanced" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equilibrado"
+          }
+        }
+      }
+    },
     "Balanced (Auto)" : {
       "localizations" : {
         "pt" : {
@@ -3032,6 +3052,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brasil e Rússia comparados: população, área e economia"
+          }
+        }
+      }
+    },
+    "Brazilian Portuguese, light and quick" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Português do Brasil, leve e rápido"
           }
         }
       }
@@ -3862,6 +3892,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Criar um cartão"
+          }
+        }
+      }
+    },
+    "Creative" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criativo"
+          }
+        }
+      }
+    },
+    "Creativity" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criatividade"
           }
         }
       }
@@ -6073,6 +6123,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ocultar o que o modelo escreveu"
+          }
+        }
+      }
+    },
+    "Higher gives more varied answers, and more made-up details." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais alto dá respostas mais variadas, e mais detalhes inventados."
           }
         }
       }
@@ -9563,6 +9623,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Polyglot"
+          }
+        }
+      }
+    },
+    "Precise" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preciso"
           }
         }
       }
@@ -13150,6 +13220,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grande demais para este %@"
+          }
+        }
+      }
+    },
+    "Too big for this %@ (%lld)" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grandes demais para este %@ (%lld)"
           }
         }
       }

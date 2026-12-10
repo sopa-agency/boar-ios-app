@@ -166,17 +166,30 @@ struct ReadMoreSourcesTests {
     }
 
     // The app's wiring (android ReadMoreSourcesWiringTest): the switch, the chat, Deep Research and the receipt.
-    @Test func settingsShowsTheSwitchOnlyOnAPhoneThatQualifiesNotInSimple() throws {
-        let section = try AppSource.text("App/Features/Settings/SettingsAnswersSection.swift")
-        #expect(section.contains("!Edition.isSimple, SearchArm.qualifies(totalRamBytes: services.totalRamBytes)"))
-        #expect(section.contains(#"SettingsLabel("Read more sources""#))
-        #expect(section.contains("$0.readMoreSources = $1"))
-        #expect(try AppSource.text("App/Features/Settings/SettingsScreen.swift").contains("SettingsAnswersSection(services: services, bridge: bridge)"))
+    // adam, Dec 6: the row moves from its own Answers section into Chats, still only on a 12 GB phone (android 902f5e2d).
+    @Test func settingsShowsTheSwitchInChatsOnlyOnAPhoneThatQualifiesNotInSimple() throws {
+        let chats = try AppSource.text("App/Features/Settings/SettingsMemorySection.swift")
+        #expect(chats.contains("!Edition.isSimple && SearchArm.qualifies(totalRamBytes: services.totalRamBytes)"))
+        let row = #"SettingsLabel("Read more sources", symbol: Symbols.sources)"#
+        #expect(chats.components(separatedBy: row).count == 2)
+        let gated = try AppSource.slice(chats, after: "// Read more sources (adam", before: row)
+        #expect(gated.contains("if readMoreShown {"))
+        #expect(chats.contains("$0.readMoreSources = $1"))
+        // No Answers section any more, nor its file.
+        let settings = try AppSource.text("App/Features/Settings/SettingsScreen.swift")
+        #expect(!settings.contains("SettingsAnswersSection"))
+        #expect(!FileManager.default.fileExists(atPath: Fixtures.root.appending(path: "App/Features/Settings/SettingsAnswersSection.swift").path))
         let strings = try AppSource.text("App/Resources/Localizable.xcstrings")
-        for key in ["\"Read more sources\"", "\"Reads more of the top articles, so the first word takes longer.\"", "\"Answers\""] {
+        for key in ["\"Read more sources\"", "\"Reads more of the top articles, so the first word takes longer.\""] {
             #expect(strings.contains(key), "\(key)")
         }
         #expect(strings.contains("Ler mais fontes"))
+        for lang in ["en", "pt"] {
+            let guide = try AppSource.text("App/Resources/Data/boar-guide-\(lang).md")
+            #expect(!guide.contains("Answers (only on") && !guide.contains("Respostas (só"), Comment(rawValue: lang))
+        }
+        #expect(try AppSource.text("App/Resources/Data/boar-guide-en.md").contains("Chats (Haptics, Show speed while answering, Read more sources on a phone with 12 GB of memory,"))
+        #expect(try AppSource.text("App/Resources/Data/boar-guide-pt.md").contains("Conversas (Feedback tátil, Mostrar a velocidade ao responder, Ler mais fontes num aparelho com 12 GB de memória,"))
     }
 
     @Test func theChatsStagedAnswerItsPipelineAndDeepResearchTakeTheOneBuilderAndTheReceiptSaysTheArm() throws {

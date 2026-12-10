@@ -33,7 +33,7 @@ private struct MacSettingsTabs: View {
         _bridge = State(initialValue: SettingsBridge(settings: services.settings))
     }
 
-    /// The iPhone's page in Android's order (2.1.0, no profiles): General has display, answers, voice and chats; Privacy the
+    /// The iPhone's page in Android's order (2.1.0, no profiles): General has display, voice and chats; Privacy the
     /// lock and Start Over; Plugins its section in a build with them; then this Mac's storage.
     var body: some View {
         TabView {
@@ -41,8 +41,7 @@ private struct MacSettingsTabs: View {
                 BoarForm {
                     SettingsCustomSetupLine(services: services, bridge: bridge)
                     SettingsDisplaySection(bridge: bridge)
-                    SettingsAnswersSection(services: services, bridge: bridge)
-                    SettingsVoiceSection(bridge: bridge)
+                            SettingsVoiceSection(bridge: bridge)
                     SettingsMemorySection(services: services, bridge: bridge)
                 }
                 .formStyle(.grouped)

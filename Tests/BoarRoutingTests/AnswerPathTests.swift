@@ -35,12 +35,10 @@ struct AnswerPathTests {
         }
     }
 
-    /// iPhone test, 2 Dec: "teste" searched the library and went on from the previous answer (the Great Wall).
-    @Test func aTestMessageIsSmallTalkButAQuestionAboutATestIsNot() {
-        for q in ["teste", "Teste!", "test", "testing", "testando", "teste 123", "testing 1 2 3", "oi, teste"] {
-            #expect(AnswerPath.isSmallTalk(q), "\(q)")
-        }
-        for q in ["teste de gravidez", "what is a Turing test?", "test cricket", "como funciona o teste do pezinho?"] {
+    /// Android left "test" out of the greetings on purpose (BOAR-133, 8 Dec): a test message is a question like any other.
+    @Test func aTestMessageIsNotSmallTalk() {
+        for q in ["teste", "Teste!", "test", "testing", "testando", "teste 123", "testing 1 2 3", "oi, teste",
+                  "teste de gravidez", "what is a Turing test?", "test cricket", "como funciona o teste do pezinho?"] {
             #expect(!AnswerPath.isSmallTalk(q), "\(q)")
         }
     }

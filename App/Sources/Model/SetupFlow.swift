@@ -119,8 +119,11 @@ final class SetupFlow {
         totalRamBytes = services.totalRamBytes
         // Only the built-in suggested models: models added from Hugging Face come in through Models.
         let added = Set(services.discovered().map(\.id))
-        models = services.catalog.setupModels.filter { !added.contains($0.id) }
-        let rec = BoarModels.SetupModel.recommended(services.catalog.answerModels, totalRamBytes: totalRamBytes)
+        // A model too big for this phone isn't offered (adam, Dec 3), unless it's already on the phone.
+        let onPhone = Set(services.catalog.setupModels.filter { FileManager.default.fileExists(atPath: services.assets.fileURL(of: $0).path) }.map(\.id))
+        models = BoarModels.SetupModel.forSetup(services.catalog.setupModels.filter { !added.contains($0.id) }, totalRamBytes: totalRamBytes, present: onPhone)
+        // The setup language's own model for a Portuguese user (LFM3-1.7B-BR, adam Dec 8), else Qwen3 by RAM.
+        let rec = BoarModels.SetupModel.recommended(services.catalog.setupModels, totalRamBytes: totalRamBytes, language: Self.language(services))
         recommendedId = rec?.id
         chosenId = rec?.id
         pages = Self.guidePages(lockOn: Self.lockOn(services))
@@ -168,7 +171,11 @@ final class SetupFlow {
 
     // MARK: navigation
 
-    func next() { setStep(Step(rawValue: min(step.rawValue + 1, 3)) ?? .knowledge) }
+    /// Also refreshes the recommendation: a language picked on the welcome page picks its own model (LFM3-BR for pt).
+    func next() {
+        refreshPlans()
+        setStep(Step(rawValue: min(step.rawValue + 1, 3)) ?? .knowledge)
+    }
 
     /// Step 2's Continue (rc3, spec 7): with room for the Encyclopedia there's nothing to choose, so it downloads it
     /// straight away; without room, step 3 offers the packages, the difference spelled out.
@@ -201,7 +208,8 @@ final class SetupFlow {
     }
 
     /// The language setup offers packs for: the one picked in Settings, else the phone's ("pt" gets the Portuguese core).
-    private var setupLanguage: String { services.settings.languageId ?? Locale.preferredLanguages.first ?? "en" }
+    private var setupLanguage: String { Self.language(services) }
+    private static func language(_ services: BoarServices) -> String { services.settings.languageId ?? Locale.preferredLanguages.first ?? "en" }
 
     /// A package's own size on its card: its packs in the setup language, without the models or the picked topics.
     func packageBytes(_ p: SetupPackage) -> Int64 { SetupKnowledge.packsBytes(packsOf(p)) }
@@ -304,6 +312,10 @@ final class SetupFlow {
         let offered = PackTopic.offered(services.catalog, language: setupLanguage)
         topics = offered
         topicIds = topicIds.filter { id in offered.contains { $0.id == id } }
+        // The recommended answer model follows a language change on the welcome page, until the user picks one.
+        let rec = BoarModels.SetupModel.recommended(services.catalog.setupModels, totalRamBytes: totalRamBytes, language: setupLanguage)?.id ?? recommendedId
+        recommendedId = rec
+        if !answerChosen { chosenId = rec }
         let packages = SetupPackage.allCases.map { ($0, assetsOf($0)) }
         let wanted = packages.flatMap(\.1)
         let (free, present) = await diskScan(wanted)
@@ -314,9 +326,9 @@ final class SetupFlow {
             return PackagePlan(package: p, assets: assets, downloadBytes: download, installedBytes: assets.reduce(0) { $0 + $1.sizeBytes },
                                shortfallBytes: free >= 0 ? max(0, download - free) : 0)
         }
-        let rec = (plans.last { $0.shortfallBytes == 0 } ?? plans.first)?.package
-        recommendedPackage = rec
-        if !packageChosen, let rec { package = rec }
+        let best = (plans.last { $0.shortfallBytes == 0 } ?? plans.first)?.package
+        recommendedPackage = best
+        if !packageChosen, let best { package = best }
     }
 
     /// Free bytes (-1 when unknown) and which of `assets` are on disk, read off the main actor.

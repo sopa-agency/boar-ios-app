@@ -211,7 +211,7 @@ public final class AnswerPipeline: Sendable {
         // llama.rn left enable_thinking at the template's default (on); here it's the user's tweak, off by default,
         // so a thinking model doesn't spend the answer's token cap reasoning.
         let request = GenerationRequest(
-            input: input, sampling: Sampling(nPredict: req.maxTokens, temperature: 0.7, stops: useTemplate ? [] : AnswerStopSequences.plain),
+            input: input, sampling: Sampling(nPredict: req.maxTokens, temperature: AnswerTemperature.current, stops: useTemplate ? [] : AnswerStopSequences.plain),
             enableThinking: req.enableThinking
         )
         var text = ""

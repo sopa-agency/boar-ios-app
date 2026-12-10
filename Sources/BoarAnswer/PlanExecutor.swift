@@ -162,13 +162,13 @@ public struct PlanExecutor: Sendable {
                 if e.hasChatTemplate {
                     req = GenRequest(
                         messages: RagPure.assembleChatMessages(input.query, citations, systemPrompt: input.systemPrompt, history: input.history, styleReminder: input.styleReminder),
-                        prompt: nil, nPredict: n, temperature: 0.7, stops: [], timeoutMs: limit
+                        prompt: nil, nPredict: n, temperature: AnswerTemperature.current, stops: [], timeoutMs: limit
                     )
                 } else {
                     req = GenRequest(
                         messages: nil,
                         prompt: RagPure.assemblePrompt(input.query, citations, systemPrompt: input.systemPrompt, history: input.history, styleReminder: input.styleReminder),
-                        nPredict: n, temperature: 0.7, stops: AnswerPipeline.defaultStopSequences, timeoutMs: limit
+                        nPredict: n, temperature: AnswerTemperature.current, stops: AnswerPipeline.defaultStopSequences, timeoutMs: limit
                     )
                 }
                 let first = LockedBox<Double?>(nil)

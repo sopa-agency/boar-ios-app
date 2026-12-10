@@ -9,7 +9,8 @@ import Testing
     @Test func answerModelsAreTheDefaultThenTheCompactTier() {
         #expect(catalog.defaultAnswerModel.id == "qwen3-4b-instruct-2507-q4km")
         #expect(catalog.compactAnswerModel.id == "qwen3-1.7b-q4km")
-        #expect(catalog.answerModels.map(\.answerTier) == [.default, .compact])
+        // Two compact models since Dec 8: Qwen3 1.7B, and LFM3-1.7B-BR for Portuguese (PortugueseModelTests).
+        #expect(catalog.answerModels.map(\.id) == ["qwen3-4b-instruct-2507-q4km", "qwen3-1.7b-q4km", "lfm3-1.7b-br-q4km"])
     }
 
     @Test func setupOffersEverySuggestedModelSmallestFirstNeverAHiddenOne() {

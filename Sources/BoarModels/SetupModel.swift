@@ -13,10 +13,19 @@ public enum SetupModel {
     /// `fineFromRamGiB` is the same 10) and Read more sources (`SearchArm.qualifies`). The one place for the rule.
     public static func twelveGbPhone(_ totalRamBytes: Int64) -> Bool { totalRamBytes >= recommendDefaultMinRamBytes }
 
-    public static func recommended(_ models: [CatalogAsset], totalRamBytes: Int64) -> CatalogAsset? {
+    /// `language`: the setup language ("pt", "pt-BR", "en"; nil = unknown). A Portuguese user gets the catalog's Portuguese
+    /// answer model on every phone (LFM3-1.7B-BR, adam Dec 8), unless it's too big for this phone; everyone else the RAM rule.
+    public static func recommended(_ models: [CatalogAsset], totalRamBytes: Int64, language: String? = nil) -> CatalogAsset? {
+        let lang = language.map { String($0.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)[0].split(separator: "_", maxSplits: 1, omittingEmptySubsequences: false)[0]).lowercased() }
+        if let lang, let own = models.first(where: { $0.kind == .llm && $0.language == lang && !tooBigForPhone($0, totalRamBytes: totalRamBytes) }) { return own }
         let tier: AnswerTier = twelveGbPhone(totalRamBytes) ? .default : .compact
-        return models.first { $0.answerTier == tier } ?? models.first
+        // The tier's model in no particular language (Qwen3), not a language's own.
+        return models.first { $0.answerTier == tier && $0.language == nil } ?? models.first { $0.answerTier == tier } ?? models.first
     }
+
+    /// Whether setup's note "the best-answers model may not run well on this phone" explains `rec`: the light tier picked for
+    /// the phone's memory, not a language's own model (LFM3-BR for Portuguese, also light, picked on any phone).
+    public static func compactForMemory(_ rec: CatalogAsset?) -> Bool { rec?.answerTier == .compact && rec?.language == nil }
 
     /// True when the model is bigger than this phone is recommended for: it may be slow or closed in the background.
     /// The 4B (2.5 GB) is heavy under 12 GB, as measured above; that is a file over a quarter of the RAM, which the same rule
@@ -26,6 +35,19 @@ public enum SetupModel {
         if model.answerTier == .default || model.pick != nil { return !twelveGbPhone(totalRamBytes) }
         if let fine = model.fineFromRamGiB { return totalRamBytes < Int64(fine) * 1024 * 1024 * 1024 }
         return model.sizeBytes > totalRamBytes / 4
+    }
+
+    /// Too big for this phone, not just heavy: an answer model whose file is over half the RAM (adam, Dec 3: on the 8 GB F3,
+    /// LFM2.5 8B took 2 min 20 s for two sentences, "hide those models high memory so user even dont try"). The Model Catalog
+    /// folds it under "Too big for this phone" and setup doesn't offer it. The 4B on an 8 GB phone is heavy, not too big; on a
+    /// 12 GB phone (reads 10.7 GB) no catalog model is. Never when the RAM is unknown, never the compact tier.
+    public static func tooBigForPhone(_ model: CatalogAsset, totalRamBytes: Int64) -> Bool {
+        model.kind == .llm && model.answerTier != .compact && totalRamBytes > 0 && model.sizeBytes > totalRamBytes / 2
+    }
+
+    /// Setup's answer models: those that fit this phone, plus any already on it (`present`, by id).
+    public static func forSetup(_ models: [CatalogAsset], totalRamBytes: Int64, present: Set<String>) -> [CatalogAsset] {
+        models.filter { !tooBigForPhone($0, totalRamBytes: totalRamBytes) || present.contains($0.id) }
     }
 
     /// A second suggestion (the catalog's `pick`) on phones of 12 GB and up: LFM2.5 8B answered at about 13 tok/s on a 12 GB

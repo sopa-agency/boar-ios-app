@@ -96,8 +96,11 @@ public struct Sampling: Sendable, Equatable {
     /// Extra stop strings. A chat-template model also stops on the template's own turn ends.
     public var stops: [String]
 
+    /// Every answer's sampling temperature (adam, 2 Dec: "lower model temperature from 0.7 to temp 0.3").
+    public static let answerTemperature: Float = 0.3
+
     public init(
-        nPredict: Int = 512, temperature: Float = 0.7, topK: Int = 40, topP: Float = 0.95, minP: Float = 0.05,
+        nPredict: Int = 512, temperature: Float = Sampling.answerTemperature, topK: Int = 40, topP: Float = 0.95, minP: Float = 0.05,
         repeatPenalty: Float = 1.0, seed: Int = -1, stops: [String] = []
     ) {
         self.nPredict = nPredict; self.temperature = temperature; self.topK = topK; self.topP = topP

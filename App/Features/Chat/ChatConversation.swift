@@ -10,6 +10,13 @@ struct ChatConversation: View {
     var onAsk: (String) -> Void = { _ in }
     var onFill: (String) -> Void = { _ in }
     @State private var position = ScrollPosition(edge: .bottom)
+    /// Following the end of the answer while it streams, unless the reader scrolled up (android ChatScreen `follow`): a drag that
+    /// ends short of the bottom stops following, reaching the bottom again resumes it, and a new message always does.
+    @State private var following = true
+    /// A drag, or its deceleration, is moving the list: nothing is scrolled to meanwhile.
+    @State private var userScrolling = false
+    /// There is room below the end (android `canScrollForward`).
+    @State private var roomBelow = false
 
     var body: some View {
         ScrollView {
@@ -50,8 +57,31 @@ struct ChatConversation: View {
         // Keeps the end of the streaming answer in view unless the reader scrolled up.
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
         .scrollDismissesKeyboard(.interactively)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.visibleRect.maxY < geometry.contentSize.height - 2
+        } action: { _, behind in
+            roomBelow = behind
+            // What grows after the text (a plugin's card, the receipt row, the Keep going step, a picture) and a change of the
+            // screen's height (the keyboard going): while following, any room below the end is scrolled to (adam, Nov 28).
+            catchUp()
+        }
+        .onScrollPhaseChange { old, new in
+            userScrolling = new == .interacting || new == .decelerating
+            guard !userScrolling else { return }
+            if old == .interacting || old == .decelerating {
+                // The drag ended: short of the bottom stops following, at the bottom resumes it.
+                following = !roomBelow
+            }
+            // Room that appeared during a scroll is caught when the scroll ends (adam on the F3, Dec 3).
+            catchUp()
+        }
         .onChange(of: chat.messages.count) {
+            following = true
             withAnimation(.smooth) { position.scrollTo(edge: .bottom) }
         }
+    }
+
+    private func catchUp() {
+        if following && roomBelow && !userScrolling && !chat.messages.isEmpty { position.scrollTo(edge: .bottom) }
     }
 }

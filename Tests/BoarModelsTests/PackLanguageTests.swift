@@ -33,8 +33,10 @@ import Testing
         }
     }
 
-    @Test func modelsCarryNoLanguage() {
-        for m in catalog.models where m.kind != .corpus { #expect(m.language == nil, "\(m.id)") }
+    // Since Dec 8 one answer model has a language: LFM3-1.7B-BR, setup's pick in Portuguese (PortugueseModelTests).
+    @Test func modelsCarryNoLanguageExceptThePortugueseAnswerModel() {
+        for m in catalog.models where m.kind != .corpus && m.id != "lfm3-1.7b-br-q4km" { #expect(m.language == nil, "\(m.id)") }
+        #expect(catalog.byId("lfm3-1.7b-br-q4km")?.language == "pt")
     }
 
     @Test func theCatalogHasPacksInBothLanguages() {

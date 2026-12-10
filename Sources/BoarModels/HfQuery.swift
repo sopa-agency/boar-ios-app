@@ -61,7 +61,7 @@ public enum HfQuery {
         "nemotron_h", "nemotron_h_moe", "exaone", "exaone4", "exaone-moe", "rwkv6", "rwkv6qwen2", "rwkv7", "arwkv7",
         "granite", "granitemoe", "granitehybrid", "graniteswitch", "granite_swa", "plm", "bailingmoe", "bailingmoe2",
         "bailingmoe3", "dots1", "dots3note", "arcee", "afmoe", "laguna", "ernie4_5", "ernie4_5-moe", "hunyuan-moe",
-        "hunyuan-dense", "hunyuan_vl", "hy_v3", "hy_v4", "smollm3", "gpt-oss", "lfm2", "lfm2moe",
+        "hunyuan-dense", "hunyuan_vl", "hy_v3", "hy_v4", "smollm3", "gpt-oss", "lfm2", "lfm2moe", "lfm3",
         "smallthinker", "seed_oss", "grovemoe", "apertus", "minimax-01", "hrm_text",
         "minimax-m2", "minimax-m3", "pangu-embedded", "mistral3", "mistral4", "mimo2", "step35", "spark2_5",
         "maincoder", "kimi-linear", "kimi-k3", "talkie", "mellum", "nanbeige",

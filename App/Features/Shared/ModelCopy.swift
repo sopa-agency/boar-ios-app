@@ -22,6 +22,8 @@ extension CatalogAsset {
             Copy(name: String(localized: "LFM 8B"), purpose: String(localized: "Thinks before answering, needs more memory"), symbol: "cube")
         case "gemma-4-e4b-it-q4_0":
             Copy(name: String(localized: "Gemma 4"), purpose: String(localized: "Google's on-device model, needs more memory"), symbol: "cube")
+        case "lfm3-1.7b-br-q4km":
+            Copy(name: "LFM3 1.7B BR", purpose: String(localized: "Brazilian Portuguese, light and quick"), symbol: "globe")
         case "phi-3.5-mini-instruct-q4km":
             Copy(name: String(localized: "Phi 3.5 Mini"), purpose: String(localized: "Compact general model"), symbol: "cube")
         case "granite-embedding-97m-multilingual-r2-q8":

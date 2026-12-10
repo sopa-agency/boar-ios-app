@@ -75,4 +75,8 @@ import Testing
         // Whole words only: "therapy" isn't "erp", "superpower" isn't "erp" either.
         #expect(!HfQuery.uncensored("someone/therapy-superpower-GGUF"))
     }
+
+    @Test func discoverListsLFM3ModelsWhichTheBundledLlamaLoadsSinceDec8() {
+        #expect(HfQuery.chatArchitecture("lfm3"))
+    }
 }

@@ -86,4 +86,37 @@ import Testing
         #expect(Compatibility.compute(sizeBytes: 1, deviceRamBytes: 0) == .unknown)
         #expect(Compatibility.green.value == "green")
     }
+
+    // adam, Dec 3 (F3, 8 GB): LFM2.5 8B took 2 min 20 s for two sentences: "hide those models high memory so user even dont
+    // try". A model over half the RAM folds away in the Model Catalog and isn't offered in setup.
+    @Test func aModelOverHalfTheRAMIsTooBigThe4BOnAn8GBPhoneIsNot() throws {
+        let catalog = try Catalog.bundled()
+        func tooBig(_ id: String, _ g: Double) -> Bool { SetupModel.tooBigForPhone(catalog.models.first { $0.id == id }!, totalRamBytes: ram(g)) }
+        #expect(tooBig("lfm2.5-8b-a1b-q4km", 7.3))
+        #expect(tooBig("qwen2.5-7b-instruct-q4km", 7.3))
+        #expect(tooBig("gemma-4-e4b-it-q4_0", 7.3))
+        #expect(!tooBig("qwen3-4b-instruct-2507-q4km", 7.3))
+        #expect(!tooBig("qwen3-1.7b-q4km", 3.8))
+        // The 12 GB X6 (reads 10.7 GB): LFM2.5 8B is its fast pick there, never folded.
+        #expect(!tooBig("lfm2.5-8b-a1b-q4km", 10.7))
+        // RAM unknown: nothing is folded.
+        #expect(!tooBig("lfm2.5-8b-a1b-q4km", 0))
+    }
+
+    @Test func setupLeavesOutTheModelsTooBigForThePhoneExceptOneAlreadyOnIt() {
+        let lfm = CatalogAsset(id: "lfm", kind: .llm, label: "lfm", filename: "models/lfm.gguf", sizeBytes: Int64(4.8 * gb), sha256: "", sourceUrl: "", license: "", description: "", required: false, pick: "fast")
+        let list = [big, small, lfm]
+        #expect(SetupModel.forSetup(list, totalRamBytes: ram(7.3), present: []) == [big, small])
+        #expect(SetupModel.forSetup(list, totalRamBytes: ram(7.3), present: ["lfm"]) == list)
+        #expect(SetupModel.forSetup(list, totalRamBytes: ram(10.7), present: []) == list)
+    }
+
+    @Test func theLightModelsMemoryNoteShowsOnlyWhenMemoryPickedItNotTheSetupLanguage() {
+        var pt = small
+        pt.language = "pt"
+        #expect(SetupModel.compactForMemory(small))
+        #expect(!SetupModel.compactForMemory(pt))
+        #expect(!SetupModel.compactForMemory(big))
+        #expect(!SetupModel.compactForMemory(nil))
+    }
 }
