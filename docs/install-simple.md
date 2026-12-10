@@ -1,8 +1,5 @@
 # Install BOAR Simple on your iPhone
 
-> **Draft.** These steps follow the official AltStore and SideStore docs but have not yet been tested end to end
-> on an iPhone; the step that opens the `.ipa` in the helper app is still unconfirmed.
-
 BOAR Simple is not on the App Store. You install it from a file (an `.ipa`) on GitHub, using a free
 helper app that signs it with your own Apple ID. Pick one helper:
 
