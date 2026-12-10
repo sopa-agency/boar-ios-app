@@ -109,7 +109,8 @@ final class TruffleVault {
 
     /// The avatars' app icons are in this build (android TRUFFLE_LAUNCHER_ICONS, here BOAR_LAUNCHER_ICONS in
     /// App.xcconfig, off by default): actool lists them under CFBundleAlternateIcons. Never on the Mac.
-    nonisolated static let launcherIcons: Bool = !alternateIcons.isEmpty
+    /// Only AppIcon-<id> sets count: INCLUDE_ALL also lists the other edition's main icon (AppIcon / AppIconSimple).
+    nonisolated static let launcherIcons: Bool = alternateIcons.contains { $0.hasPrefix("AppIcon-") }
 
     /// The alternate icons the build carries, by name.
     private nonisolated static let alternateIcons: Set<String> = {
