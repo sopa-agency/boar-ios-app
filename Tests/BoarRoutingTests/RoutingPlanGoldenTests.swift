@@ -21,7 +21,7 @@ import Testing
         RoutableModel(id: "gemma-4-e4b-it-q4_0", sizeBytes: 5_154_941_280),
         RoutableModel(id: "corpus-standard", isLanguageModel: false, sizeBytes: 614_084),
         RoutableModel(id: "corpus-full", isLanguageModel: false, sizeBytes: 2_530_725),
-        RoutableModel(id: "wiki-vital5", isLanguageModel: false, sizeBytes: 163_647_488),
+        RoutableModel(id: "wiki-vital5-en-5500c-r2", isLanguageModel: false, sizeBytes: 163_647_488),
     ]
 
     private func check(_ name: String, _ each: (Tree) -> (String, Any, Any, Bool)) {

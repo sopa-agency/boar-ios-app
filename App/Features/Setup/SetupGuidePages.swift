@@ -480,9 +480,7 @@ private struct GuideReadyPage: View {
                     GuideNote("Everything runs offline from now on.")
                 }
             } else {
-                Button("See the Download") { flow.showDetails(true) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
+                SetupDownloadProgress(flow: flow)
             }
         }
     }

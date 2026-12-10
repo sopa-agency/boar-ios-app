@@ -40,6 +40,8 @@ struct RootView: View {
                     .boarTheme(model.theme)
             }
             #endif
+            // Setup finished in the background under the chat (opened after a failed download): it ends there.
+            .onChange(of: model.setup?.finished) { _, _ in model.endEarlySetupIfFinished() }
             .onChange(of: IntentInbox.shared.question) { _, _ in model.drainInbox() }
             .onChange(of: IntentInbox.shared.sessionId) { _, _ in model.drainInbox() }
             // The debug log's foreground and background records (inactive, a passing state, isn't one).

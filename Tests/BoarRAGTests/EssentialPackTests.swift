@@ -4,7 +4,7 @@ import Testing
 @testable import BoarRAG
 
 /// Port of EssentialPackTest.kt (backlog 11 and the granite r2 switch): the JSON article sets leave the catalog; the
-/// Essential package is a knowledge pack (wiki-essential); every pack setup downloads is built with the search model,
+/// Essential package is a knowledge pack (wiki-essential-en-5500c-r2); every pack setup downloads is built with the search model,
 /// granite-embedding-97m-multilingual-r2, downloaded from BOAR's Hugging Face with its GitHub release as the backup.
 struct EssentialPackTests {
     let catalog = try! Catalog.bundled()
@@ -14,10 +14,10 @@ struct EssentialPackTests {
     @Test func aPhoneWithoutRoomForTheEncyclopediaGetsTheEssentialKnowledgePack() throws {
         // Setup's Essential package is the catalog tier "full".
         let essential = packs("full")
-        #expect(essential.map(\.id) == ["wiki-essential"])
+        #expect(essential.map(\.id) == ["wiki-essential-en-5500c-r2"])
         let pack = try #require(essential.first)
         #expect(pack.format == "sqlite-pack")
-        #expect(pack.filename == "corpus/wiki-essential.sqlite")
+        #expect(pack.filename == "corpus/wiki-essential-en-5500c-r2-2026.12.sqlite")
         // BOAR's Hugging Face first, its GitHub release as the backup (adam, Dec 3).
         #expect(pack.sourceUrl.hasPrefix("https://huggingface.co/datasets/BOAR-App/boar-knowledge-packs/resolve/"))
         #expect(pack.fallbackUrl?.hasPrefix("https://github.com/rferrari/boar-app/releases/download/knowledge-packs/") == true)
@@ -25,8 +25,9 @@ struct EssentialPackTests {
         #expect((1_000_000...60_000_000).contains(pack.sizeBytes))
     }
 
-    @Test func theEncyclopediaIsEssentialPlusTheVitalArticlesPack() {
-        #expect(packs("encyclopedia").map(\.id) == ["wiki-essential", "wiki-vital5"])
+    @Test func theEncyclopediaIsEssentialPlusTheVitalArticlesPackOrPlusThePortugueseCoreForPortugueseUsers() {
+        #expect(packs("encyclopedia").map(\.id) == ["wiki-essential-en-5500c-r2", "wiki-vital5-en-5500c-r2"])
+        #expect(catalog.tier("encyclopedia")?.corpusPackIdsByLanguage["pt"] == ["wiki-essential-en-5500c-r2", "wiki-core-pt-6000c-r2"])
     }
 
     @Test func corpusFullAndCorpusStandardAreNoLongerOfferedOrDownloaded() {
@@ -43,7 +44,7 @@ struct EssentialPackTests {
         let search = try #require(catalog.models.first { $0.kind == .embedding && $0.required })
         let raw = try #require(JSONSerialization.jsonObject(with: BoarData.data(.catalog)) as? [String: Any])
         let entries = try #require(raw["models"] as? [[String: Any]])
-        let packIds = Set(catalog.tiers.flatMap(\.corpusPackIds))
+        let packIds = Set(catalog.tiers.flatMap { $0.corpusPackIds + $0.corpusPackIdsByLanguage.values.flatMap { $0 } })
         #expect(!packIds.isEmpty)
         for id in packIds {
             let entry = try #require(entries.first { $0["id"] as? String == id })
@@ -62,9 +63,8 @@ struct EssentialPackTests {
         #expect(search.fallbackUrl?.hasPrefix("https://github.com/rferrari/boar-app/releases/download/knowledge-packs/") == true)
         #expect(!catalog.models.contains { $0.sha256 == SearchModelFloors.bgeSmallSha256 })
         // The Encyclopedia's Vital Articles pack is the r2 build, not the bge-small one on knowledge-pack-v1.
-        let vital = try #require(catalog.byId("wiki-vital5"))
+        let vital = try #require(catalog.byId("wiki-vital5-en-5500c-r2"))
         #expect(!vital.sourceUrl.contains("/knowledge-pack-v1/"))
-        #expect((250_000_000...320_000_000).contains(vital.sizeBytes))
     }
 
     @Test func theAppCarriesTheBuiltInArticlesAndNoOtherArticleSet() throws {

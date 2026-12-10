@@ -234,7 +234,9 @@ final class AppModel {
             // Setup is complete when everything required and an answer model are on disk (file checks, off the main actor).
             let complete = (try? await services.background { $0.assets.requiredPresent() }) ?? false
             let setup = SetupFlow(services: services)
-            if complete && !setup.unfinished {
+            // Setup opened early (a download failed): the app opens on the chat, and setup goes on under it.
+            if setup.openedEarlyAtStart || (complete && !setup.unfinished) {
+                if setup.openedEarlyAtStart { self.setup = setup }
                 phase = .ready
                 // The demo's "installed" models are empty files: nothing may try to load them. The load starts 600 ms
                 // after the chat appears, past its first render: on the iPhone 13 (2 performance cores) loading
@@ -330,6 +332,34 @@ final class AppModel {
         }
         reloadSessions()
         drainInbox()
+    }
+
+    /// Setup is still running under the chat (opened after a failed download): the chat shows its banner and doesn't answer.
+    var setupPending: Bool {
+        if case .ready = phase { return setup?.pending == true }
+        return false
+    }
+
+    /// "Open BOAR" while setup isn't finished (a download failed): the chat opens, setup keeps going under it.
+    func openSetupEarly() {
+        guard let setup else { return }
+        setup.openEarly()
+        setupFromApp = false
+        phase = .ready
+        reloadSessions()
+    }
+
+    /// The chat's banner: back to the download's details.
+    func showSetupDetails() {
+        guard let setup else { return }
+        setup.showDetails(true)
+        phase = .setup
+    }
+
+    /// Setup finished in the background under the chat: it ends there and the chat takes the model.
+    func endEarlySetupIfFinished() {
+        guard setupPending == false, let setup, setup.openedEarly, setup.finished, case .ready = phase else { return }
+        finishSetup()
     }
 
     /// BOAR Simple's way out of "no answer model": the same one-screen download as Get Started (the recommended model and the

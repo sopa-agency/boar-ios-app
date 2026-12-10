@@ -77,8 +77,11 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         if asset.sourceUrl.isEmpty { throw AssetStore.DownloadError.noSource(label: asset.label) }
         let urls = asset.downloadSources.compactMap(URL.init(string:))
         guard !urls.isEmpty else { throw AssetStore.DownloadError.noSource(label: asset.label) }
-        let dest = filesDir.appending(path: asset.filename)
+        // An update of a pack under the same name downloads beside it and replaces it once verified (adam, Dec 7).
+        let dest = store.downloadTarget(asset)
+        let updating = dest != store.fileURL(of: asset)
         try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if updating, let n = Self.size(dest), n >= asset.sizeBytes { try? FileManager.default.removeItem(at: dest) }
         let partial = Self.size(dest) ?? 0
         if partial > asset.sizeBytes { try? FileManager.default.removeItem(at: dest) }
 
@@ -112,10 +115,9 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
         AppPaths.excludeFromBackup(&file)
         onProgress(Progress(bytesDone: asset.sizeBytes, bytesTotal: asset.sizeBytes, verifying: true))
         let ok = try await Task.detached(priority: .utility) {
-            try await store.verify(asset) { p in onProgress(Progress(bytesDone: p.bytesDone, bytesTotal: p.bytesTotal, verifying: true)) }
+            try await store.finishDownload(asset) { p in onProgress(Progress(bytesDone: p.bytesDone, bytesTotal: p.bytesTotal, verifying: true)) }
         }.value
         if !ok {
-            store.delete(asset)
             throw AssetStore.DownloadError.checksum(label: asset.label)
         }
         Self.log.info("\(asset.id, privacy: .public): downloaded and verified")
@@ -175,9 +177,13 @@ final class BackgroundDownloads: NSObject, URLSessionDownloadDelegate, @unchecke
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         // The temporary file disappears when this returns: move it now.
         let job = lock.withLock { $0[downloadTask.taskIdentifier] }
-        let asset = job?.asset ?? downloadTask.taskDescription.flatMap { id in (try? Catalog.bundled())?.byId(id) }
+        let catalog = job == nil ? try? Catalog.bundled() : nil
+        let asset = job?.asset ?? downloadTask.taskDescription.flatMap { id in catalog?.byId(id) }
         guard let asset else { return }
-        let dest = job?.dest ?? AppPaths.filesDir.appending(path: asset.filename)
+        // Delivered after a relaunch (no job): the same target `checkedDownload` picked, so an update of a file in use (the
+        // search model's embedding.gguf, bge → granite r2) lands beside it and `finishDownload` verifies it before the swap.
+        let dest = job?.dest ?? catalog.map { AssetStore(filesDir: AppPaths.filesDir, catalog: $0).downloadTarget(asset) }
+            ?? AppPaths.filesDir.appending(path: asset.filename)
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         let fm = FileManager.default
         var failure: Error?

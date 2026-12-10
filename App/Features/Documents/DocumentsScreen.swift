@@ -24,9 +24,13 @@ struct DocumentsScreen: View {
     @State private var naming = false
     @State private var name = ""
     @State private var removing: KnowledgeBase.Collection?
+    /// The pack whose "Licence and sources" shows in a sheet.
+    @State private var licencesFor: LicenceTarget?
     #if os(macOS)
     @State private var selection: DocumentsSelection?
     #endif
+
+    private struct LicenceTarget: Identifiable { let id: String }
 
     private static let importTypes: [UTType] = [.plainText, .text, .commaSeparatedText, .json, .pdf] + [UTType(filenameExtension: "md")].compactMap { $0 }
 
@@ -93,6 +97,9 @@ struct DocumentsScreen: View {
             if let imported { AccessibilityNotification.Announcement(String(localized: "Imported \(imported)")).post() }
         }
         .modelsToast(models)
+        .sheet(item: $licencesFor) { target in
+            LicencesSheet(services: models.services, focus: target.id)
+        }
     }
 
     @ViewBuilder private var listContent: some View {
@@ -110,8 +117,12 @@ struct DocumentsScreen: View {
 
         if !models.knowledgePacks.isEmpty {
             Section {
-                ForEach(models.knowledgePacks) { pack in
-                    PackRow(pack: pack, controller: models)
+                PackFilters(controller: models)
+                    #if os(macOS)
+                    .selectionDisabled()
+                    #endif
+                ForEach(models.visiblePacks) { pack in
+                    PackRow(pack: pack, controller: models, onLicence: { licencesFor = LicenceTarget(id: $0) })
                         #if os(macOS)
                         .tag(DocumentsSelection.pack(pack.id))
                         #endif

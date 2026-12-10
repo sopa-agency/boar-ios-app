@@ -18,6 +18,9 @@ public enum Packs {
         .ethereumorg: "ethereum.org",
         .bips: "Bitcoin BIPs",
         .ptwiki: "Wikipedia",
+        .wikisource: "Wikisource",
+        .lawtext: "Official text",
+        .reference: "Reference",
     ]
 
     /// Format of a pack from its meta table, or nil when it isn't a pack for this app's embedding model.
@@ -48,16 +51,24 @@ public enum Packs {
         return "https://\(host)/wiki/\(JsUri.encodeURIComponent(title.replacingOccurrences(of: " ", with: "_")))"
     }
 
+    /// Where a pack passage comes from, as the chat and the reader show it: "Label — URL (licence)", then " · " and the
+    /// authors to credit when the pack records them (article_meta.attribution; licence audit, Dec 5).
+    public static func sourceLine(_ title: String, _ source: PackSource, url: String?, license: String?, attribution: String?) -> String {
+        let label = sourceLabel[source] ?? "Source"
+        let lic = (license ?? "").isEmpty ? "" : " (\(license!))"
+        let credit = (attribution ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : " · \(attribution!.trimmingCharacters(in: .whitespacesAndNewlines))"
+        return "\(label) \u{2014} \(articleUrl(title, source, url: url))\(lic)\(credit)"
+    }
+
     /// A format-2 pack hit in the shape the chat's retrieval uses.
     public static func packHitToChunk(_ packId: String, _ h: PackHit) -> Chunk {
         let label = sourceLabel[h.source] ?? "Source"
-        let license = (h.license ?? "").isEmpty ? "" : " (\(h.license!))"
         return Chunk(
             chunkId: "pack:\(packId):\(h.chunkId)",
             docId: "pack:\(packId):a\(h.articleId)",
             title: h.source == .enwiki || h.source == .ptwiki ? h.title : "\(label): \(h.title)",
             body: h.section.isEmpty ? h.text : "\(h.section): \(h.text)",
-            source: "\(label) \u{2014} \(articleUrl(h.title, h.source, url: h.url))\(license)",
+            source: sourceLine(h.title, h.source, url: h.url, license: h.license, attribution: h.attribution),
             score: h.score,
             matchType: .lexical,
             action: h.action

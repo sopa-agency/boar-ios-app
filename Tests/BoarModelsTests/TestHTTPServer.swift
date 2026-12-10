@@ -27,6 +27,12 @@ final class TestHTTPServer: @unchecked Sendable {
         get { lock.withLock { _rangeTotalOverride } }
         set { lock.withLock { _rangeTotalOverride = newValue } }
     }
+    /// The bytes served; a test swaps them to publish a new edition.
+    var served: [UInt8] {
+        get { lock.withLock { _served } }
+        set { lock.withLock { _served = newValue } }
+    }
+    func allow(_ path: String) { lock.withLock { _refuse[path] = nil } }
     var requests: [String?] { lock.withLock { _requests } }
     /// The request paths, in order ("/hf/m.gguf").
     var paths: [String?] { lock.withLock { _paths } }

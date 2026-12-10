@@ -227,6 +227,23 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: s.fileURL(of: a).path))
     }
 
+    @Test func aFinishedOutsideTransferIsVerifiedAndRecorded() async throws {
+        let env = try Env(); defer { env.finish() }
+        let a = env.asset(); let s = env.store(a)
+        try env.writePartial(s, a, Array(Self.payload))
+        #expect(s.downloadTarget(a) == s.fileURL(of: a))
+        #expect(try await s.finishDownload(a))
+        #expect(s.status(a).checksumOk == true)
+    }
+
+    @Test func aFinishedOutsideTransferWithTheWrongChecksumIsDeleted() async throws {
+        let env = try Env(); defer { env.finish() }
+        let a = env.asset(digest: String(repeating: "0", count: 64)); let s = env.store(a)
+        try env.writePartial(s, a, Array(Self.payload))
+        #expect(try await !s.finishDownload(a))
+        #expect(!FileManager.default.fileExists(atPath: s.fileURL(of: a).path))
+    }
+
     @Test func refusesWithoutASourceOrWithoutTheNetwork() async throws {
         let env = try Env(); defer { env.finish() }
         var a = env.asset(); a.sourceUrl = ""

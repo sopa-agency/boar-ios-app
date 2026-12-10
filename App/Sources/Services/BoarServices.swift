@@ -183,7 +183,11 @@ final class BoarServices: @unchecked Sendable {
             $0.format == "sqlite-pack" && fm.fileExists(atPath: filesDir.appending(path: $0.filename).path(percentEncoded: false))
         }.count
         let corpus = (try? fm.contentsOfDirectory(at: filesDir.appending(path: "corpus"), includingPropertiesForKeys: nil)) ?? []
-        let local = corpus.filter { $0.pathExtension == "sqlite" && !catalogFiles.contains($0.standardizedFileURL) }.count
+        // An edition of a catalog pack (its older file until the update is in) is that pack, not an imported one.
+        let local = corpus.filter { f in
+            f.pathExtension == "sqlite" && !catalogFiles.contains(f.standardizedFileURL)
+                && !catalog.corpusCatalog.contains { PackEdition.sameEdition($0.id, f.lastPathComponent) }
+        }.count
         return (installed + local, discovered().count)
     }
 
@@ -384,12 +388,17 @@ final class PackRegistry: @unchecked Sendable {
 
     private func scan(_ catalog: Catalog) -> [OpenPack] {
         let fm = FileManager.default
-        let catalogFiles = catalog.corpusCatalog.filter { $0.format == "sqlite-pack" }.map { ($0.id, filesDir.appending(path: $0.filename)) }
+        // A pack's own file, else its older edition until the new one is in (adam, Dec 7); an edition of a catalog pack is never
+        // read as an imported pack besides.
+        let store = AssetStore(filesDir: filesDir, catalog: catalog)
+        let packs = catalog.corpusCatalog.filter { $0.format == "sqlite-pack" }
+        let catalogFiles = packs.map { ($0.id, store.usableFile($0) ?? filesDir.appending(path: $0.filename)) }
         let corpusDir = filesDir.appending(path: "corpus")
         let local = ((try? fm.contentsOfDirectory(at: corpusDir, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.pathExtension == "sqlite" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
             .filter { f in !catalogFiles.contains { $0.1.standardizedFileURL == f.standardizedFileURL } }
+            .filter { f in !packs.contains { PackEdition.sameEdition($0.id, f.lastPathComponent) } }
             .map { ("local-\($0.deletingPathExtension().lastPathComponent)", $0) }
         return (catalogFiles + local).compactMap { id, url -> OpenPack? in
             guard fm.fileExists(atPath: url.path(percentEncoded: false)) else { return nil }

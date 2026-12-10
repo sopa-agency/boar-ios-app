@@ -1,4 +1,5 @@
 import BoarAnswer
+import BoarRAG
 import SwiftUI
 
 /// Under a finished answer (android Bubble's footer, adam Nov 14): a thin separator, then BOAR's notes about it (the style
@@ -60,6 +61,10 @@ struct AnswerFooter: View {
             case "seed": MessageNote(symbol: Symbols.shortAnswer, text: "Short answer: seed-phrase questions are kept brief, for your safety.", warning: false)
             default: EmptyView()
             }
+        }
+        // A source from the law pack: once, under the answer, that it isn't legal advice (licence audit, Dec 5).
+        if PackLicences.citesLawText(message.sources.map(\.source)) {
+            MessageNote(symbol: Symbols.shortAnswer, text: "Cites a law text: not legal advice, and it may be out of date. Check the official source.", warning: true)
         }
         // Every number written is in a source (or is not), once the staged answer's check has run.
         if !message.sources.isEmpty, let staged = message.staged {

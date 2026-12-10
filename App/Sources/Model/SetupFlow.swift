@@ -13,11 +13,11 @@ enum SetupPackage: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
     var tierId: String { self == .essential ? "full" : "encyclopedia" }
-    var title: String { self == .essential ? String(localized: "Essentials") : String(localized: "Encyclopedia") }
+    var title: String { self == .essential ? String(localized: "Essential") : String(localized: "Encyclopedia") }
     var body: String {
         self == .essential
-            ? String(localized: "Core topics for everyday questions")
-            : String(localized: "Adds 50,000 Wikipedia article intros")
+            ? String(localized: "Answer and search models, plus core Wikipedia collections.")
+            : String(localized: "Essential plus 50,000 Wikipedia articles, for broader questions.")
     }
 }
 
@@ -65,6 +65,13 @@ final class SetupFlow {
     private(set) var plans: [PackagePlan] = []
     private(set) var recommendedPackage: SetupPackage?
     private(set) var package: SetupPackage = .essential
+    /// The topic packs offered as pills in the package step, in the setup language, and the ones picked (adam, Dec 7).
+    private(set) var topics: [CatalogAsset] = []
+    private(set) var topicIds: Set<String> = []
+    /// BOAR was opened after a download failed (adam, Dec 7): setup keeps going under the chat, which doesn't answer yet.
+    private(set) var openedEarly = false
+    /// Setup was opened early when this process started: the app opens on the chat with its banner, not on setup.
+    private(set) var openedEarlyAtStart = false
     private(set) var downloads: [AssetProgress] = []
     /// Measured download time left, once 5 s of bytes came in.
     private(set) var etaSeconds: Int?
@@ -93,6 +100,8 @@ final class SetupFlow {
     /// resumed a real download of the recommended model.
     @ObservationIgnored let preview: Bool
     @ObservationIgnored private var job: Task<Void, Never>?
+    /// Which install `job` belongs to: a job replaced by a new install must not clear its successor.
+    @ObservationIgnored private var jobGeneration = 0
     @ObservationIgnored private var stallWatch: Task<Void, Never>?
     @ObservationIgnored private var packageChosen = false
     @ObservationIgnored private var answerChosen = false
@@ -116,10 +125,14 @@ final class SetupFlow {
         chosenId = rec?.id
         pages = Self.guidePages(lockOn: Self.lockOn(services))
         restore()
+        openedEarlyAtStart = openedEarly
         // Process killed in step 4: pick up there, once the plans settled the package. Files already in are skipped and
         // the index skips what it has.
         unfinished = step == .install && !preview
-        let resume = unfinished
+        // Opened early before the process ended: the download picks up again under the chat, whatever step it was left
+        // on (android SetupViewModel init: `if (openedEarly) install()`). Back on the packages and killed, the chat would
+        // otherwise wait on a setup nothing runs.
+        let resume = unfinished || (openedEarly && !preview)
         Task {
             await updatePlans()
             if resume { install() }
@@ -137,6 +150,13 @@ final class SetupFlow {
     var totalBytes: Int64 { downloads.reduce(0) { $0 + $1.asset.sizeBytes } }
     var doneBytes: Int64 { downloads.reduce(0) { $0 + ($1.done ? $1.asset.sizeBytes : $1.bytesDone) } }
     var finished: Bool { indexPhase == .ready }
+    /// Open BOAR: once finished, or once something failed (adam, Dec 7: "until no failure, leave it blocked").
+    var canOpen: Bool { finished || !failed.isEmpty || indexPhase == .error }
+    /// Back to the packages from the download (adam, Dec 7): only once it stopped, failed or stalled; never while it runs, while
+    /// the index builds or once finished.
+    var canGoBackToPackages: Bool { (!transferring || stalled) && indexPhase != .building && !finished }
+    /// Setup runs under the chat (opened after a failure) and hasn't finished: the chat doesn't answer yet.
+    var pending: Bool { openedEarly && !finished }
     var chosenModel: CatalogAsset? { chosenId.flatMap(services.catalog.byId) }
 
     /// The RAM-fit verdict, the same one the Models screen shows.
@@ -149,6 +169,49 @@ final class SetupFlow {
     // MARK: navigation
 
     func next() { setStep(Step(rawValue: min(step.rawValue + 1, 3)) ?? .knowledge) }
+
+    /// Step 2's Continue (rc3, spec 7): with room for the Encyclopedia there's nothing to choose, so it downloads it
+    /// straight away; without room, step 3 offers the packages, the difference spelled out.
+    func continueFromModel() {
+        Task {
+            await updatePlans()
+            let encyclopedia = plans.first { $0.package == .encyclopedia }
+            // Topic pills to pick: the package step shows even when the Encyclopedia fits.
+            if SetupKnowledge.skipChoice(encyclopediaShortfall: encyclopedia?.shortfallBytes) && topics.isEmpty {
+                package = .encyclopedia
+                install()
+            } else {
+                next()
+            }
+        }
+    }
+
+    /// Open BOAR after a failure: setup stays (its progress, the retry), the chat shows it in a banner.
+    func openEarly() {
+        openedEarly = true
+        details = false
+        save()
+    }
+
+    /// A topic pill: picked or not.
+    func toggleTopic(_ id: String) {
+        if topicIds.contains(id) { topicIds.remove(id) } else { topicIds.insert(id) }
+        refreshPlans()
+        save()
+    }
+
+    /// The language setup offers packs for: the one picked in Settings, else the phone's ("pt" gets the Portuguese core).
+    private var setupLanguage: String { services.settings.languageId ?? Locale.preferredLanguages.first ?? "en" }
+
+    /// A package's own size on its card: its packs in the setup language, without the models or the picked topics.
+    func packageBytes(_ p: SetupPackage) -> Int64 { SetupKnowledge.packsBytes(packsOf(p)) }
+
+    /// The install button's total: the chosen package's packs and the picked topics, whether or not already on the phone.
+    var chosenPacksBytes: Int64 { SetupKnowledge.packsBytes(packsOf(package), topics: topicIds.compactMap(services.catalog.byId)) }
+
+    private func packsOf(_ p: SetupPackage) -> [CatalogAsset] {
+        (services.catalog.tier(p.tierId)?.packIdsFor(setupLanguage) ?? []).compactMap(services.catalog.byId)
+    }
     func back() { setStep(Step(rawValue: max(step.rawValue - 1, 1)) ?? .welcome) }
 
     private func setStep(_ s: Step) {
@@ -196,6 +259,7 @@ final class SetupFlow {
         job?.cancel()
         job = nil
         step = .welcome
+        openedEarly = false
         downloads = []
         indexPhase = .waiting
         indexError = nil
@@ -220,9 +284,10 @@ final class SetupFlow {
     private func assetsOf(_ p: SetupPackage) -> [CatalogAsset] {
         let catalog = services.catalog
         let chosen = chosenId.flatMap(catalog.byId)
-        let packs = (catalog.tier(p.tierId)?.corpusPackIds ?? []).compactMap(catalog.byId)
+        let packs = packsOf(p)
+        let picked = topicIds.compactMap(catalog.byId)
         var seen = Set<String>()
-        return (catalog.models.filter { $0.required && $0.kind != .llm } + (chosen.map { [$0] } ?? []) + packs).filter { seen.insert($0.id).inserted }
+        return (catalog.models.filter { $0.required && $0.kind != .llm } + (chosen.map { [$0] } ?? []) + packs + picked).filter { seen.insert($0.id).inserted }
     }
 
     /// Sizes, free space and the recommendation (the biggest package that fits), recomputed when the choice changes.
@@ -235,6 +300,10 @@ final class SetupFlow {
     private func updatePlans() async {
         plansToken += 1
         let token = plansToken
+        // The pills follow the setup language: a pick from the other language is dropped.
+        let offered = PackTopic.offered(services.catalog, language: setupLanguage)
+        topics = offered
+        topicIds = topicIds.filter { id in offered.contains { $0.id == id } }
         let packages = SetupPackage.allCases.map { ($0, assetsOf($0)) }
         let wanted = packages.flatMap(\.1)
         let (free, present) = await diskScan(wanted)
@@ -267,11 +336,15 @@ final class SetupFlow {
 
     /// Step 3 → 4: downloads what is missing, then builds the index.
     func install() {
-        if job != nil || preview { return }
+        if preview { return }
+        // After a failure the other files keep downloading; Install with a new choice starts over from the bytes on disk.
+        job?.cancel() // a new choice replaces an install still running after a failure
+        jobGeneration += 1
+        let generation = jobGeneration
         let assets = assetsOf(package)
         if let id = chosenId { services.settings.setActiveModelId("llm", id) }
         job = Task {
-            defer { self.job = nil }
+            defer { if generation == self.jobGeneration { self.job = nil } }
             // The file checks run off the main actor; the rows show once they're known.
             let present = await presentIds(assets)
             if Task.isCancelled { return }
@@ -297,9 +370,13 @@ final class SetupFlow {
                     update(a.id) { $0.done = true; $0.bytesDone = a.sizeBytes }
                     continue
                 }
-                if await !fetch(a) { return }
+                // A failed file doesn't stop the others (adam, Dec 7: a rate limit on one shouldn't hold the rest); out of
+                // space, the rest wouldn't fit either.
+                if await !fetch(a), failed.contains(where: \.storage) { return }
             }
-            await index()
+            if Task.isCancelled { return }
+            // The index waits until every file is in: Try Again downloads the failed ones, then it runs.
+            if failed.isEmpty { await index() }
         }
     }
 
@@ -399,8 +476,10 @@ final class SetupFlow {
     /// Runs the index again after it failed.
     func retryIndex() {
         if job != nil || preview { return }
+        jobGeneration += 1
+        let generation = jobGeneration
         job = Task {
-            defer { self.job = nil }
+            defer { if generation == self.jobGeneration { self.job = nil } }
             await index()
         }
     }
@@ -502,6 +581,8 @@ final class SetupFlow {
         }
         step = Step(rawValue: min(max(o["step"]?.intValue ?? 1, 1), 4)) ?? .welcome
         if let p = o["packageId"]?.stringValue.flatMap(SetupPackage.init(rawValue:)) { package = p }
+        topicIds = Set(o["topicIds"]?.arrayValue?.compactMap(\.stringValue) ?? [])
+        openedEarly = o["openedEarly"]?.boolValue ?? false
         // A lock turned on from the guide keeps its page: the pages after it don't shift. The guide opens on its first page.
         let resumed = SetupGuide.resume(experimental: LabsBuild.experimental, pinPage: o["pinPage"]?.boolValue, pinSetNow: Self.lockOn(services),
                                         notifications: false, page: nil)
@@ -515,6 +596,7 @@ final class SetupFlow {
             "step": JSONValue(step.rawValue), "packageId": .string(package.rawValue), "chosenId": .string(chosenId ?? ""),
             "packageChosen": .bool(packageChosen), "answerChosen": .bool(answerChosen),
             "guidePage": .string(page.rawValue), "pinPage": .bool(pages.contains(.pin)),
+            "topicIds": .array(topicIds.sorted().map(JSONValue.string)), "openedEarly": .bool(openedEarly),
         ])
         try? Data(o.jsonString.utf8).write(to: AppPaths.setupProgress, options: .atomic)
     }

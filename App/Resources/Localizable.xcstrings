@@ -117,6 +117,16 @@
         }
       }
     },
+    "%@ documents" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ documentos"
+          }
+        }
+      }
+    },
     "%@ doesn't give apps the battery temperature: this is its own heat level, the one that makes it slow the %@ down." : {
       "localizations" : {
         "pt" : {
@@ -249,6 +259,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ de %@ artigos"
+          }
+        }
+      }
+    },
+    "%@ of knowledge packs" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ em pacotes de conhecimento"
           }
         }
       }
@@ -1059,6 +1079,16 @@
         }
       }
     },
+    "A download failed. BOAR answers once setup finishes. Tap to see." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um download falhou. O BOAR responde quando a configuração terminar. Toque para ver."
+          }
+        }
+      }
+    },
     "A fixed carbon monoxide safety answer when you plan to run a fuel-burning device indoors, without the model." : {
       "localizations" : {
         "pt" : {
@@ -1409,6 +1439,16 @@
         }
       }
     },
+    "Add topics" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione temas"
+          }
+        }
+      }
+    },
     "Add your files first?" : {
       "localizations" : {
         "pt" : {
@@ -1485,16 +1525,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Endereço"
-          }
-        }
-      }
-    },
-    "Adds 50,000 Wikipedia article intros" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adiciona 50.000 introduções de artigos da Wikipédia"
           }
         }
       }
@@ -1695,6 +1725,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estilo de resposta: %@%@"
+          }
+        }
+      }
+    },
+    "Answer and search models, plus core Wikipedia collections." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelos de resposta e de busca, mais coleções básicas da Wikipédia."
           }
         }
       }
@@ -2456,6 +2496,16 @@
         }
       }
     },
+    "BOAR answers once setup finishes." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O BOAR responde quando a configuração terminar."
+          }
+        }
+      }
+    },
     "BOAR can't download this right now. Try again later, or update the app." : {
       "localizations" : {
         "pt" : {
@@ -2996,6 +3046,16 @@
         }
       }
     },
+    "Built" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feito em"
+          }
+        }
+      }
+    },
     "Built into %@, nothing to download" : {
       "localizations" : {
         "pt" : {
@@ -3386,6 +3446,16 @@
         }
       }
     },
+    "Cites a law text: not legal advice, and it may be out of date. Check the official source." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cita um texto de lei: não é aconselhamento jurídico, e pode estar desatualizado. Confirme na fonte oficial."
+          }
+        }
+      }
+    },
     "Classified lab" : {
       "localizations" : {
         "pt" : {
@@ -3686,16 +3756,6 @@
         }
       }
     },
-    "Core topics for everyday questions" : {
-      "localizations" : {
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temas básicos para perguntas do dia a dia"
-          }
-        }
-      }
-    },
     "Cores" : {
       "localizations" : {
         "pt" : {
@@ -3802,6 +3862,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Criar um cartão"
+          }
+        }
+      }
+    },
+    "Credit" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crédito"
           }
         }
       }
@@ -4636,6 +4706,16 @@
         }
       }
     },
+    "Downloads already running keep going while BOAR is open." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os downloads em andamento continuam enquanto o BOAR estiver aberto."
+          }
+        }
+      }
+    },
     "Downloads not moving? Restarting keeps the bytes already on the %@." : {
       "localizations" : {
         "pt" : {
@@ -4692,6 +4772,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "EXEMPLO"
+          }
+        }
+      }
+    },
+    "Each installed pack: its licence, sources and notice." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada pacote instalado: licença, fontes e aviso."
+          }
+        }
+      }
+    },
+    "Each knowledge pack on this %@, with its licence, its sources and the notice it carries. Tap an address to copy it; nothing opens from this page." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada pacote de conhecimento deste %@, com a licença, as fontes e o aviso que ele traz. Toque num endereço para copiá-lo; nada abre a partir desta página."
           }
         }
       }
@@ -4956,12 +5056,22 @@
         }
       }
     },
-    "Essentials" : {
+    "Essential" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Essencial"
+          }
+        }
+      }
+    },
+    "Essential plus 50,000 Wikipedia articles, for broader questions." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Essencial mais 50 mil artigos da Wikipédia, para perguntas mais amplas."
           }
         }
       }
@@ -5777,12 +5887,32 @@
         }
       }
     },
+    "Go back" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar"
+          }
+        }
+      }
+    },
     "Go back to change any of them, or later in Settings." : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volte para mudar qualquer uma, ou depois nas Configurações."
+          }
+        }
+      }
+    },
+    "Go back to the packages?" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar para os pacotes?"
           }
         }
       }
@@ -6857,6 +6987,16 @@
         }
       }
     },
+    "Language" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma"
+          }
+        }
+      }
+    },
     "Language & Voice" : {
       "localizations" : {
         "pt" : {
@@ -6963,6 +7103,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Biblioteca"
+          }
+        }
+      }
+    },
+    "Licence" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licença"
+          }
+        }
+      }
+    },
+    "Licence and sources" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licença e fontes"
+          }
+        }
+      }
+    },
+    "Licence text, CC BY-SA 4.0" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto da licença, CC BY-SA 4.0"
           }
         }
       }
@@ -8157,6 +8327,16 @@
         }
       }
     },
+    "No knowledge pack is installed." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum pacote de conhecimento instalado."
+          }
+        }
+      }
+    },
     "No language models installed." : {
       "localizations" : {
         "pt" : {
@@ -8403,6 +8583,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não encontrado nas fontes: %@. Confira antes de confiar."
+          }
+        }
+      }
+    },
+    "Not legal advice. These texts may be out of date: always check the official source." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é aconselhamento jurídico. Os textos podem estar desatualizados: confirme sempre na fonte oficial."
           }
         }
       }
@@ -9193,6 +9383,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolha uma ou escreva a sua. Ela vai estar esperando na conversa quando o BOAR abrir; você envia."
+          }
+        }
+      }
+    },
+    "Pick what interests you. Each one downloads with the package, and you can change them later in Knowledge." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha o que te interessa. Cada tema baixa junto com o pacote, e dá para mudar depois em Conhecimento."
           }
         }
       }
@@ -10719,6 +10919,16 @@
         }
       }
     },
+    "Setting up: %lld%%. BOAR answers once it's done." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurando: %lld%%. O BOAR responde quando terminar."
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "pt" : {
@@ -11245,6 +11455,16 @@
         }
       }
     },
+    "Source: CDC. BOAR's use of this material does not imply endorsement by CDC, HHS or the U.S. Government. It is available free of charge at cdc.gov." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonte: CDC. O uso deste material pelo BOAR não implica endosso do CDC, do HHS ou do governo dos EUA. Ele está disponível gratuitamente em cdc.gov."
+          }
+        }
+      }
+    },
     "Sources" : {
       "localizations" : {
         "pt" : {
@@ -11541,6 +11761,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Status"
+          }
+        }
+      }
+    },
+    "Stay here" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ficar aqui"
           }
         }
       }
@@ -11973,6 +12203,16 @@
         }
       }
     },
+    "Texts from Wikipedia and the other sources in the packs: converted to plain text and shortened; passages selected and compressed for answers. Authors: each article's history page, at the address under every source." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textos da Wikipédia e das outras fontes dos pacotes: convertidos em texto simples e encurtados; trechos selecionados e comprimidos para as respostas. Autores: a página de histórico de cada artigo, no endereço sob cada fonte."
+          }
+        }
+      }
+    },
     "That photo could not be read." : {
       "localizations" : {
         "pt" : {
@@ -12333,6 +12573,16 @@
         }
       }
     },
+    "The pack's notice" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O aviso do pacote"
+          }
+        }
+      }
+    },
     "The part BOAR used is marked." : {
       "localizations" : {
         "pt" : {
@@ -12669,6 +12919,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este modelo exige uma conta no Hugging Face e aceitar a licença. O BOAR baixa sem conta, então não consegue baixar este."
+          }
+        }
+      }
+    },
+    "This pack carries no notice of its own. Its texts keep the licence above. Authors: the contributors in each article's history, at the address under every source. Changes: converted to plain text and shortened; passages selected and compressed for answers." : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este pacote não traz aviso próprio. Os textos mantêm a licença acima. Autores: os colaboradores no histórico de cada artigo, no endereço sob cada fonte. Alterações: convertidos em texto simples e encurtados; trechos selecionados e comprimidos para as respostas."
           }
         }
       }
@@ -13264,6 +13524,16 @@
         }
       }
     },
+    "Update available · %@" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualização disponível · %@"
+          }
+        }
+      }
+    },
     "Urban Boar" : {
       "localizations" : {
         "pt" : {
@@ -13734,12 +14004,12 @@
         }
       }
     },
-    "Wikipedia (the built-in library and the Vital Articles pack)" : {
+    "Wikipedia in English and Portuguese (the built-in library and the knowledge packs)" : {
       "localizations" : {
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wikipédia (a biblioteca embutida e o pacote Vital Articles)"
+            "value" : "Wikipédia em inglês e em português (a biblioteca embutida e os pacotes de conhecimento)"
           }
         }
       }
@@ -14544,6 +14814,16 @@
         }
       }
     },
+    "less" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "menos"
+          }
+        }
+      }
+    },
     "limit" : {
       "localizations" : {
         "pt" : {
@@ -14580,6 +14860,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "feito pelo modelo · conferido com a resposta"
+          }
+        }
+      }
+    },
+    "more" : {
+      "localizations" : {
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mais"
           }
         }
       }
@@ -14630,6 +14920,788 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "neste %@"
+          }
+        }
+      }
+    },
+    "packs.law-lusophone-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The constitutions and codes of Brazil, Portugal, Mozambique and Timor-Leste, from work and renting to data protection. Not legal advice."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As constituições e códigos do Brasil, Portugal, Moçambique e Timor-Leste, de trabalho e aluguel a proteção de dados. Não é aconselhamento jurídico."
+          }
+        }
+      }
+    },
+    "packs.law-lusophone-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Law & citizenship (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direito e cidadania (português)"
+          }
+        }
+      }
+    },
+    "packs.mixed-farming-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grow your own food. Crops, livestock and permaculture, with hands-on guides to small farms and keeping the harvest."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plante sua própria comida. Lavouras, criação e permacultura, com guias práticos para pequenas roças e conservação da colheita."
+          }
+        }
+      }
+    },
+    "packs.mixed-farming-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farming & gardening (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agricultura e jardinagem (inglês)"
+          }
+        }
+      }
+    },
+    "packs.mixed-food-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The flavours of Brazil and Portugal. Ingredients, dishes and nutrition, plus about 2,000 recipes to cook tonight."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os sabores do Brasil e de Portugal. Ingredientes, pratos e nutrição, mais cerca de 2.000 receitas para fazer hoje."
+          }
+        }
+      }
+    },
+    "packs.mixed-food-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food & cooking (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comida e culinária (português)"
+          }
+        }
+      }
+    },
+    "packs.mixed-home-diy-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix, build and save. Tools, materials and appliances, with DIY projects from stoves and water filters to insulation."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserte, construa e economize. Ferramentas, materiais e eletrodomésticos, com projetos de fogões e filtros de água a isolamento."
+          }
+        }
+      }
+    },
+    "packs.mixed-home-diy-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home & DIY (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casa e faça-você-mesmo (inglês)"
+          }
+        }
+      }
+    },
+    "packs.mixed-school-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textbooks with exercises, from algebra and calculus to physics, chemistry, biology and earth science."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livros didáticos com exercícios, de álgebra e cálculo a física, química, biologia e ciências da Terra."
+          }
+        }
+      }
+    },
+    "packs.mixed-school-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "School subjects (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matérias escolares (inglês)"
+          }
+        }
+      }
+    },
+    "packs.mixed-school-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textbooks with exercises, from elementary maths and geometry to calculus, physics and biochemistry."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livros didáticos com exercícios, da matemática básica e geometria ao cálculo, física e bioquímica."
+          }
+        }
+      }
+    },
+    "packs.mixed-school-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "School subjects (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matérias escolares (português)"
+          }
+        }
+      }
+    },
+    "packs.mixed-survival-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be ready when it matters. First aid, water, shelter and outdoor skills for disasters. In an emergency, call for help first."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esteja pronto quando importa. Primeiros socorros, água, abrigo e técnicas ao ar livre para desastres. Em emergência, peça socorro primeiro."
+          }
+        }
+      }
+    },
+    "packs.mixed-survival-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Survival & preparedness (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobrevivência e preparação (inglês)"
+          }
+        }
+      }
+    },
+    "packs.wiki-arts-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Films, bands, books, painters and landmark buildings. The stories behind the artists you love."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmes, bandas, livros, pintores e grandes construções. As histórias por trás dos artistas que você ama."
+          }
+        }
+      }
+    },
+    "packs.wiki-arts-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arts, literature & music (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artes, literatura e música (inglês)"
+          }
+        }
+      }
+    },
+    "packs.wiki-arts-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musicians, writers, painters and telenovelas from Brazil and the world, plus classics by Machado de Assis and José de Alencar in full."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Músicos, escritores, pintores e telenovelas do Brasil e do mundo, mais clássicos completos de Machado de Assis e José de Alencar."
+          }
+        }
+      }
+    },
+    "packs.wiki-arts-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arts, literature & music (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artes, literatura e música (português)"
+          }
+        }
+      }
+    },
+    "packs.wiki-business-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How markets, inflation, banking and trade really work, and the companies and people behind them."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como funcionam de verdade mercados, inflação, bancos e comércio, e as empresas e pessoas por trás deles."
+          }
+        }
+      }
+    },
+    "packs.wiki-business-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Business & money (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negócios e dinheiro (inglês)"
+          }
+        }
+      }
+    },
+    "packs.wiki-business-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inflation, the real, accounting and marketing, with the companies and business people of Brazil and Portugal."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inflação, o real, contabilidade e marketing, com as empresas e empresários do Brasil e de Portugal."
+          }
+        }
+      }
+    },
+    "packs.wiki-business-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Business & money (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negócios e dinheiro (português)"
+          }
+        }
+      }
+    },
+    "packs.wiki-core-pt-6000c-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A whole encyclopedia in Portuguese, with extra depth on Brazil, Portugal and the Portuguese-speaking world."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma enciclopédia inteira em português, com mais detalhe sobre o Brasil, Portugal e o mundo lusófono."
+          }
+        }
+      }
+    },
+    "packs.wiki-core-pt-6000c-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wikipedia in Portuguese (+50,000 articles)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wikipédia em português (+50.000 artigos)"
+          }
+        }
+      }
+    },
+    "packs.wiki-essential-en-5500c-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The core of human knowledge, from world history to science, health and the arts. Small enough for any phone."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O núcleo do conhecimento humano, da história do mundo à ciência, saúde e artes. Cabe em qualquer celular."
+          }
+        }
+      }
+    },
+    "packs.wiki-essential-en-5500c-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essential Wikipedia articles (+1,000 articles)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artigos essenciais da Wikipédia (+1.000 artigos)"
+          }
+        }
+      }
+    },
+    "packs.wiki-geography-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Countries, cities, rivers and mountains across the planet, with country profiles from the World Factbook."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Países, cidades, rios e montanhas do planeta inteiro, com perfis de países do World Factbook."
+          }
+        }
+      }
+    },
+    "packs.wiki-geography-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geography & countries (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geografia e países (inglês)"
+          }
+        }
+      }
+    },
+    "packs.wiki-geography-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Countries, states and cities, down to the towns, parks and rivers of Brazil, Portugal and the Portuguese-speaking world."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Países, estados e cidades, até os municípios, parques e rios do Brasil, de Portugal e do mundo lusófono."
+          }
+        }
+      }
+    },
+    "packs.wiki-geography-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geography & countries (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geografia e países (português)"
+          }
+        }
+      }
+    },
+    "packs.wiki-history-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From ancient rulers to today's leaders. Empires, wars and turning points, plus founding texts like the UN Charter."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos antigos governantes aos líderes de hoje. Impérios, guerras e viradas, mais textos fundadores como a Carta da ONU."
+          }
+        }
+      }
+    },
+    "packs.wiki-history-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "História (inglês)"
+          }
+        }
+      }
+    },
+    "packs.wiki-history-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brazil and the world, from empires and wars to the presidents and the military dictatorship."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Brasil e o mundo, de impérios e guerras aos presidentes e à ditadura militar."
+          }
+        }
+      }
+    },
+    "packs.wiki-history-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "História (português)"
+          }
+        }
+      }
+    },
+    "packs.wiki-nature-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wild species, pets and ecosystems, from evolution to prehistoric life."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espécies selvagens, bichos de estimação e ecossistemas, da evolução à vida pré-histórica."
+          }
+        }
+      }
+    },
+    "packs.wiki-nature-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nature: animals & plants (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Natureza: animais e plantas (inglês)"
+          }
+        }
+      }
+    },
+    "packs.wiki-nature-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animals, plants and biomes, with the wildlife of the Amazon and the Pantanal."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animais, plantas e biomas, com a fauna e a flora da Amazônia e do Pantanal."
+          }
+        }
+      }
+    },
+    "packs.wiki-nature-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nature: animals & plants (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Natureza: animais e plantas (português)"
+          }
+        }
+      }
+    },
+    "packs.wiki-sports-en-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Football, basketball, F1, boxing and the Olympics. The athletes, clubs and competitions fans talk about."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Futebol, basquete, F1, boxe e Olimpíadas. Os atletas, clubes e competições de que os fãs falam."
+          }
+        }
+      }
+    },
+    "packs.wiki-sports-en-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sports (English)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportes (inglês)"
+          }
+        }
+      }
+    },
+    "packs.wiki-sports-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brazilian and world football, its clubs, players and championships, plus Formula 1 and more."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Futebol brasileiro e mundial, com clubes, jogadores e campeonatos, mais Fórmula 1 e outros esportes."
+          }
+        }
+      }
+    },
+    "packs.wiki-sports-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sports (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportes (português)"
+          }
+        }
+      }
+    },
+    "packs.wiki-vida-pratica-pt-topic-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Civil defence, gardening, beekeeping, soil and the home. Know-how for everyday life."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defesa civil, jardinagem, apicultura, solo e a casa. Saber prático para o dia a dia."
+          }
+        }
+      }
+    },
+    "packs.wiki-vida-pratica-pt-topic-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Practical life (Portuguese)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vida prática (português)"
+          }
+        }
+      }
+    },
+    "packs.wiki-vital5-en-5500c-r2.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A whole encyclopedia in your pocket. History, science, people, places and the arts, chosen by Wikipedia's editors."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma enciclopédia inteira no bolso. História, ciência, pessoas, lugares e artes, escolhidos pelos editores da Wikipédia."
+          }
+        }
+      }
+    },
+    "packs.wiki-vital5-en-5500c-r2.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wikipedia Vital Articles (+49,000 articles)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artigos Vitais da Wikipédia (+49.000 artigos)"
           }
         }
       }

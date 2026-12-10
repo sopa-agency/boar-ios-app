@@ -39,7 +39,7 @@ struct ModelDetailScreen: View {
                 }
             } footer: {
                 if technicalDetails {
-                    BoarFooter { Text(verbatim: asset.description) }
+                    BoarFooter { Text(verbatim: asset.packDescription) }
                 }
             }
 

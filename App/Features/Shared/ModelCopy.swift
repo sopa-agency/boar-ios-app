@@ -26,18 +26,15 @@ extension CatalogAsset {
             Copy(name: String(localized: "Phi 3.5 Mini"), purpose: String(localized: "Compact general model"), symbol: "cube")
         case "granite-embedding-97m-multilingual-r2-q8":
             Copy(name: String(localized: "Search Model"), purpose: String(localized: "Finds the right passages in your library"), symbol: Symbols.search)
-        case "wiki-essential":
-            Copy(name: String(localized: "Essentials"), purpose: String(localized: "1,000 Wikipedia articles"), symbol: Symbols.pack)
-        case "wiki-vital5":
-            Copy(name: String(localized: "Wikipedia"), purpose: String(localized: "49,000 articles"), symbol: Symbols.pack)
         default:
             nil
         }
     }
 
-    /// "Fast", "Accurate", "Wikipedia"; other models keep their short name without a trailing "(…)".
+    /// "Fast", "Accurate"; a pack its title in the app's language; other models keep their short name without a trailing "(…)".
     var friendlyName: String {
         if let copy { return copy.name }
+        if kind == .corpus { return packLabel }
         return shortName.replacing(/\s*\([^)]*\)\s*$/, with: "")
     }
 

@@ -31,4 +31,10 @@ public enum Units {
         let kilo = b > 0 ? max(1.0, (b / kb + 0.5).rounded(.down)) : 0.0
         return "\(number(kilo, locale: locale, digits: 0)) kB"
     }
+
+    /// Like `formatBytes`, but two decimals over a gigabyte, so a small pack added to a 1.6 GB total still moves the
+    /// number ("1.63 GB" to "1.64 GB"; adam, Dec 7). Smaller sizes are as `formatBytes`.
+    public static func formatBytesFine(_ bytes: Int64, locale: Locale = Locale(identifier: "en")) -> String {
+        Double(max(bytes, 0)) >= 999.5 * mb ? "\(number(Double(bytes) / gb, locale: locale, digits: 2)) GB" : formatBytes(bytes, locale: locale)
+    }
 }

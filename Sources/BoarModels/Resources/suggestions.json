@@ -50,7 +50,7 @@
     {
       "key": "q1",
       "corpus": [
-        "wiki-vital5"
+        "wiki-vital5-en-5500c-r2"
       ],
       "expect": [
         "Season",
@@ -79,7 +79,7 @@
       "key": "q4",
       "corpus": [
         "boar-preparedness",
-        "wiki-vital5"
+        "wiki-vital5-en-5500c-r2"
       ],
       "expect": [
         "Nosebleed",

@@ -18,7 +18,7 @@ struct SetupGuideView: View {
                 SetupProgressStrip(flow: flow) { flow.showDetails(true) }
                 // The download finished before the pages: BOAR can open now, or the user finishes them first.
                 if flow.finished && page != .ready && !bannerHidden {
-                    SetupReadyBanner(open: model.finishSetup) { bannerHidden = true }
+                    SetupReadyBanner(open: { openBoar(flow, model) }) { bannerHidden = true }
                 }
                 SetupGuideHeader(index: flow.guidePage, total: flow.pages.count, page: page)
                 SetupGuidePage(page: page, flow: flow)
@@ -42,7 +42,7 @@ struct SetupGuideView: View {
         VStack(spacing: 0) {
             if page == .ready {
                 // The page's subtitle already says when it opens: no note here, so large text keeps room for the page.
-                SetupBottomButton(title: "Open BOAR", enabled: flow.finished, action: model.finishSetup)
+                SetupBottomButton(title: "Open BOAR", enabled: flow.canOpen, action: { openBoar(flow, model) })
             } else if skippable(page) {
                 SetupBottomButton(title: "Not Now", prominent: false, action: next)
             } else {
@@ -55,6 +55,9 @@ struct SetupGuideView: View {
                 }
                 .buttonStyle(.borderless)
                 .padding(.bottom, 8)
+            } else if flow.canGoBackToPackages {
+                // The first page: Back reaches the packages once the download stopped (android's leave).
+                SetupBackToPackages(flow: flow)
             }
         }
         // Solid, as Android's footer: a long page (Labs) scrolls under it, not through the Back link.

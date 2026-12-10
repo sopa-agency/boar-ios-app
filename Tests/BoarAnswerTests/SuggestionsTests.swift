@@ -23,7 +23,7 @@ struct SuggestionsTests {
         let bench = (1...21).map { "b\($0)" }
         // Three or more tested on the model: those, then the bench.
         #expect(s.ideaPool("qwen3-4b-instruct-2507-q4km", language: "en") == ["q2", "q7", "q8"] + bench)
-        #expect(s.ideaPool("qwen3-4b-instruct-2507-q4km", language: "en", installed: ["wiki-vital5"])
+        #expect(s.ideaPool("qwen3-4b-instruct-2507-q4km", language: "en", installed: ["wiki-vital5-en-5500c-r2"])
             == ["q2", "q4", "q7", "q8"] + bench)
         // One tested in Portuguese: filled from the other models, same language, without repeats.
         #expect(s.ideaPool("qwen2.5-1.5b-instruct-q4km", language: "pt-BR", installed: ["boar-preparedness"])

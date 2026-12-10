@@ -32,17 +32,6 @@ struct InstallStep: View {
                     }
                     .boarRowBackground()
                 }
-                if !flow.failed.isEmpty {
-                    Section {
-                        Button("Try Again", icon: Symbols.retry, action: flow.retry)
-                        if flow.failed.contains(where: \.storage) && flow.package == .encyclopedia {
-                            Button("Choose a Smaller Package", systemImage: "arrow.down.right.and.arrow.up.left", action: flow.smallerPackage)
-                        }
-                    } footer: {
-                        if let error = flow.failed.first?.error { Text(error) }
-                    }
-                    .boarRowBackground()
-                }
                 if flow.indexPhase == .error {
                     Section {
                         Button("Try Again", icon: Symbols.retry, action: flow.retryIndex)
@@ -59,11 +48,64 @@ struct InstallStep: View {
         // The header is the first row: no extra list margin between it and the navigation bar.
         .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {
-            // Back to the page the user was on; the download keeps going under it.
-            SetupBottomButton(title: "Back to Setup") { flow.showDetails(false) }
+            SetupInstallFooter(flow: flow, backToSetup: { flow.showDetails(false) })
         }
         .onChange(of: flow.finished) { _, done in
             if done { AccessibilityNotification.Announcement(String(localized: "Setup finished. BOAR is ready.")).post() }
+        }
+    }
+}
+
+/// The details page's buttons (android InstallStep's footer): Open BOAR once it can open (finished, or a download failed),
+/// with the way back to the guide, else just the way back; then Back to the packages once the download stopped (failed or
+/// stalled), never while it runs or the index builds.
+struct SetupInstallFooter: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.palette) private var palette
+    let flow: SetupFlow
+    let backToSetup: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if flow.canOpen {
+                SetupBottomButton(title: "Open BOAR", action: { openBoar(flow, model) })
+                SetupBottomButton(title: "Back to Setup", prominent: false, action: backToSetup)
+            } else {
+                SetupBottomButton(title: "Back to Setup", action: backToSetup)
+            }
+            if flow.canGoBackToPackages {
+                SetupBackToPackages(flow: flow)
+            }
+        }
+        .background(Color(palette.bgTerminal).ignoresSafeArea(edges: .bottom))
+    }
+}
+
+/// "Open BOAR": the chat once setup finished; before that (a download failed) the chat opens with setup going on under it.
+@MainActor
+func openBoar(_ flow: SetupFlow, _ model: AppModel) {
+    if flow.finished { model.finishSetup() } else { model.openSetupEarly() }
+}
+
+/// The quiet Back link to the packages step; leaving asks first while something is still missing (android `leave`).
+struct SetupBackToPackages: View {
+    let flow: SetupFlow
+    @State private var asking = false
+
+    var body: some View {
+        Button {
+            if flow.allPresent { withAnimation { flow.back() } } else { asking = true }
+        } label: {
+            Label("Back", icon: .pack(.arrowBack))
+                .foregroundStyle(.boar(.muted))
+        }
+        .buttonStyle(.borderless)
+        .padding(.bottom, 8)
+        .alert("Go back to the packages?", isPresented: $asking) {
+            Button("Go back") { withAnimation { flow.back() } }
+            Button("Stay here", role: .cancel) {}
+        } message: {
+            Text("Downloads already running keep going while BOAR is open.")
         }
     }
 }
